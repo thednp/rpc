@@ -452,7 +452,7 @@ export const renderPage = (state?: FormState): string => `
   <div class="max-w-full lg:max-w-6xl mx-auto px-4 sm:px-8">
     <div class="reveal hero bg-linear-to-r from-primary to-accent text-primary-content rounded-3xl shadow-xl">
       <div class="hero-content text-center py-14 flex-col">
-        <span class="badge badge-neutral badge-lg">${iconBolt} Free · MIT · npm &amp; jsr</span>
+        <span class="badge badge-neutral badge-lg">${iconBolt} Free · MIT · npm</span>
         <h2 class="text-3xl sm:text-4xl font-bold max-w-2xl tracking-tight text-balance">Ship your first server function in under a minute</h2>
         <p class="text-primary-content/85 max-w-xl">
           Scaffold the SPA or SSR example, add <code class="font-mono">@thednp/rpc</code> and valibot,
@@ -598,7 +598,7 @@ export const renderPage = (state?: FormState): string => `
     </a>
     <p class="text-sm text-base-content/80 leading-relaxed">
       A Vite plugin for creating server functions with automatic, type-safe RPC.
-      MIT licensed, available on npm and jsr.
+      MIT licensed, available on npm.
     </p>
     <p class="text-xs text-base-content/80">
       thednp © 2026
