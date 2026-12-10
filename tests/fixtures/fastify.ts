@@ -1,5 +1,5 @@
 import EventEmitter from "node:events";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import type { ServerFnEntry } from "../../src/types.d.ts";
 import { serverFunctionsMap } from "../../src/functionsMap.ts";
 import { setGlobalPrefix } from "../../src/server.ts";
@@ -31,23 +31,21 @@ function seedServerMap() {
   });
 }
 
-function makeFastifyReq(opts: {
-  url?: string;
-  method?: string;
-  headers?: Record<string, string | undefined>;
-  body?: string;
-  rawBody?: string;
-} = {}) {
+function makeFastifyReq(
+  opts: {
+    url?: string;
+    method?: string;
+    headers?: Record<string, string | undefined>;
+    body?: string;
+    rawBody?: string;
+  } = {},
+) {
   const ee = new EventEmitter();
   const req = Object.assign(ee, {
     url: opts.url ?? "/",
     method: opts.method ?? "GET",
     headers: { ...BROWSER_HEADERS, ...opts.headers },
-    body: opts.rawBody
-      ? undefined
-      : opts.body
-      ? JSON.parse(opts.body)
-      : undefined,
+    body: opts.rawBody ? undefined : opts.body ? JSON.parse(opts.body) : undefined,
   }) as any;
   return {
     url: req.url,
@@ -89,20 +87,11 @@ function makeFastifyDone() {
   return vi.fn();
 }
 
-function simulateRawBody(
-  req: { raw: EventEmitter },
-  body: string,
-) {
+function simulateRawBody(req: { raw: EventEmitter }, body: string) {
   process.nextTick(() => {
     req.raw.emit("data", Buffer.from(body));
     req.raw.emit("end");
   });
 }
 
-export {
-  makeFastifyDone,
-  makeFastifyReply,
-  makeFastifyReq,
-  seedServerMap,
-  simulateRawBody,
-};
+export { makeFastifyDone, makeFastifyReply, makeFastifyReq, seedServerMap, simulateRawBody };

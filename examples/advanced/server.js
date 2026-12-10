@@ -9,9 +9,7 @@ const base = process.env.BASE || "/";
 const root = process.env.ROOT || process.cwd();
 
 // Cached production assets
-const templateHtml = isProduction
-  ? await fs.readFile("./dist/client/index.html", "utf-8")
-  : "";
+const templateHtml = isProduction ? await fs.readFile("./dist/client/index.html", "utf-8") : "";
 
 // Create http server
 const app = express();
@@ -25,11 +23,11 @@ const { createRPCMiddleware } = await import("@thednp/rpc/express");
 const adminMiddleware = createRPCMiddleware({
   rpcPrefix: "admin:rpc",
   serverFiles: "glob",
-// Since 0.4.0 the cross-origin check is on by default (`origin: "self"`), so a
-// request with no `Origin` and no `Sec-Fetch-Site` is refused. These example
-// servers are meant to be poked with `curl` and the no-JS form fallback, which
-// send neither header — hence `allowHeaderless: true`. A real deployment should
-// leave it off and name its public origins instead.
+  // Since 0.4.0 the cross-origin check is on by default (`origin: "self"`), so a
+  // request with no `Origin` and no `Sec-Fetch-Site` is refused. These example
+  // servers are meant to be poked with `curl` and the no-JS form fallback, which
+  // send neither header — hence `allowHeaderless: true`. A real deployment should
+  // leave it off and name its public origins instead.
   allowHeaderless: true,
 });
 
@@ -89,10 +87,15 @@ app.use("*all", async (req, res) => {
     if (pathname === "admin" || pathname.startsWith("admin/")) {
       const sess = getSessionFromReq(req);
       if (sess?.role !== "admin") {
-        res.status(403).set({ "Content-Type": "text/html" }).send(`
+        res
+          .status(403)
+          .set({ "Content-Type": "text/html" })
+          .send(
+            `
           <h1>403 — Admin only</h1>
           <p>This page requires an admin session. <a href="/">Go to login</a></p>
-        `.trim());
+        `.trim(),
+          );
         return;
       }
     }
@@ -112,8 +115,7 @@ app.use("*all", async (req, res) => {
     }
 
     const rendered = await render(url);
-    const html = template
-      .replace(`<!--app-html-->`, rendered.html ?? "");
+    const html = template.replace(`<!--app-html-->`, rendered.html ?? "");
 
     res.status(200).set({ "Content-Type": "text/html" }).send(html.trim());
   } catch (e) {
@@ -125,7 +127,5 @@ app.use("*all", async (req, res) => {
 
 // Start http server
 app.listen(port, () => {
-  console.log(
-    `  ➜  Server started in "${MODE}" mode at http://localhost:${port}`,
-  );
+  console.log(`  ➜  Server started in "${MODE}" mode at http://localhost:${port}`);
 });

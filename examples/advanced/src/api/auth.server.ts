@@ -1,10 +1,5 @@
 import { createServerFunction } from "@thednp/rpc/server";
-import {
-  auditLog,
-  createSession,
-  destroySession,
-  getSession,
-} from "./middleware.ts";
+import { auditLog, createSession, destroySession, getSession } from "./middleware.ts";
 
 // demo users — in production verify against DB + hash
 const USERS: Record<string, { password: string; role: "admin" | "user" }> = {
@@ -14,10 +9,7 @@ const USERS: Record<string, { password: string; role: "admin" | "user" }> = {
 
 export const login = createServerFunction(
   "login",
-  async (
-    _signal,
-    { username, password }: { username: string; password: string },
-  ) => {
+  async (_signal, { username, password }: { username: string; password: string }) => {
     auditLog();
     const entry = USERS[username];
     if (!entry || entry.password !== password) {

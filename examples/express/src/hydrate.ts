@@ -51,12 +51,10 @@ export const setupForm = async (target: HTMLFormElement) => {
       errorDivB.textContent = "";
     } catch (err) {
       output.textContent = "Result: Error";
-      errorDivA.textContent = err instanceof RPCResponseError
-        ? fieldErrorText(err, "a")
-        : String(err);
-      errorDivB.textContent = err instanceof RPCResponseError
-        ? fieldErrorText(err, "b")
-        : String(err);
+      errorDivA.textContent =
+        err instanceof RPCResponseError ? fieldErrorText(err, "a") : String(err);
+      errorDivB.textContent =
+        err instanceof RPCResponseError ? fieldErrorText(err, "b") : String(err);
     }
   });
 };
@@ -72,11 +70,9 @@ export const setupGetTime = (target: HTMLFormElement) => {
     output.textContent = "Fetching…";
     const result = await data;
     output.textContent = `Time: ${result.time}`;
-    link.href = `/__A_server/get-server-time?args=${
-      encodeURIComponent(
-        JSON.stringify([locale.value]),
-      )
-    }`;
+    link.href = `/__A_server/get-server-time?args=${encodeURIComponent(
+      JSON.stringify([locale.value]),
+    )}`;
     link.target = "_blank";
   });
 };

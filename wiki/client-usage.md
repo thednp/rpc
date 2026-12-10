@@ -225,21 +225,21 @@ If you integrate a query library into an SSR setup, be aware of a **disabled-que
 
 - solid-query forced `defaultOptions.experimental_prefetchInRender = true` when `isServer` (since 5.90.7), which added a live `promise` field (a `PendingThenable`) to the observer result.
 - For a query with `enabled: false`, that thenable was **never settled** (there is no data and no error to finalize it).
-- Solid's serializer (seroval) saw the nested pending promise inside the serialized observer result and awaited it forever, so `renderToStringAsync` hung until its `timeoutMs` fired.
+- Solid's serializer (seroval) saw the nested pending promise inside the serialized observer result and awaited it forever, so `renderToStringAsync` (the pre-Solid-2 SSR renderer) hung until its `timeoutMs` fired.
 
 **Reproduction on the old line:** any `createQuery(() => ({ ..., enabled: false }))` rendered inside `renderToStringAsync` on the server (upstream issue [TanStack/query#10907](https://github.com/TanStack/query/issues/10907)).
 
-**Fixed upstream in 5.102.0** ([TanStack/query#11221](https://github.com/TanStack/query/pull/11221)): render-time prefetching and the result `promise` were removed outright, so a disabled `createQuery` renders its idle state on the server like any other query. The `solid-query` example therefore uses the same pattern as the `react-query` one — a disabled query plus `refetch()` on submit:
+**Fixed upstream in 5.102.0** ([TanStack/query#11221](https://github.com/TanStack/query/pull/11221)): render-time prefetching and the result `promise` were removed outright, so a disabled query renders its idle state on the server like any other query. The `solid-query` example therefore uses the same pattern as the `react-query` one — a disabled query plus `refetch()` on submit. (The example has since moved to Solid 2, where the primitives are named `useQuery`/`useMutation` and `@tanstack/solid-query` v6 is required; the pattern is unchanged.)
 
 ```ts
 import { createSignal } from "solid-js";
-import { createQuery } from "@tanstack/solid-query";
+import { useQuery } from "@tanstack/solid-query";
 import { getServerTime } from "./api";
 
 function TimeForm() {
   const [locale, setLocale] = createSignal("en-US");
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: ["getServerTime", locale()],
     queryFn: () => getServerTime(locale()).data,
     enabled: false,

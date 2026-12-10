@@ -1,5 +1,7 @@
-# TODO https://gist.github.com/kettanaito/debde3cabfae4f68d37cf0f8f3a6a666
-name: Publish to npm & jsr
+# Publishing is handled by scripts/release.js: version guard → build
+# (`vp pack`) → npm publish (vite-style plain OIDC, no --provenance;
+# retried with auth-type=legacy, then raw-PUT break-glass).
+name: Publish to npm
 
 on:
   workflow_dispatch:
@@ -11,41 +13,34 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read # For checkout
-      id-token: write # OIDC Trusted Publisher (npm) + JSR publishing.
+      id-token: write # OIDC Trusted Publisher (npm).
 
     environment: Publish
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: PNPM setup
-        uses: pnpm/action-setup@v6
-
-      - name: Node.js Setup
-        uses: actions/setup-node@v7
+      # Sets up Vite+, the Node.js runtime, the package manager and the
+      # dependency cache; `vp install` runs as part of the setup.
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.1
         with:
-          node-version: 24 # Or 'lts/*'
-          # registry-url http/https is required so npm resolves the public
-          # registry default; OIDC supplies the credential (no _authToken).
-          registry-url: https://registry.npmjs.org/
+          node-version: 26
+          cache: true
+          run-install: '{"args":["--frozen-lockfile"]}'
 
-      - name: Deno Setup
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
+      - name: Build and test
+        run: vp pack && vp test
 
-      - name: Install dependencies
-        run: pnpm install
+      - name: Check
+        run: vp check
 
-      # npm trusted publishing requires npm >= 11.5.1; Node 24's bundled npm
-      # is usually fine, but pin latest like the reference demo does.
-      - name: Update npm to latest
-        run: npm i -g npm@latest
+      # - name: Release
+      #   run: node scripts/release.js
+      #   env:
+      #     NPM_CONFIG_LOGLEVEL: notice
 
-      # Release script: version guard → build → npm publish (vite-style plain
-      # OIDC, no --provenance; retried with auth-type=legacy, then raw-PUT
-      # break-glass) → jsr.
-      - name: Release
-        run: node scripts/release.js
+      - name: Publish to npm
+        run: vp pm publish --provenance --access public --no-git-checks # --access public for new/public packages
         env:
-          NPM_CONFIG_LOGLEVEL: notice
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # Only needed if NOT using trusted publishing

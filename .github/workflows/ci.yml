@@ -5,16 +5,32 @@ on:
     branches:
       - master
     paths:
-      - src/*
-      - tests/*
+      - src/**
+      - tests/**
       - package.json
       - pnpm-workspace.yaml
       - pnpm-lock.yaml
+      - vite.config.ts
+      - tsconfig.json
+      - tsconfig.tests.json
+      - .github/workflows/ci.yml
+  pull_request:
+    branches:
+      - master
+    paths:
+      - src/**
+      - tests/**
+      - package.json
+      - pnpm-workspace.yaml
+      - pnpm-lock.yaml
+      - vite.config.ts
+      - tsconfig.json
+      - tsconfig.tests.json
       - .github/workflows/ci.yml
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     name: Test on Node
 
     steps:
@@ -23,32 +39,15 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: PNPM setup
-        uses: pnpm/action-setup@v6
-
-      - name: Deno Setup
-        uses: denoland/setup-deno@v2
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.1
         with:
-          deno-version: v2.x
+          node-version: "24"
+          cache: true
+          run-install: '{"args":["--frozen-lockfile"]}'
 
-      - name: Node Setup
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        # run: pnpm install
-        run: pnpm install --no-frozen-lockfile
-
-      # - name: Install doc dependencies
-      #   run: cd demo && pnpm install --no-frozen-lockfile
-
-      - name: Make sure it is formatted
-        run: pnpm format:check
-
-      - name: Typecheck & ESLint
-        run: pnpm lint
+      - name: Check formatting, lint, and types
+        run: vp check
 
       # Required, not optional: `tests/adapter-exports.test.ts` is a
       # build-output test that parses the emitted `dist/<adapter>/*.d.mts`.
@@ -56,16 +55,15 @@ jobs:
       # validates the *last committed* bundle instead of the current source,
       # and a type export removed or renamed in `src/` goes unnoticed.
       - name: Build
-        run: pnpm build
+        run: vp pack
 
-      - name: Run Unit Tests
-        run: pnpm test
-
+      - name: Run tests with coverage
+        run: vp test
 
       - name: Audit dependencies
-        run: pnpm audit:src
+        run: vp run audit:src
 
-      - name: Upload coverage report to coveralls.io...
+      - name: Upload coverage report to Coveralls
         uses: coverallsapp/github-action@master
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}          
+          github-token: ${{ secrets.GITHUB_TOKEN }}

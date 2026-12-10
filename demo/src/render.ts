@@ -230,8 +230,6 @@ export const renderPage = (state?: FormState): string => `
       <div class="mockup-code bg-base-100 text-base-content border border-base-300 shadow-xl text-sm sm:text-base overflow-x-auto">
         <pre data-prefix="$" class="mt-3 code-hl-green"><code># install from npm</code></pre>
         <pre data-prefix="$"><code>pnpm add @thednp/rpc valibot</code></pre>
-        <pre data-prefix="$" class="mt-3 code-hl-green"><code># install from jsr</code></pre>
-        <pre data-prefix="$"><code>deno add jsr:@thednp/rpc jsr:@valibot/valibot</code></pre>
         <pre data-prefix="1" class="mt-3 code-hl-green"><code>// src/api/server.ts</code></pre>
         <pre data-prefix="2"><code>export const sayHi = createServerFunction(</code></pre>
         <pre data-prefix="3"><code>  "say-hi",</code></pre>
@@ -463,7 +461,6 @@ export const renderPage = (state?: FormState): string => `
         <div class="flex flex-wrap justify-center gap-3 mt-2">
           <a href="https://github.com/thednp/rpc/blob/master/wiki/quickstart.md" target="_blank" rel="noreferrer" class="btn btn-accent btn-lg">Start the quickstart</a>
           <a href="https://www.npmjs.com/package/@thednp/rpc" target="_blank" rel="noreferrer" class="btn btn-primary btn-lg">Install from npm</a>
-          <a href="https://jsr.io/@thednp/rpc" target="_blank" rel="noreferrer" class="btn btn-error btn-lg">Install from jsr</a>
         </div>
       </div>
     </div>
@@ -498,9 +495,6 @@ export const renderPage = (state?: FormState): string => `
               </li>
               <li>
                 <a href="https://www.npmjs.com/package/@thednp/rpc" target="_blank" rel="noreferrer" class="flex items-center gap-3">${iconCode}<span>npm package</span></a>
-              </li>
-              <li>
-                <a href="https://jsr.io/@thednp/rpc" target="_blank" rel="noreferrer" class="flex items-center gap-3">${iconCode}<span>jsr package</span></a>
               </li>
             </ul>
           </div>
@@ -631,7 +625,6 @@ export const renderPage = (state?: FormState): string => `
     <h3 class="footer-title text-base-content/85">Community</h3>
     <a class="link link-hover" href="https://github.com/thednp/rpc" target="_blank" rel="noreferrer">GitHub</a>
     <a class="link link-hover" href="https://www.npmjs.com/package/@thednp/rpc" target="_blank" rel="noreferrer">npm</a>
-    <a class="link link-hover" href="https://jsr.io/@thednp/rpc" target="_blank" rel="noreferrer">jsr</a>
     <a class="link link-hover" href="https://github.com/thednp/rpc/blob/master/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
   </nav>
 </div>

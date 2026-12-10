@@ -1,7 +1,7 @@
-import { clientErrorStatus, describeOriginRequest, escapeRegExp, formatError, hasContentTypeMismatch, isClientHttpError, provideRequestContext, resolveRPCPrefix, runValidation, scanForServerFiles } from "@thednp/rpc/server";
+import { clientErrorStatus, describeOriginRequest, escapeRegExp, formatError, hasContentTypeMismatch, isClientHttpError as isClientHttpError$1, provideRequestContext, resolveRPCPrefix, runValidation, scanForServerFiles } from "@thednp/rpc/server";
 import { Buffer } from "node:buffer";
 import { HTTPResponse, redirect as redirect$1 } from "h3";
-//#region src/constants.ts
+// src/constants.ts
 /** Body of a 404. Deliberately does not name the requested function. */
 const FUNCTION_NOT_FOUND = "Function not found";
 /** Body of a 405, returned when the HTTP method does not match the function's declared method. */
@@ -26,8 +26,7 @@ const MIDDLEWARE_NAME_USED = (name) => `The middleware name "${name}" is already
 * one place to change the doc link.
 */
 const VALIDATION_HINT = "input did not match the function's schema; see wiki/server-functions.md#input-validation";
-//#endregion
-//#region src/options.ts
+// src/options.ts
 /**
 * Baseline middleware options. Note `rpcPrefix` is `undefined` rather than
 * `defaultPrefix` on purpose: leaving it unset lets `resolveRPCPrefix` fall
@@ -49,10 +48,9 @@ const defaultMiddlewareOptions = {
 	path: void 0,
 	origin: "self",
 	allowHeaderless: false,
-	bodyLimit: 10485760
+	bodyLimit: 0xa00000
 };
-//#endregion
-//#region src/server-helpers.ts
+// src/server-helpers.ts
 /** Registered brand carried by every {@link RPCError}, across bundle copies. */
 const RPC_ERROR_BRAND = Symbol.for("thednp.rpc.error");
 /**
@@ -143,9 +141,8 @@ const readClientStatus = (err) => {
 * @param err - The caught error
 * @returns True when the error denotes a client (4xx) fault
 */
-const isClientHttpError$1 = (err) => readClientStatus(err) !== void 0;
-//#endregion
-//#region src/execution-log.ts
+const isClientHttpError = (err) => readClientStatus(err) !== void 0;
+// src/execution-log.ts
 /** Bounds the shape renderer, so a pathological input cannot produce a huge string. */
 const MAX_DEPTH = 3;
 /** Keys described per object before the rest are summarised. */
@@ -315,8 +312,7 @@ const dispatchRequest = async ({ emit, prefix, method, readStatus, withId, onSta
 		});
 	}
 };
-//#endregion
-//#region src/functionsMap.ts
+// src/functionsMap.ts
 /**
 * Global symbol under which the shared `serverFunctionsByPrefix` map is stored
 * on `globalThis`. Keeping it on a `Symbol.for` key makes it instance-stable
@@ -341,8 +337,7 @@ const getFunctionsForPrefix = (prefix) => {
 	if (!serverFunctionsByPrefix.has(prefix)) serverFunctionsByPrefix.set(prefix, /* @__PURE__ */ new Map());
 	return serverFunctionsByPrefix.get(prefix);
 };
-//#endregion
-//#region src/body.ts
+// src/body.ts
 /**
 * Classifies a raw `Content-Type` header into one of the four parsing branches.
 *
@@ -453,7 +448,7 @@ const capIsActive = (limit) => limit > 0 && Number.isFinite(limit);
 * @throws An `httpError` with status `413` when the body exceeds the cap, or `400` when a declared JSON body does not parse
 */
 const readWebBody = async (request, declared, options = {}) => {
-	const limit = options.limit ?? 10485760;
+	const limit = options.limit ?? 0xa00000;
 	if (!request.body || request.bodyUsed) return parseRawBody(await request.text(), declared);
 	const reader = request.body.getReader();
 	const chunks = [];
@@ -472,7 +467,7 @@ const readWebBody = async (request, declared, options = {}) => {
 			chunks.push(value);
 		}
 	} catch (err) {
-		if (isClientHttpError$1(err)) throw err;
+		if (isClientHttpError(err)) throw err;
 		await reader.cancel().catch(() => {});
 		throw err;
 	} finally {
@@ -480,8 +475,7 @@ const readWebBody = async (request, declared, options = {}) => {
 	}
 	return parseRawBody(Buffer.concat(chunks).toString(), declared);
 };
-//#endregion
-//#region src/form-flash.ts
+// src/form-flash.ts
 /**
 * The query parameter the flash rides in.
 *
@@ -498,8 +492,7 @@ const encodeFormFlash = (flash) => {
 	const json = JSON.stringify(flash);
 	return new TextEncoder().encode(json).length > 4096 ? null : json;
 };
-//#endregion
-//#region src/form-fallback.ts
+// src/form-fallback.ts
 /**
 * @module The pieces of the no-JS form fallback that are mechanism rather than
 * application knowledge: detecting a native form navigation, and making a
@@ -799,8 +792,7 @@ const redirectFor = (resolved, outcome, submitted, base) => {
 	const payload = flash.errors !== void 0 || flash.message !== void 0 || hasValues ? flash : null;
 	return flashRedirectUrl(target, payload, base);
 };
-//#endregion
-//#region src/h3/helpers.ts
+// src/h3/helpers.ts
 /**
 * Convenience function to load RPC config and attach the RPC middleware to an h3 app.
 * Dynamically imports loadRPCConfig and registers the middleware.
@@ -859,7 +851,7 @@ const viteMiddleware = (vite) => {
 				headers.set(name, String(value));
 				return this;
 			},
-			writeHead(status) {
+			writeHead(_status) {
 				return this;
 			},
 			end(body) {
@@ -892,8 +884,7 @@ const readBody = (event, limit) => {
 const redirect = (location, status = 303) => {
 	return redirect$1(location, status, status === 303 ? "See Other" : void 0);
 };
-//#endregion
-//#region src/h3/createMiddleware.ts
+// src/h3/createMiddleware.ts
 let middlewareCount = 0;
 const middlewareStack = /* @__PURE__ */ new Set();
 /**
@@ -1097,7 +1088,7 @@ const createRPCMiddleware = (initialOptions = {}) => {
 					}
 					seen.error = err;
 					const isProduction = process.env.NODE_ENV === "production";
-					if (isClientHttpError(err)) {
+					if (isClientHttpError$1(err)) {
 						const status = clientErrorStatus(err);
 						event.res.status = status;
 						return formatError(err, isProduction);
@@ -1110,7 +1101,6 @@ const createRPCMiddleware = (initialOptions = {}) => {
 		})
 	});
 };
-//#endregion
 export { attachRPC, attachVite, createMiddleware, createRPCMiddleware, readBody, redirect, viteMiddleware };
 
 //# sourceMappingURL=h3.mjs.map

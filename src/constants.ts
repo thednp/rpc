@@ -96,15 +96,11 @@ export const INVALID_PATH_SEGMENT = (label: string, segment: string) =>
   `Invalid ${label}: "${segment}" must match /^[A-Za-z0-9_$@:][A-Za-z0-9_$@:/-]*$/`;
 
 /** Warning message when a specified RPC config file cannot be resolved on disk. @param configFile - The requested config filename. @param configFilePath - The resolved absolute path */
-export const CONFIG_FILE_NOT_FOUND = (
-  configFile: string,
-  configFilePath: string,
-) =>
+export const CONFIG_FILE_NOT_FOUND = (configFile: string, configFilePath: string) =>
   `  ⚠︎ The specified RPC config file ${configFile} cannot be found at ${configFilePath}, loading the defaults..`;
 
 /** Warning logged when no config file is discovered and the defaults are used. */
-export const NO_CONFIG_FOUND =
-  `  ⚡︎ No RPC config found, loading the defaults..`;
+export const NO_CONFIG_FOUND = `  ⚡︎ No RPC config found, loading the defaults..`;
 
 /** Warning logged when a config file exists but could not be loaded; the defaults are used. */
 export const FAILED_LOAD_CONFIG = `  ⚠︎ Failed to load RPC config:`;
@@ -132,11 +128,7 @@ export const SAFE_IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 export const SAFE_PATH_SEGMENT = /^[A-Za-z0-9_$@:][A-Za-z0-9_$@:/-]*$/;
 
 /** The `credentials` values the client stubs accept. */
-export const CREDENTIALS_VALUES: readonly Credentials[] = [
-  "same-origin",
-  "include",
-  "omit",
-];
+export const CREDENTIALS_VALUES: readonly Credentials[] = ["same-origin", "include", "omit"];
 
 // ── Request body limits ──────────────────────────────────────────────
 
@@ -161,12 +153,7 @@ export const DRAIN_FACTOR = 32;
 // ── Server file scanning ─────────────────────────────────────────────
 
 /** The exact basenames the `exact` scan mode recognises. */
-export const EXACT_NAMES = [
-  "server.ts",
-  "server.js",
-  "server.mjs",
-  "server.mts",
-];
+export const EXACT_NAMES = ["server.ts", "server.js", "server.mjs", "server.mts"];
 
 // ── URL parsing ──────────────────────────────────────────────────────
 

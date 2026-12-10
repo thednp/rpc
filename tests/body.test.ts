@@ -1,5 +1,5 @@
 /** @module Tests for the shared body-parsing policy (`src/body.ts`). */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { PassThrough } from "node:stream";
 
@@ -55,9 +55,7 @@ describe("bodyKind", () => {
     // The boundary is attacker-influenced text. If "json" were tested first, a
     // boundary containing that substring would route a multipart body into the
     // JSON branch and answer 400 for a perfectly valid upload.
-    expect(
-      bodyKind("multipart/form-data; boundary=--json--"),
-    ).toBe("multipart");
+    expect(bodyKind("multipart/form-data; boundary=--json--")).toBe("multipart");
   });
 });
 
@@ -84,10 +82,7 @@ describe("parseRawBody", () => {
   });
 
   it("decodes urlencoded into an object", () => {
-    const result = parseRawBody(
-      "a=1&b=two",
-      "application/x-www-form-urlencoded",
-    );
+    const result = parseRawBody("a=1&b=two", "application/x-www-form-urlencoded");
     expect(result.contentType).toBe("application/x-www-form-urlencoded");
     expect(result).toEqual({
       contentType: "application/x-www-form-urlencoded",
@@ -143,17 +138,12 @@ describe("parseRawBody", () => {
       "application/x-www-form-urlencoded",
     );
     const formData = viaForm.data as Record<string, unknown>;
-    expect(Object.prototype.hasOwnProperty.call(formData, "__proto__")).toBe(
-      true,
-    );
+    expect(Object.prototype.hasOwnProperty.call(formData, "__proto__")).toBe(true);
     expect(Object.keys(formData)).toContain("__proto__");
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(Object.getPrototypeOf(formData)).toBe(Object.prototype);
 
-    const viaJson = parseRawBody(
-      '{"__proto__":{"polluted":"yes"}}',
-      "application/json",
-    );
+    const viaJson = parseRawBody('{"__proto__":{"polluted":"yes"}}', "application/json");
     expect(Object.getPrototypeOf(viaJson.data)).toBe(Object.prototype);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
@@ -170,9 +160,7 @@ describe("preParsedBody", () => {
   it("passes decoded form data through without re-wrapping", () => {
     // Note: no `{ raw }` envelope here, unlike parseRawBody. The host parser
     // already produced an object, so wrapping it would be wrong.
-    expect(
-      preParsedBody({ field: "v" }, "multipart/form-data"),
-    ).toEqual({
+    expect(preParsedBody({ field: "v" }, "multipart/form-data")).toEqual({
       contentType: "multipart/form-data",
       data: { field: "v" },
     });
@@ -195,7 +183,10 @@ describe("readStream", () => {
   it("rejects with 413 when the body exceeds the cap", async () => {
     const err = await stream(JSON.stringify(["x".repeat(500)]), 64, {
       limit: 100,
-    }).then(() => null, (e) => e);
+    }).then(
+      () => null,
+      (e) => e,
+    );
     expect(clientErrorStatus(err)).toBe(413);
   });
 
@@ -319,16 +310,11 @@ describe("readWebBody", () => {
     new Request("http://localhost/", {
       method: "POST",
       headers: contentType ? { "content-type": contentType } : undefined,
-      ...(body === undefined || body === null
-        ? {}
-        : { body, duplex: "half" as const }),
+      ...(body === undefined || body === null ? {} : { body, duplex: "half" as const }),
     });
 
   it("parses a JSON body within the cap", async () => {
-    const result = await readWebBody(
-      webReq('["ok"]', "application/json"),
-      "application/json",
-    );
+    const result = await readWebBody(webReq('["ok"]', "application/json"), "application/json");
     expect(result).toEqual({ contentType: "application/json", data: ["ok"] });
   });
 
@@ -339,7 +325,10 @@ describe("readWebBody", () => {
       webReq(`["${"x".repeat(4096)}"]`, "application/json"),
       "application/json",
       { limit: 512 },
-    ).then(() => null, (e) => e);
+    ).then(
+      () => null,
+      (e) => e,
+    );
     expect(clientErrorStatus(err)).toBe(413);
   });
 
@@ -362,13 +351,9 @@ describe("readWebBody", () => {
 
   it("accepts a body exactly at the cap", async () => {
     const body = `["${"a".repeat(90)}"]`;
-    const result = await readWebBody(
-      webReq(body, "application/json"),
-      "application/json",
-      {
-        limit: body.length,
-      },
-    );
+    const result = await readWebBody(webReq(body, "application/json"), "application/json", {
+      limit: body.length,
+    });
     expect(result.contentType).toBe("application/json");
   });
 
@@ -398,13 +383,12 @@ describe("readWebBody", () => {
   });
 
   it("still answers 400 for unparseable declared JSON under the cap", async () => {
-    const err = await readWebBody(
-      webReq("{not json", "application/json"),
-      "application/json",
-      {
-        limit: 1024,
-      },
-    ).then(() => null, (e) => e);
+    const err = await readWebBody(webReq("{not json", "application/json"), "application/json", {
+      limit: 1024,
+    }).then(
+      () => null,
+      (e) => e,
+    );
     expect(clientErrorStatus(err)).toBe(400);
   });
 
@@ -423,19 +407,16 @@ describe("readWebBody", () => {
       }),
       duplex: "half",
     } as RequestInit);
-    await expect(readWebBody(req, "application/json", { limit: 4096 }))
-      .rejects.toThrow(/connection reset/);
+    await expect(readWebBody(req, "application/json", { limit: 4096 })).rejects.toThrow(
+      /connection reset/,
+    );
   });
 
   it("treats limit 0 as no cap", async () => {
     const body = `["${"x".repeat(4096)}"]`;
-    const result = await readWebBody(
-      webReq(body, "application/json"),
-      "application/json",
-      {
-        limit: 0,
-      },
-    );
+    const result = await readWebBody(webReq(body, "application/json"), "application/json", {
+      limit: 0,
+    });
     expect(result.contentType).toBe("application/json");
   });
 });

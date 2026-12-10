@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { field, schema } from "../src/schema.ts";
 import { decodeFormFlash, FLASH_PARAM } from "../src/form-fallback.ts";
@@ -11,10 +11,7 @@ import {
   serverFunctionsByPrefix,
   serverFunctionsMap,
 } from "../src/functionsMap.ts";
-import {
-  getRequestContext,
-  redirect as serverRedirect,
-} from "../src/context.ts";
+import { getRequestContext, redirect as serverRedirect } from "../src/context.ts";
 import { scannedServerFiles } from "../src/scanForServerFiles.ts";
 import {
   attachRPC,
@@ -24,10 +21,7 @@ import {
   readBody,
   redirect,
 } from "../src/express/helpers.ts";
-import {
-  createMiddleware,
-  createRPCMiddleware,
-} from "../src/express/createMiddleware.ts";
+import { createMiddleware, createRPCMiddleware } from "../src/express/createMiddleware.ts";
 import { createServerFunction } from "../src/createFunction.ts";
 import { clientErrorStatus } from "../src/server-helpers.ts";
 import type { DispatchContext } from "../src/types.d.ts";
@@ -35,13 +29,7 @@ import { setGlobalPrefix } from "../src/server.ts";
 import rpcPlugin, { loadRPCConfig } from "../src/index.ts";
 import { defineConfig } from "../src/config.ts";
 import { defaultRPCOptions } from "../src/options.ts";
-import {
-  makeNext,
-  makeReq,
-  makeRes,
-  seedServerMap,
-  simulateBody,
-} from "./fixtures/express.ts";
+import { makeNext, makeReq, makeRes, seedServerMap, simulateBody } from "./fixtures/express.ts";
 
 beforeEach(() => {
   for (const map of serverFunctionsByPrefix.values()) {
@@ -467,16 +455,12 @@ describe("Express no-JS form fallback (dispatch)", () => {
   // This is the case the feature exists for, and it only holds because the
   // fallback branch sits ahead of the client-error branch.
   it("redirects a rejected native form instead of answering 422", async () => {
-    createServerFunction(
-      "contact",
-      vi.fn().mockResolvedValue("sent"),
-      {
-        method: "POST",
-        contentType: "application/x-www-form-urlencoded",
-        schema: schema({ age: field.number() }),
-        fallback: "/contact",
-      },
-    );
+    createServerFunction("contact", vi.fn().mockResolvedValue("sent"), {
+      method: "POST",
+      contentType: "application/x-www-form-urlencoded",
+      schema: schema({ age: field.number() }),
+      fallback: "/contact",
+    });
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/contact",
@@ -487,10 +471,7 @@ describe("Express no-JS form fallback (dispatch)", () => {
     simulateBody(req, "age=not-a-number");
     await mw(req, res, makeNext());
 
-    expect(res.redirect).toHaveBeenCalledWith(
-      303,
-      expect.stringContaining("/contact"),
-    );
+    expect(res.redirect).toHaveBeenCalledWith(303, expect.stringContaining("/contact"));
     const location = res.redirect.mock.calls[0][1] as string;
     expect(location).toBeDefined();
     const url = new URL(location, "https://app.example.com");
@@ -504,16 +485,12 @@ describe("Express no-JS form fallback (dispatch)", () => {
   // The other load-bearing claim: the generated stub uses form encodings too, so
   // the discriminator has to be the navigation, not the content type.
   it("leaves a fetch from the client stub on the JSON path", async () => {
-    createServerFunction(
-      "contact",
-      vi.fn().mockResolvedValue("sent"),
-      {
-        method: "POST",
-        contentType: "application/x-www-form-urlencoded",
-        schema: schema({ age: field.number() }),
-        fallback: "/contact",
-      },
-    );
+    createServerFunction("contact", vi.fn().mockResolvedValue("sent"), {
+      method: "POST",
+      contentType: "application/x-www-form-urlencoded",
+      schema: schema({ age: field.number() }),
+      fallback: "/contact",
+    });
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/contact",
@@ -544,36 +521,23 @@ describe("Express no-JS form fallback (dispatch)", () => {
     simulateBody(req, "email=a%40b.c");
     await mw(req, res, makeNext());
 
-    expect(res.redirect).toHaveBeenCalledWith(
-      303,
-      expect.stringContaining("/thanks"),
-    );
+    expect(res.redirect).toHaveBeenCalledWith(303, expect.stringContaining("/thanks"));
     const location = res.redirect.mock.calls[0][1] as string;
-    expect(new URL(location, "https://app.example.com").pathname).toBe(
-      "/thanks",
-    );
+    expect(new URL(location, "https://app.example.com").pathname).toBe("/thanks");
     // A success carries no failure to report.
     expect(
-      decodeFormFlash(
-        new URL(location, "https://app.example.com").searchParams.get(
-          FLASH_PARAM,
-        )!,
-      )?.errors,
-    )
-      .toBeUndefined();
+      decodeFormFlash(new URL(location, "https://app.example.com").searchParams.get(FLASH_PARAM)!)
+        ?.errors,
+    ).toBeUndefined();
   });
 
   // A real fault must not be laundered into a friendly redirect.
   it("keeps an unexpected throw a 500 even on a navigation", async () => {
-    createServerFunction(
-      "contact",
-      vi.fn().mockRejectedValue(new Error("boom")),
-      {
-        method: "POST",
-        contentType: "application/x-www-form-urlencoded",
-        fallback: "/contact",
-      },
-    );
+    createServerFunction("contact", vi.fn().mockRejectedValue(new Error("boom")), {
+      method: "POST",
+      contentType: "application/x-www-form-urlencoded",
+      fallback: "/contact",
+    });
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/contact",
@@ -607,9 +571,7 @@ describe("Express no-JS form fallback (dispatch)", () => {
 
     const location = res.redirect.mock.calls[0][1] as string;
     const flash = decodeFormFlash(
-      new URL(location, "https://app.example.com").searchParams.get(
-        FLASH_PARAM,
-      )!,
+      new URL(location, "https://app.example.com").searchParams.get(FLASH_PARAM)!,
     );
     expect(flash!.values).toEqual({ note: "hello" });
     expect(JSON.stringify(flash)).not.toContain("nope");
@@ -705,10 +667,7 @@ describe("Express staged response headers (RequestEvent.header)", () => {
     await mw(req, res, makeNext());
 
     expect(res.header).toHaveBeenCalledWith("Set-Cookie", "sid=1");
-    expect(res.redirect).toHaveBeenCalledWith(
-      303,
-      expect.stringContaining("/thanks"),
-    );
+    expect(res.redirect).toHaveBeenCalledWith(303, expect.stringContaining("/thanks"));
     expect(res.header.mock.invocationCallOrder[0]).toBeLessThan(
       res.redirect.mock.invocationCallOrder[0],
     );
@@ -791,14 +750,8 @@ describe("Express staged response headers (RequestEvent.header)", () => {
     simulateBody(req, "email=a%40b.c");
     await mw(req, res, makeNext());
 
-    expect(res.header).toHaveBeenCalledWith("Set-Cookie", [
-      "sid=1",
-      "theme=dark",
-    ]);
-    expect(res.redirect).toHaveBeenCalledWith(
-      303,
-      expect.stringContaining("/thanks"),
-    );
+    expect(res.header).toHaveBeenCalledWith("Set-Cookie", ["sid=1", "theme=dark"]);
+    expect(res.redirect).toHaveBeenCalledWith(303, expect.stringContaining("/thanks"));
   });
 
   it("sets nothing for an empty staged array", async () => {
@@ -827,14 +780,8 @@ describe("Express staged response headers (RequestEvent.header)", () => {
     simulateBody(req, "email=a%40b.c");
     await mw(req, res, makeNext());
 
-    expect(res.header).not.toHaveBeenCalledWith(
-      "X-Empty",
-      expect.anything(),
-    );
-    expect(res.redirect).toHaveBeenCalledWith(
-      303,
-      expect.stringContaining("/thanks"),
-    );
+    expect(res.header).not.toHaveBeenCalledWith("X-Empty", expect.anything());
+    expect(res.redirect).toHaveBeenCalledWith(303, expect.stringContaining("/thanks"));
   });
 });
 
@@ -962,9 +909,13 @@ describe("Express createRPCMiddleware handler", () => {
     createServerFunction(
       "send-fn",
       vi.fn().mockImplementation(async () => {
-        getRequestContext().send(429, { error: "Rate limit exceeded" }, {
-          "retry-after": "30",
-        });
+        getRequestContext().send(
+          429,
+          { error: "Rate limit exceeded" },
+          {
+            "retry-after": "30",
+          },
+        );
         return "ignored";
       }),
     );
@@ -1074,11 +1025,7 @@ describe("Express createRPCMiddleware handler", () => {
 
   it("should pass parsed urlencoded body as single object arg", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "form-fn",
-      fn,
-      { contentType: "application/x-www-form-urlencoded" },
-    );
+    createServerFunction("form-fn", fn, { contentType: "application/x-www-form-urlencoded" });
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/form-fn",
@@ -1115,11 +1062,7 @@ describe("Express createRPCMiddleware handler", () => {
   });
 
   it("should return 415 when text-declared function gets json body", async () => {
-    createServerFunction(
-      "text-fn",
-      vi.fn().mockResolvedValue("ok"),
-      { contentType: "text/plain" },
-    );
+    createServerFunction("text-fn", vi.fn().mockResolvedValue("ok"), { contentType: "text/plain" });
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/text-fn",
@@ -1137,11 +1080,7 @@ describe("Express createRPCMiddleware handler", () => {
 
   it("should accept urlencoded body for multipart-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "mp-fn",
-      fn,
-      { contentType: "multipart/form-data" },
-    );
+    createServerFunction("mp-fn", fn, { contentType: "multipart/form-data" });
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/mp-fn",
@@ -1160,11 +1099,7 @@ describe("Express createRPCMiddleware handler", () => {
 
   it("should accept multipart body for urlencoded-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "form-fn2",
-      fn,
-      { contentType: "application/x-www-form-urlencoded" },
-    );
+    createServerFunction("form-fn2", fn, { contentType: "application/x-www-form-urlencoded" });
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/form-fn2",
@@ -1173,10 +1108,7 @@ describe("Express createRPCMiddleware handler", () => {
     });
     const res = makeRes();
     const next = makeNext();
-    simulateBody(
-      req,
-      '--xyz\r\nContent-Disposition: form-data; name="a"\r\n\r\n1\r\n--xyz--\r\n',
-    );
+    simulateBody(req, '--xyz\r\nContent-Disposition: form-data; name="a"\r\n\r\n1\r\n--xyz--\r\n');
     await mw(req, res, next);
     expect(fn).toHaveBeenCalledWith(expect.any(AbortSignal), {
       raw: expect.stringContaining('name="a"'),
@@ -1260,10 +1192,7 @@ describe("Express createRPCMiddleware handler", () => {
   it("should return 500 on handler error", async () => {
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
-    createServerFunction(
-      "err-fn",
-      vi.fn().mockRejectedValue(new Error("oops")),
-    );
+    createServerFunction("err-fn", vi.fn().mockRejectedValue(new Error("oops")));
     const mw = createRPCMiddleware();
     const req = makeReq({
       originalUrl: "/__rpc/err-fn",
@@ -1296,11 +1225,7 @@ describe("Express createRPCMiddleware handler", () => {
     createServerFunction("public-data", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const req = makeReq({
-      originalUrl: `/__rpc/public-data?args=${
-        encodeURIComponent(
-          JSON.stringify(["news"]),
-        )
-      }`,
+      originalUrl: `/__rpc/public-data?args=${encodeURIComponent(JSON.stringify(["news"]))}`,
       method: "GET",
     });
     const res = makeRes();
@@ -1330,9 +1255,7 @@ describe("Express createRPCMiddleware handler", () => {
     createServerFunction("public-data-bad-args", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const req = makeReq({
-      originalUrl: `/__rpc/public-data-bad-args?args=${
-        encodeURIComponent('{"a":1}')
-      }`,
+      originalUrl: `/__rpc/public-data-bad-args?args=${encodeURIComponent('{"a":1}')}`,
       method: "GET",
     });
     const res = makeRes();
@@ -1350,9 +1273,7 @@ describe("Express createRPCMiddleware handler", () => {
     createServerFunction("public-malformed-args", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const req = makeReq({
-      originalUrl: `/__rpc/public-malformed-args?args=${
-        encodeURIComponent("not json")
-      }`,
+      originalUrl: `/__rpc/public-malformed-args?args=${encodeURIComponent("not json")}`,
       method: "GET",
     });
     const res = makeRes();
@@ -1636,11 +1557,9 @@ describe("plugin lifecycle", () => {
   it("transform should return null for code without createServerFunction", async () => {
     const plugin = rpcPlugin();
     await (plugin as any).configResolved({ root: process.cwd(), base: "/" });
-    const result = await (plugin as any).transform(
-      "console.log('hello')",
-      "test.ts",
-      { ssr: false },
-    );
+    const result = await (plugin as any).transform("console.log('hello')", "test.ts", {
+      ssr: false,
+    });
     expect(result).toBeNull();
   });
 
@@ -1689,9 +1608,7 @@ describe("plugin lifecycle", () => {
     await (plugin as any).configResolved({ root: process.cwd(), base: "/" });
     serverFunctionsMap.clear();
     const ctx = { meta: { viteVersion: "8.0.0" } };
-    await expect(
-      (plugin as any).buildStart.call(ctx),
-    ).resolves.toBeUndefined();
+    await expect((plugin as any).buildStart.call(ctx)).resolves.toBeUndefined();
   });
 
   it("transform should scan server files when map is empty", async () => {
@@ -1750,10 +1667,7 @@ describe("global-prefix dispatch", () => {
 
   // POST dispatch reads the body off the stream, so the request has to be
   // ended or the middleware waits forever.
-  const post = async (
-    mw: ReturnType<typeof createRPCMiddleware>,
-    url: string,
-  ) => {
+  const post = async (mw: ReturnType<typeof createRPCMiddleware>, url: string) => {
     const req = makeReq({
       originalUrl: url,
       method: "POST",
@@ -1799,16 +1713,11 @@ describe("global-prefix dispatch", () => {
 
   it("lets an explicit prefix win over the global prefix", async () => {
     setGlobalPrefix("@demo");
-    createServerFunction(
-      "greet",
-      vi.fn(async () => ({ data: "explicit" })) as never,
-      { rpcPrefix: "@explicit" },
-    );
+    createServerFunction("greet", vi.fn(async () => ({ data: "explicit" })) as never, {
+      rpcPrefix: "@explicit",
+    });
 
-    const { res } = await post(
-      createRPCMiddleware({ rpcPrefix: "@explicit" }),
-      "/@explicit/greet",
-    );
+    const { res } = await post(createRPCMiddleware({ rpcPrefix: "@explicit" }), "/@explicit/greet");
 
     expect(res.chunks.join("")).toContain("explicit");
   });
@@ -1817,10 +1726,7 @@ describe("global-prefix dispatch", () => {
     // The overwhelmingly common case (every example, every other test): must
     // be unchanged by the F1 fix.
     setGlobalPrefix(undefined);
-    createServerFunction(
-      "greet",
-      vi.fn(async () => ({ data: "default" })) as never,
-    );
+    createServerFunction("greet", vi.fn(async () => ({ data: "default" })) as never);
     expect([...getFunctionsForPrefix("__rpc").keys()]).toEqual(["greet"]);
 
     const { res } = await post(createRPCMiddleware(), "/__rpc/greet");
@@ -1951,8 +1857,7 @@ describe("express onDispatch", () => {
 
   const call = async (
     url: string,
-    init: { method?: string; headers?: Record<string, string>; body?: string } =
-      {},
+    init: { method?: string; headers?: Record<string, string>; body?: string } = {},
   ) => {
     const req = makeReq({
       originalUrl: url,
@@ -2213,23 +2118,17 @@ describe("schema on the direct call path", () => {
       vendor: "test-coercing",
       validate: (value) => {
         const n = Number(value);
-        return Number.isNaN(n)
-          ? { issues: [{ message: "not a number", path: [] }] }
-          : { value: n };
+        return Number.isNaN(n) ? { issues: [{ message: "not a number", path: [] }] } : { value: n };
       },
     },
   };
 
   it("rejects a bad input instead of entering the handler", async () => {
-    const handler = vi.fn(async (_s: AbortSignal, input: { a: number }) =>
-      input.a
-    );
+    const handler = vi.fn(async (_s: AbortSignal, input: { a: number }) => input.a);
     const add = createServerFunction("direct-add", handler as never, {
       schema: schema({ a: field.number() }),
     });
-    await expect(add({ a: "x" } as never).data).rejects.toThrow(
-      /Validation failed/,
-    );
+    await expect(add({ a: "x" } as never).data).rejects.toThrow(/Validation failed/);
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -2237,24 +2136,16 @@ describe("schema on the direct call path", () => {
     // This is the sharper half: over HTTP this returned 42; called directly it
     // returned "240", because only the schema's output ever replaced the raw
     // argument and nothing replaced it on this path.
-    const add = createServerFunction(
-      "direct-coerce",
-      async (_s, input) => input + 1,
-      {
-        schema: coercing,
-      },
-    );
+    const add = createServerFunction("direct-coerce", async (_s, input) => input + 1, {
+      schema: coercing,
+    });
     expect(await add("41").data).toBe(42);
   });
 
   it("agrees with the HTTP path on the same input", async () => {
-    const add = createServerFunction(
-      "direct-parity",
-      async (_s, input) => input,
-      {
-        schema: schema({ a: field.number() }),
-      },
-    );
+    const add = createServerFunction("direct-parity", async (_s, input) => input, {
+      schema: schema({ a: field.number() }),
+    });
     const req = makeReq({
       originalUrl: "/__rpc/direct-parity",
       method: "POST",
@@ -2267,9 +2158,7 @@ describe("schema on the direct call path", () => {
     // test: behaviour must not depend on how the function was invoked.
     expect(res.statusCode).toBe(422);
 
-    await expect(add({ a: "x" } as never).data).rejects.toThrow(
-      /Validation failed/,
-    );
+    await expect(add({ a: "x" } as never).data).rejects.toThrow(/Validation failed/);
     // …and the direct path throws the same 422-bearing error, so a caller
     // branching on the status behaves identically either way.
     await expect(add({ a: "x" } as never).data).rejects.toSatisfy(

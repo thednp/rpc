@@ -14,9 +14,7 @@ const root = process.env.ROOT || process.cwd();
 const rpcConfig = await loadRPCConfig();
 
 // Cached production assets
-const templateHtml = isProduction
-  ? await fs.readFile("./dist/client/index.html", "utf-8")
-  : "";
+const templateHtml = isProduction ? await fs.readFile("./dist/client/index.html", "utf-8") : "";
 
 // Create h3 app
 const app = new H3();
@@ -79,8 +77,7 @@ app.use(async (event) => {
 
     const rendered = await render(url);
 
-    const html = template
-      .replace(`<!--app-html-->`, rendered.html ?? "");
+    const html = template.replace(`<!--app-html-->`, rendered.html ?? "");
 
     return new Response(html.trim(), {
       headers: { "content-type": "text/html; charset=utf-8" },
@@ -94,7 +91,5 @@ app.use(async (event) => {
 
 // Start http server
 createServer(toNodeHandler(app)).listen(port, () => {
-  console.log(
-    `  ➜  Server started in "${MODE}" mode at http://localhost:${port}`,
-  );
+  console.log(`  ➜  Server started in "${MODE}" mode at http://localhost:${port}`);
 });

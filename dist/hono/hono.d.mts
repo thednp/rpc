@@ -1,4 +1,4 @@
-import { createMiddleware as createMiddleware$1 } from "hono/factory";
+/** @module Hono adapter. Re-exports middleware factories, helpers, and types for integrating RPC with Hono. */
 import { Context, Context as HonoContext, Hono, Hono as Hono$1, Hono as HonoApp, HonoRequest, MiddlewareHandler, MiddlewareHandler as HonoMiddlewareHandler, Next as HonoNext, Response as HonoResponse } from "hono";
 import { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import { AdapterName, BodyResult, MiddlewareOptions } from "@thednp/rpc";
@@ -10,7 +10,7 @@ import "koa";
 import "h3";
 import { HttpBindings } from "@hono/node-server";
 import { RedirectStatusCode } from "hono/utils/http-status";
-//#region src/types.d.ts
+import { createMiddleware as createMiddleware$1 } from "hono/factory";
 // primitives and their compositions
 /**
  * Primitive JSON values, including `undefined` for optional parameters.
@@ -30,8 +30,6 @@ type JsonArray = (FormData | JsonValue)[];
  * Any JSON-serializable value: primitive, array, or object.
  */
 type JsonValue = JsonPrimitive | JsonArray | JsonObject;
-//#endregion
-//#region src/adapter-types.d.ts
 /**
  * Wraps a server response to normalize status, header, and send operations
  * across Node `ServerResponse` and framework response objects.
@@ -69,8 +67,6 @@ type RequestDetails = {
   /** HTTP method (GET, POST, etc.) */
   method: string | undefined;
 };
-//#endregion
-//#region src/hono/types.d.ts
 /**
  * Node incoming message with an optional pre-parsed body.
  */
@@ -93,8 +89,6 @@ interface HonoMiddlewareHooks {
  * the Hono-compatible handler.
  */
 type HonoMiddlewareFn = <A extends AdapterName = "hono">(initialOptions?: Partial<MiddlewareOptions<A>>) => HonoMiddlewareHooks["handler"];
-//#endregion
-//#region src/hono/createMiddleware.d.ts
 /**
  * Creates a Hono middleware with optional path and rpcPrefix filtering.
  * Middleware names are deduplicated. Prefix and path regexes are compiled once at creation time.
@@ -111,8 +105,6 @@ export declare const createMiddleware: HonoMiddlewareFn;
  * @returns A Hono middleware function
  */
 export declare const createRPCMiddleware: HonoMiddlewareFn;
-//#endregion
-//#region src/hono/helpers.d.ts
 /**
  * Convenience function to load RPC config and attach the RPC middleware to a Hono app.
  * Dynamically imports loadRPCConfig and registers the middleware.
@@ -160,6 +152,5 @@ export declare const readBody: (c: Context, limit?: number) => Promise<BodyResul
  * @returns A Hono `Response` to return from the handler
  */
 export declare const redirect: (c: Context, location: string, status?: RedirectStatusCode) => Response;
-//#endregion
 export type { Hono, HonoApp, HonoContext, HonoMiddlewareFn, HonoMiddlewareHandler, HonoMiddlewareHooks, HonoMiddlewareOptions, HonoNext, HonoRequest, HonoResponse, IncomingWithBody, RequestDetails, ResponseDetails };
 //# sourceMappingURL=hono.d.mts.map

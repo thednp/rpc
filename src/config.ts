@@ -16,9 +16,9 @@ import { defaultRPCOptions } from "./options.ts";
  * @param uniConfig - System-wide RPC configuration overrides
  * @returns Complete RPC plugin options with defaults applied
  */
-export const defineConfig: (
-  c: Partial<RpcPluginOptions>,
-) => RpcPluginOptions = (uniConfig: Partial<RpcPluginOptions>) => {
+export const defineConfig: (c: Partial<RpcPluginOptions>) => RpcPluginOptions = (
+  uniConfig: Partial<RpcPluginOptions>,
+) => {
   const merged: RpcPluginOptions & Record<string, unknown> = {
     ...defaultRPCOptions,
   };

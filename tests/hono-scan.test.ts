@@ -1,11 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Hono } from "hono";
 
 import { createMiddleware } from "../src/hono/createMiddleware.ts";
-import {
-  getFunctionsForPrefix,
-  serverFunctionsByPrefix,
-} from "../src/functionsMap.ts";
+import { getFunctionsForPrefix, serverFunctionsByPrefix } from "../src/functionsMap.ts";
 import { scanForServerFiles } from "../src/scanForServerFiles.ts";
 import { setGlobalPrefix } from "../src/server.ts";
 
@@ -41,8 +38,6 @@ describe("hono bare middleware production scan", () => {
 
     const response = await app.fetch(new Request("http://localhost/ping"));
     expect(await response.text()).toBe("ok");
-    expect(scanned).toHaveBeenCalledWith(
-      expect.objectContaining({ rpcPrefix: "@demo" }),
-    );
+    expect(scanned).toHaveBeenCalledWith(expect.objectContaining({ rpcPrefix: "@demo" }));
   });
 });

@@ -3,7 +3,6 @@
 [![Coverage Status](https://coveralls.io/repos/github/thednp/rpc/badge.svg)](https://coveralls.io/github/thednp/rpc)
 [![ci](https://github.com/thednp/rpc/actions/workflows/ci.yml/badge.svg)](https://github.com/thednp/rpc/actions/workflows/ci.yml)
 [![NPM Version](https://img.shields.io/npm/v/@thednp/rpc.svg)](https://www.npmjs.com/package/@thednp/rpc)
-[![JSR Version](https://img.shields.io/jsr/v/@thednp/rpc.svg)](https://jsr.io/@thednp/rpc)
 [![NPM Downloads](https://img.shields.io/npm/dm/@thednp/rpc.svg)](http://npm-stat.com/charts.html?package=@thednp/rpc)
 
 A Vite plugin for automatic RPC generation — write server functions, re-export them, call them. Simple and framework agnostic.
@@ -197,18 +196,6 @@ SSR examples demonstrate isomorphic usage: server functions are imported directl
 ### 1. Installation
 
 ```bash
-// npm/pnpm and jsr
-pnpm add jsr:@thednp/rpc
-// OR
-npx jsr add @thednp/rpc
-```
-
-```bash
-// deno and jsr
-deno add jsr:@thednp/rpc
-```
-
-```bash
 // pnpm/bun from the npm registry
 pnpm add @thednp/rpc
 ```
@@ -216,6 +203,11 @@ pnpm add @thednp/rpc
 ```bash
 // npm
 npm i @thednp/rpc
+```
+
+```bash
+// deno (via the npm registry)
+deno add npm:@thednp/rpc
 ```
 
 ### 2. Configuration
@@ -374,11 +366,11 @@ Contributions are welcome. This project uses:
 ### Development
 
 ```bash
-pnpm lint         # deno lint + tsc -noEmit
-pnpm format       # deno fmt src tests examples/**/src
-pnpm test         # Run tests once with coverage (vitest run --coverage)
+pnpm lint         # vp lint + tsc -noEmit
+pnpm format       # vp fmt (oxfmt)
+pnpm test         # Run tests once with coverage (vp test)
 pnpm test:ui      # Run tests with UI
-pnpm build        # Bundle with tsdown (tsdown)
+pnpm build        # Bundle with Vite+ pack (tsdown)
 ```
 
 All changes should pass `pnpm lint && pnpm format && pnpm test` before submitting. Note the order: `pnpm build` first, because `dist/` is tracked and `tsc` type-checks against it — a stale bundle silently validates the wrong types. See [AGENTS.md](./AGENTS.md) for the full command reference and project conventions.

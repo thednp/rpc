@@ -1,15 +1,8 @@
 // src/express/createMidleware.ts
 import { formFallbackLocation, formSuccessLocation } from "../form-fallback.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type {
-  NextFunction,
-  Request as ExpressRequest,
-  Response as ExpressResponse,
-} from "express";
-import type {
-  ExpressMiddlewareFn,
-  ExpressMiddlewareOptions,
-} from "./types.d.ts";
+import type { NextFunction, Request as ExpressRequest, Response as ExpressResponse } from "express";
+import type { ExpressMiddlewareFn, ExpressMiddlewareOptions } from "./types.d.ts";
 import type { Connect } from "vite";
 import type { ContentType, JsonObject } from "../types.d.ts";
 import type { JsonValue } from "../types.d.ts";
@@ -91,7 +84,9 @@ export const createMiddleware: ExpressMiddlewareFn = (initialOptions = {}) => {
     ? new RegExp(`^/${escapeRegExp(resolvedPrefix)}/`)
     : null;
   const pathMatcher: RegExp | null = path
-    ? (typeof path === "string" ? new RegExp(path) : path)
+    ? typeof path === "string"
+      ? new RegExp(path)
+      : path
     : null;
 
   const middlewareHandler = async (
@@ -143,9 +138,7 @@ export const createMiddleware: ExpressMiddlewareFn = (initialOptions = {}) => {
  * @param initialOptions - Options including rpcPrefix for URL routing and prefix-scoped function lookup
  * @returns An Express middleware function
  */
-export const createRPCMiddleware: ExpressMiddlewareFn = (
-  initialOptions = {},
-) => {
+export const createRPCMiddleware: ExpressMiddlewareFn = (initialOptions = {}) => {
   const options = Object.assign(
     {},
     defaultMiddlewareOptions,
@@ -232,12 +225,7 @@ export const createRPCMiddleware: ExpressMiddlewareFn = (
         // The id goes on failures only, and only when a hook is registered:
         // with nobody collecting it, a new field in the error body would be a
         // change to the wire contract for nobody's benefit.
-        rawSend(
-          status,
-          callId !== undefined && status >= 400
-            ? { ...body, id: callId }
-            : body,
-        );
+        rawSend(status, callId !== undefined && status >= 400 ? { ...body, id: callId } : body);
       };
 
       // Validate the url starts with the prefix via the escaped regex
@@ -293,11 +281,8 @@ export const createRPCMiddleware: ExpressMiddlewareFn = (
         const method = serverFunction.options?.method || "POST";
         if (dispatch) {
           seen.declaredMethod = method;
-          seen.declaredContentType = serverFunction.options?.contentType ??
-            "application/json";
-          seen.actualContentType = req.headers["content-type"] as
-            | ContentType
-            | undefined;
+          seen.declaredContentType = serverFunction.options?.contentType ?? "application/json";
+          seen.actualContentType = req.headers["content-type"] as ContentType | undefined;
           seen.contentTypeMatched = !hasContentTypeMismatch(
             seen.declaredContentType as ContentType,
             req.headers["content-type"],
@@ -341,9 +326,7 @@ export const createRPCMiddleware: ExpressMiddlewareFn = (
             return;
           }
           const body = await readBody(req, options.bodyLimit);
-          args = Array.isArray(body.data)
-            ? (body.data as JsonValue[])
-            : [body.data as JsonValue];
+          args = Array.isArray(body.data) ? (body.data as JsonValue[]) : [body.data as JsonValue];
         }
         // Recorded *before* validation, and deliberately the raw arguments: a
         // rejected input is the case where the shape is most worth having, and
@@ -425,23 +408,13 @@ export const createRPCMiddleware: ExpressMiddlewareFn = (
         // ordering reason as the `catch` — but only for a navigation, so a
         // `fetch` from the generated stub still gets its JSON.
         const successDetails = getRequestDetails(req);
-        const successFlash = formSuccessLocation(
-          serverFunction.options?.fallback,
-          args[0],
-          {
-            method: successDetails.method,
-            contentType: successDetails.headers["content-type"] as
-              | string
-              | undefined,
-            accept: successDetails.headers["accept"] as string | undefined,
-            secFetchDest: successDetails.headers["sec-fetch-dest"] as
-              | string
-              | undefined,
-            secFetchMode: successDetails.headers["sec-fetch-mode"] as
-              | string
-              | undefined,
-          },
-        );
+        const successFlash = formSuccessLocation(serverFunction.options?.fallback, args[0], {
+          method: successDetails.method,
+          contentType: successDetails.headers["content-type"] as string | undefined,
+          accept: successDetails.headers["accept"] as string | undefined,
+          secFetchDest: successDetails.headers["sec-fetch-dest"] as string | undefined,
+          secFetchMode: successDetails.headers["sec-fetch-mode"] as string | undefined,
+        });
         // A handler may have issued its own redirect through the request
         // context. That is a more specific answer than the fallback's, so it
         // wins — otherwise a handler redirect would be silently replaced by
@@ -456,11 +429,7 @@ export const createRPCMiddleware: ExpressMiddlewareFn = (
         // short-circuited with `send`; the bound adapter already wrote the
         // response. Express may also have ended the response via headersSent.
         // istanbul ignore else
-        if (
-          !requestEvent.redirected &&
-          !requestEvent.sent &&
-          !res.headersSent
-        ) {
+        if (!requestEvent.redirected && !requestEvent.sent && !res.headersSent) {
           sendResponse(200, { data: result });
         }
       } catch (err) {
@@ -470,22 +439,13 @@ export const createRPCMiddleware: ExpressMiddlewareFn = (
         // only reason this exists, staring at raw JSON. Ordering is the whole
         // design here; it is not a stylistic choice.
         const details = getRequestDetails(req);
-        const flash = formFallbackLocation(
-          err,
-          serverFunction.options?.fallback,
-          args[0],
-          {
-            method: details.method,
-            contentType: details.headers["content-type"] as string | undefined,
-            accept: details.headers["accept"] as string | undefined,
-            secFetchDest: details.headers["sec-fetch-dest"] as
-              | string
-              | undefined,
-            secFetchMode: details.headers["sec-fetch-mode"] as
-              | string
-              | undefined,
-          },
-        );
+        const flash = formFallbackLocation(err, serverFunction.options?.fallback, args[0], {
+          method: details.method,
+          contentType: details.headers["content-type"] as string | undefined,
+          accept: details.headers["accept"] as string | undefined,
+          secFetchDest: details.headers["sec-fetch-dest"] as string | undefined,
+          secFetchMode: details.headers["sec-fetch-mode"] as string | undefined,
+        });
         if (flash !== undefined) {
           seen.status = 303;
           expressRedirect(res, flash);

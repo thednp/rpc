@@ -1,9 +1,5 @@
 import { DEFAULT_BODY_LIMIT } from "./constants.ts";
-import type {
-  MiddlewareOptions,
-  RpcPluginOptions,
-  ServerFunctionOptions,
-} from "./types.d.ts";
+import type { MiddlewareOptions, RpcPluginOptions, ServerFunctionOptions } from "./types.d.ts";
 
 /**
  * Defaults applied to a server function that declares no `method`,

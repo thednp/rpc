@@ -16,9 +16,7 @@ const base = process.env.BASE || "/";
 const root = process.env.ROOT || process.cwd();
 
 // Cached production assets
-const templateHtml = isProduction
-  ? await fs.readFile("./dist/client/index.html", "utf-8")
-  : "";
+const templateHtml = isProduction ? await fs.readFile("./dist/client/index.html", "utf-8") : "";
 
 // Create Koa app
 const app = new Koa();
@@ -57,7 +55,7 @@ if (isProduction) {
       br: true,
       maxage: 31536000,
       immutable: true,
-    })
+    }),
   );
 }
 
@@ -81,9 +79,8 @@ app.use(async (ctx) => {
     }
 
     const rendered = await render(url);
-    
-    const html = template
-      .replace(`<!--app-html-->`, rendered.html ?? "");
+
+    const html = template.replace(`<!--app-html-->`, rendered.html ?? "");
 
     ctx.status = 200;
     ctx.type = "text/html";
@@ -98,7 +95,5 @@ app.use(async (ctx) => {
 
 // Start http server
 app.listen(port, 1, () => {
-  console.log(
-    `  ➜  Server started in "${MODE}" mode at http://localhost:${port}`,
-  );
+  console.log(`  ➜  Server started in "${MODE}" mode at http://localhost:${port}`);
 });

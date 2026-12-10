@@ -43,9 +43,7 @@ export type FastifyMiddlewareOptions = MiddlewareOptions<"fastify">;
  * Fastify middleware factory: takes optional initial options and returns
  * the Fastify-compatible handler.
  */
-export type FastifyMiddlewareFn = <
-  A extends AdapterName = "fastify",
->(
+export type FastifyMiddlewareFn = <A extends AdapterName = "fastify">(
   initialOptions?: Partial<FastifyMiddlewareOptions>,
 ) => FastifyMiddlewareHooks["handler"];
 
@@ -59,11 +57,7 @@ export interface FastifyMiddlewareHooks {
    * @param res - Fastify reply object
    * @param done - Fastify hook completion callback
    */
-  handler: (
-    req: FastifyRequest,
-    res: FastifyReply,
-    done: HookHandlerDoneFunction,
-  ) => Promise<void>;
+  handler: (req: FastifyRequest, res: FastifyReply, done: HookHandlerDoneFunction) => Promise<void>;
 }
 
 /**

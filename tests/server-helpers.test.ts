@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   clientErrorMessage,
   clientErrorStatus,
@@ -104,18 +104,12 @@ describe("isOriginAllowed", () => {
 
   it("should allow headerless requests when an allowlist is configured", () => {
     expect(isOriginAllowed("https://app.example.com", undefined)).toBe(true);
-    expect(
-      isOriginAllowed(["https://app.example.com"], undefined),
-    ).toBe(true);
+    expect(isOriginAllowed(["https://app.example.com"], undefined)).toBe(true);
   });
 
   it("should match a single string exactly", () => {
-    expect(
-      isOriginAllowed("https://app.example.com", "https://app.example.com"),
-    )
-      .toBe(true);
-    expect(isOriginAllowed("https://app.example.com", "https://evil.com"))
-      .toBe(false);
+    expect(isOriginAllowed("https://app.example.com", "https://app.example.com")).toBe(true);
+    expect(isOriginAllowed("https://app.example.com", "https://evil.com")).toBe(false);
   });
 
   it("should match any entry of an allowlist array", () => {
@@ -126,10 +120,7 @@ describe("isOriginAllowed", () => {
   });
 
   it("should treat a one-element array like the equivalent string", () => {
-    expect(
-      isOriginAllowed(["https://app.example.com"], "https://app.example.com"),
-    )
-      .toBe(true);
+    expect(isOriginAllowed(["https://app.example.com"], "https://app.example.com")).toBe(true);
   });
 
   it('should reject Origin: "null" when an allowlist is set', () => {
@@ -138,24 +129,14 @@ describe("isOriginAllowed", () => {
   });
 
   it("should not match on prefix or substring", () => {
-    expect(
-      isOriginAllowed(
-        "https://app.example.com",
-        "https://app.example.com.evil.com",
-      ),
-    ).toBe(false);
-    expect(
-      isOriginAllowed("https://app.example.com", "https://app.example.com:443"),
-    ).toBe(false);
+    expect(isOriginAllowed("https://app.example.com", "https://app.example.com.evil.com")).toBe(
+      false,
+    );
+    expect(isOriginAllowed("https://app.example.com", "https://app.example.com:443")).toBe(false);
   });
 
   it("should be case-sensitive, matching the serialized Origin form", () => {
-    expect(
-      isOriginAllowed(
-        "https://app.example.com",
-        "HTTPS://APP.EXAMPLE.COM",
-      ),
-    ).toBe(false);
+    expect(isOriginAllowed("https://app.example.com", "HTTPS://APP.EXAMPLE.COM")).toBe(false);
   });
 
   it("should deny any request carrying an Origin when given an empty allowlist", () => {
@@ -191,9 +172,7 @@ describe("isOriginRequestAllowed", () => {
     });
 
     it("rejects a headerless request", () => {
-      expect(
-        isOriginRequestAllowed({ host: HOST }),
-      ).toBe(false);
+      expect(isOriginRequestAllowed({ host: HOST })).toBe(false);
     });
 
     it('resolves an explicitly undefined policy to "self" rather than to no check', () => {
@@ -221,9 +200,7 @@ describe("isOriginRequestAllowed", () => {
       // Guards the `allowed === "self"` branch from falling through to the
       // exact-match path, where it would be compared as a literal and match
       // nothing.
-      expect(
-        isOriginRequestAllowed({ allowed: "self", origin: "self", host: HOST }),
-      ).toBe(false);
+      expect(isOriginRequestAllowed({ allowed: "self", origin: "self", host: HOST })).toBe(false);
     });
   });
 
@@ -286,9 +263,7 @@ describe("isOriginRequestAllowed", () => {
       // There is no forwarded-header fallback: a header the client may influence
       // must never answer "which host am I?". This is what makes the absence of
       // a `trustProxy` option safe rather than merely convenient.
-      expect(
-        isOriginRequestAllowed({ origin: SELF, host: undefined }),
-      ).toBe(false);
+      expect(isOriginRequestAllowed({ origin: SELF, host: undefined })).toBe(false);
     });
 
     it("rejects `Origin: null`, which never names a host", () => {
@@ -326,9 +301,7 @@ describe("isOriginRequestAllowed", () => {
     it('widens "self" instead of replacing it', () => {
       // Naming an extra origin must never lock the operator out of their own
       // site — the allowlist is additive.
-      expect(
-        isOriginRequestAllowed({ allowed: ALLOW, origin: SELF, host: HOST }),
-      ).toBe(true);
+      expect(isOriginRequestAllowed({ allowed: ALLOW, origin: SELF, host: HOST })).toBe(true);
     });
 
     it("widens for a single string too, since it is a one-element list", () => {
@@ -381,9 +354,7 @@ describe("isOriginRequestAllowed", () => {
 
   describe("headerless clients", () => {
     it("rejects by default and admits when opted in", () => {
-      expect(isOriginRequestAllowed({ allowed: ALLOW, host: HOST })).toBe(
-        false,
-      );
+      expect(isOriginRequestAllowed({ allowed: ALLOW, host: HOST })).toBe(false);
       expect(
         isOriginRequestAllowed({
           allowed: ALLOW,
@@ -475,10 +446,7 @@ describe("formatError", () => {
 
   it("should include code and data for RPCError in dev", () => {
     expect(
-      formatError(
-        new RPCError("validation failed", "VALIDATION", { field: "x" }),
-        false,
-      ),
+      formatError(new RPCError("validation failed", "VALIDATION", { field: "x" }), false),
     ).toEqual({
       error: "validation failed",
       code: "VALIDATION",
@@ -488,10 +456,7 @@ describe("formatError", () => {
 
   it("should keep code for RPCError but drop data in production", () => {
     expect(
-      formatError(
-        new RPCError("validation failed", "VALIDATION", { field: "x" }),
-        true,
-      ),
+      formatError(new RPCError("validation failed", "VALIDATION", { field: "x" }), true),
     ).toEqual({ error: "Internal Server Error" });
   });
 
@@ -537,9 +502,7 @@ describe("safeURL", () => {
 
 describe("walkGlobFiles", () => {
   it("should find *.server.* files recursively and ignore others", async () => {
-    const files = await walkGlobFiles(
-      `${import.meta.dirname}/fixtures/glob-recursive/api`,
-    );
+    const files = await walkGlobFiles(`${import.meta.dirname}/fixtures/glob-recursive/api`);
     const names = files.map((f) => f.split("/").pop()).sort();
     expect(names).toEqual(["a.server.ts", "b.server.ts"]);
   });
@@ -566,60 +529,39 @@ describe("isFormContentType", () => {
 
 describe("hasContentTypeMismatch", () => {
   it("should match json declared against json header", () => {
-    expect(
-      hasContentTypeMismatch("application/json", "application/json"),
-    ).toBe(false);
+    expect(hasContentTypeMismatch("application/json", "application/json")).toBe(false);
   });
 
   it("should reject json declared against urlencoded header", () => {
-    expect(
-      hasContentTypeMismatch(
-        "application/json",
-        "application/x-www-form-urlencoded",
-      ),
-    ).toBe(true);
+    expect(hasContentTypeMismatch("application/json", "application/x-www-form-urlencoded")).toBe(
+      true,
+    );
   });
 
   it("should reject text declared against json header", () => {
-    expect(
-      hasContentTypeMismatch("text/plain", "application/json"),
-    ).toBe(true);
+    expect(hasContentTypeMismatch("text/plain", "application/json")).toBe(true);
   });
 
   it("should strip boundary/charset parameters before comparing", () => {
     expect(
-      hasContentTypeMismatch(
-        "multipart/form-data",
-        "multipart/form-data; boundary=----xyz",
-      ),
+      hasContentTypeMismatch("multipart/form-data", "multipart/form-data; boundary=----xyz"),
     ).toBe(false);
-    expect(
-      hasContentTypeMismatch(
-        "application/json",
-        "application/json; charset=utf-8",
-      ),
-    ).toBe(false);
+    expect(hasContentTypeMismatch("application/json", "application/json; charset=utf-8")).toBe(
+      false,
+    );
   });
 
   it("should be lenient between the two forms", () => {
-    expect(
-      hasContentTypeMismatch(
-        "multipart/form-data",
-        "application/x-www-form-urlencoded",
-      ),
-    ).toBe(false);
-    expect(
-      hasContentTypeMismatch(
-        "application/x-www-form-urlencoded",
-        "multipart/form-data",
-      ),
-    ).toBe(false);
+    expect(hasContentTypeMismatch("multipart/form-data", "application/x-www-form-urlencoded")).toBe(
+      false,
+    );
+    expect(hasContentTypeMismatch("application/x-www-form-urlencoded", "multipart/form-data")).toBe(
+      false,
+    );
   });
 
   it("should reject a form-declared function that gets json", () => {
-    expect(
-      hasContentTypeMismatch("multipart/form-data", "application/json"),
-    ).toBe(true);
+    expect(hasContentTypeMismatch("multipart/form-data", "application/json")).toBe(true);
   });
 
   it("should exempt requests without a Content-Type header", () => {
@@ -628,9 +570,7 @@ describe("hasContentTypeMismatch", () => {
   });
 
   it("should be case-insensitive", () => {
-    expect(
-      hasContentTypeMismatch("application/json", "APPLICATION/JSON"),
-    ).toBe(false);
+    expect(hasContentTypeMismatch("application/json", "APPLICATION/JSON")).toBe(false);
   });
 });
 
@@ -670,10 +610,7 @@ describe("typed error subclasses", () => {
       });
 
       it("keeps message, code, data and hint in development", () => {
-        const body = formatError(
-          new Ctor("no such user", "check the id", { id: 7 }),
-          false,
-        );
+        const body = formatError(new Ctor("no such user", "check the id", { id: 7 }), false);
         expect(body).toEqual({
           error: "no such user",
           code,
@@ -686,13 +623,9 @@ describe("typed error subclasses", () => {
         // A thrown error used to be answered with the right status and the body
         // `{ error: "Bad Request" }` — right status, wrong meaning, and the
         // author's code and hint discarded.
-        expect(
-          formatError(
-            new Ctor("no such user", "check the id", { id: 7 }),
-            true,
-          ),
-        )
-          .toEqual({ error: clientErrorMessage(status) });
+        expect(formatError(new Ctor("no such user", "check the id", { id: 7 }), true)).toEqual({
+          error: clientErrorMessage(status),
+        });
       });
     });
   }
@@ -718,22 +651,18 @@ describe("RPCError.hint", () => {
   });
 
   it("is carried through formatError in development", () => {
-    expect(
-      formatError(new RPCError("boom", "X", { a: 1 }, "retry later"), false),
-    )
-      .toEqual({
-        error: "boom",
-        code: "X",
-        data: { a: 1 },
-        hint: "retry later",
-      });
+    expect(formatError(new RPCError("boom", "X", { a: 1 }, "retry later"), false)).toEqual({
+      error: "boom",
+      code: "X",
+      data: { a: 1 },
+      hint: "retry later",
+    });
   });
 
   it("is stripped in production, like code and data", () => {
-    expect(
-      formatError(new RPCError("boom", "X", { a: 1 }, "retry later"), true),
-    )
-      .toEqual({ error: "Internal Server Error" });
+    expect(formatError(new RPCError("boom", "X", { a: 1 }, "retry later"), true)).toEqual({
+      error: "Internal Server Error",
+    });
   });
 
   it("does not add a hint key when there is no hint", () => {
@@ -772,15 +701,17 @@ describe("isRPCError", () => {
 
 describe("describeOriginRequest", () => {
   it("reports tier 1 when Origin decides", () => {
-    expect(
-      describeOriginRequest({ origin: "https://app.test", host: "app.test" }),
-    ).toEqual({ allowed: true, tier: "origin" });
+    expect(describeOriginRequest({ origin: "https://app.test", host: "app.test" })).toEqual({
+      allowed: true,
+      tier: "origin",
+    });
   });
 
   it("reports tier 1 on a rejected Origin too", () => {
-    expect(
-      describeOriginRequest({ origin: "https://evil.test", host: "app.test" }),
-    ).toEqual({ allowed: false, tier: "origin" });
+    expect(describeOriginRequest({ origin: "https://evil.test", host: "app.test" })).toEqual({
+      allowed: false,
+      tier: "origin",
+    });
   });
 
   it("reports tier 2 when only Sec-Fetch-Site survives", () => {
@@ -816,9 +747,7 @@ describe("describeOriginRequest", () => {
       { origin: "   " },
     ];
     for (const input of inputs) {
-      expect(isOriginRequestAllowed(input)).toBe(
-        describeOriginRequest(input).allowed,
-      );
+      expect(isOriginRequestAllowed(input)).toBe(describeOriginRequest(input).allowed);
     }
   });
 });

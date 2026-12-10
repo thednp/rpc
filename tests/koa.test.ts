@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { field, schema } from "../src/schema.ts";
 import { decodeFormFlash, FLASH_PARAM } from "../src/form-fallback.ts";
@@ -10,28 +10,12 @@ import {
   serverFunctionsByPrefix,
   serverFunctionsMap,
 } from "../src/functionsMap.ts";
-import {
-  getRequestContext,
-  redirect as serverRedirect,
-} from "../src/context.ts";
-import {
-  attachRPC,
-  attachVite,
-  readBody,
-  redirect,
-} from "../src/koa/helpers.ts";
-import {
-  createMiddleware,
-  createRPCMiddleware,
-} from "../src/koa/createMiddleware.ts";
+import { getRequestContext, redirect as serverRedirect } from "../src/context.ts";
+import { attachRPC, attachVite, readBody, redirect } from "../src/koa/helpers.ts";
+import { createMiddleware, createRPCMiddleware } from "../src/koa/createMiddleware.ts";
 import { createServerFunction } from "../src/createFunction.ts";
 import type { DispatchContext } from "../src/types.d.ts";
-import {
-  makeKoaCtx,
-  makeKoaNext,
-  seedServerMap,
-  simulateKoaBody,
-} from "./fixtures/koa.ts";
+import { makeKoaCtx, makeKoaNext, seedServerMap, simulateKoaBody } from "./fixtures/koa.ts";
 
 beforeEach(() => {
   for (const map of serverFunctionsByPrefix.values()) {
@@ -88,9 +72,7 @@ describe("Koa helpers", () => {
     it("should reject on stream error", async () => {
       const ctx = makeKoaCtx();
       const p = readBody(ctx);
-      process.nextTick(() =>
-        ctx.req.emit("error", new Error("koa stream fail"))
-      );
+      process.nextTick(() => ctx.req.emit("error", new Error("koa stream fail")));
       await expect(p).rejects.toThrow("koa stream fail");
     });
 
@@ -276,11 +258,7 @@ describe("Koa helpers", () => {
         url: "/vite-asset.js",
       };
       await middlewareFn(ctx, nextSpy);
-      expect(vite.middlewares).toHaveBeenCalledWith(
-        ctx.req,
-        ctx.res,
-        expect.any(Function),
-      );
+      expect(vite.middlewares).toHaveBeenCalledWith(ctx.req, ctx.res, expect.any(Function));
       expect(nextSpy).not.toHaveBeenCalled();
     });
 
@@ -371,8 +349,7 @@ describe("Koa createMiddleware", () => {
 
   it("should throw on duplicate name", async () => {
     createMiddleware({ name: "koa-dup", handler: vi.fn() });
-    expect(() => createMiddleware({ name: "koa-dup", handler: vi.fn() }))
-      .toThrow("koa-dup");
+    expect(() => createMiddleware({ name: "koa-dup", handler: vi.fn() })).toThrow("koa-dup");
   });
 
   it("should call next() when no handler provided", async () => {
@@ -480,10 +457,7 @@ describe("Koa createRPCMiddleware", () => {
   });
 
   it("should return 200 with result for known function", async () => {
-    createServerFunction(
-      "koa-hello",
-      vi.fn().mockResolvedValue("hello koa"),
-    );
+    createServerFunction("koa-hello", vi.fn().mockResolvedValue("hello koa"));
     const mw = createRPCMiddleware();
     const ctx = makeKoaCtx({ url: "/__rpc/koa-hello", method: "POST" });
     simulateKoaBody(ctx, JSON.stringify(["arg1"]));
@@ -494,10 +468,7 @@ describe("Koa createRPCMiddleware", () => {
   });
 
   it("should use default prefix when rpcPrefix is undefined", async () => {
-    createServerFunction(
-      "koa-hello",
-      vi.fn().mockResolvedValue("hello koa"),
-    );
+    createServerFunction("koa-hello", vi.fn().mockResolvedValue("hello koa"));
     const mw = createRPCMiddleware({ rpcPrefix: undefined });
     const ctx = makeKoaCtx({ url: "/__rpc/koa-hello", method: "POST" });
     simulateKoaBody(ctx, JSON.stringify(["arg1"]));
@@ -550,9 +521,13 @@ describe("Koa createRPCMiddleware", () => {
     createServerFunction(
       "koa-send",
       vi.fn().mockImplementation(async () => {
-        getRequestContext().send(429, { error: "Rate limit exceeded" }, {
-          "retry-after": "30",
-        });
+        getRequestContext().send(
+          429,
+          { error: "Rate limit exceeded" },
+          {
+            "retry-after": "30",
+          },
+        );
         return "ignored";
       }),
     );
@@ -681,11 +656,7 @@ describe("Koa createRPCMiddleware", () => {
   });
 
   it("should return 415 when text-declared function gets json body", async () => {
-    createServerFunction(
-      "textFn",
-      vi.fn().mockResolvedValue("ok"),
-      { contentType: "text/plain" },
-    );
+    createServerFunction("textFn", vi.fn().mockResolvedValue("ok"), { contentType: "text/plain" });
     const mw = createRPCMiddleware();
     const ctx = makeKoaCtx({
       url: "/__rpc/textFn",
@@ -701,11 +672,7 @@ describe("Koa createRPCMiddleware", () => {
 
   it("should accept urlencoded body for multipart-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "mpFn",
-      fn,
-      { contentType: "multipart/form-data" },
-    );
+    createServerFunction("mpFn", fn, { contentType: "multipart/form-data" });
     const mw = createRPCMiddleware();
     const ctx = makeKoaCtx({
       url: "/__rpc/mpFn",
@@ -723,11 +690,7 @@ describe("Koa createRPCMiddleware", () => {
 
   it("should accept multipart body for urlencoded-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "urlFn",
-      fn,
-      { contentType: "application/x-www-form-urlencoded" },
-    );
+    createServerFunction("urlFn", fn, { contentType: "application/x-www-form-urlencoded" });
     const mw = createRPCMiddleware();
     const ctx = makeKoaCtx({
       url: "/__rpc/urlFn",
@@ -793,10 +756,7 @@ describe("Koa createRPCMiddleware", () => {
   it("should return 500 on handler error", async () => {
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
-    createServerFunction(
-      "errFn",
-      vi.fn().mockRejectedValue(new Error("koa oops")),
-    );
+    createServerFunction("errFn", vi.fn().mockRejectedValue(new Error("koa oops")));
     const mw = createRPCMiddleware();
     const ctx = makeKoaCtx({ url: "/__rpc/errFn", method: "POST" });
     simulateKoaBody(ctx, JSON.stringify(["x"]));
@@ -831,11 +791,7 @@ describe("Koa createRPCMiddleware", () => {
     createServerFunction("koa-public", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const ctx = makeKoaCtx({
-      url: `/__rpc/koa-public?args=${
-        encodeURIComponent(
-          JSON.stringify(["news"]),
-        )
-      }`,
+      url: `/__rpc/koa-public?args=${encodeURIComponent(JSON.stringify(["news"]))}`,
       method: "GET",
     });
     const next = makeKoaNext();
@@ -1190,11 +1146,7 @@ describe("koa onDispatch", () => {
     seen.length = 0;
   });
 
-  const go = async (
-    path: string,
-    body: unknown = [],
-    headers: Record<string, string> = {},
-  ) => {
+  const go = async (path: string, body: unknown = [], headers: Record<string, string> = {}) => {
     const ctx = makeKoaCtx({
       url: path,
       method: "POST",
@@ -1414,12 +1366,11 @@ describe("Koa no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("bad");
     await mw(ctx as never, makeKoaNext());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toContain(
-      "/contact",
-    );
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toContain("/contact");
     const flash = decodeFormFlash(
-      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost")
-        .searchParams.get(FLASH_PARAM)!,
+      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost").searchParams.get(
+        FLASH_PARAM,
+      )!,
     );
     expect(flash!.errors?.age).toBeDefined();
     expect(ctx.status).not.toBe(422);
@@ -1438,7 +1389,7 @@ describe("Koa no-JS form fallback (dispatch)", () => {
     const ctx = formCtx("bad", "application/json");
     await mw(ctx as never, makeKoaNext());
     expect(ctx.status).toBe(422);
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toBe(null);
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toBe(null);
   });
 
   it("redirects a successful navigation to the author's target", async () => {
@@ -1450,32 +1401,27 @@ describe("Koa no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("ok");
     await mw(ctx as never, makeKoaNext());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toContain(
-      "/thanks",
-    );
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toContain("/thanks");
     // A success carries no failure to report, so no flash at all.
     expect(
-      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost")
-        .searchParams.get(FLASH_PARAM),
+      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost").searchParams.get(
+        FLASH_PARAM,
+      ),
     ).toBeNull();
   });
 
   // A real fault must not be laundered into a friendly redirect.
   it("keeps an unexpected throw a 500 even on a navigation", async () => {
-    createServerFunction(
-      "contact",
-      vi.fn().mockRejectedValue(new Error("boom")),
-      {
-        method: "POST",
-        contentType: "application/x-www-form-urlencoded",
-        fallback: "/contact",
-      },
-    );
+    createServerFunction("contact", vi.fn().mockRejectedValue(new Error("boom")), {
+      method: "POST",
+      contentType: "application/x-www-form-urlencoded",
+      fallback: "/contact",
+    });
     const mw = createRPCMiddleware();
     const ctx = formCtx("ok");
     await mw(ctx as never, makeKoaNext());
     expect(ctx.status).toBe(500);
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toBe(null);
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toBe(null);
   });
 
   it("replays only the fields the author named", async () => {
@@ -1488,10 +1434,7 @@ describe("Koa no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("replay");
     await mw(ctx as never, makeKoaNext());
-    const url = new URL(
-      ctx.redirect.mock.calls[0]?.[0] as string,
-      "http://localhost",
-    );
+    const url = new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost");
     const flash = decodeFormFlash(url.searchParams.get(FLASH_PARAM)!);
     expect(flash!.values).toEqual({ note: "hello" });
     expect(url.search).not.toContain("nope");
@@ -1545,9 +1488,7 @@ describe("Koa staged response headers (RequestEvent.header)", () => {
     await mw(ctx as never, makeKoaNext());
 
     expect(ctx.set).toHaveBeenCalledWith("Set-Cookie", "sid=1");
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toContain(
-      "/thanks",
-    );
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toContain("/thanks");
     expect(ctx.set.mock.invocationCallOrder[0]).toBeLessThan(
       ctx.redirect.mock.invocationCallOrder[0],
     );
@@ -1597,9 +1538,7 @@ describe("Koa staged response headers (RequestEvent.header)", () => {
     await mw(ctx as never, makeKoaNext());
 
     expect(ctx.set).toHaveBeenCalledWith("Set-Cookie", ["sid=1", "theme=dark"]);
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toContain(
-      "/thanks",
-    );
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toContain("/thanks");
   });
 
   it("sets nothing for an empty staged array", async () => {
@@ -1628,8 +1567,6 @@ describe("Koa staged response headers (RequestEvent.header)", () => {
     await mw(ctx as never, makeKoaNext());
 
     expect(ctx.set).not.toHaveBeenCalledWith("X-Empty", expect.anything());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toContain(
-      "/thanks",
-    );
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toContain("/thanks");
   });
 });

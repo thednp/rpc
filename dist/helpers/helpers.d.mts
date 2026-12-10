@@ -1,3 +1,4 @@
+/** @module Client-side helper utilities. Exports `handleResponse` for processing fetch responses and `innerModule` for creating AbortController-bound RPC fetch calls. This module is bundled into the generated client modules — keep it free of server-only code. */
 import "vite";
 import "@thednp/rpc";
 import "express";
@@ -9,7 +10,6 @@ import "fastify";
 import "fastify-plugin";
 import "koa";
 import "h3";
-//#region src/types.d.ts
 /**
  * Content types the RPC client modules send with each request.
  */
@@ -330,8 +330,6 @@ type InnerModReturn<T> = {
   /** Aborts the in-flight request with the given reason */
   cancel: (reason: string) => void;
 };
-//#endregion
-//#region src/client-helpers.d.ts
 /**
  * A non-2xx RPC response, with the server's body attached.
  *
@@ -492,5 +490,5 @@ export declare function getClientStub<TInput extends FormData | JsonValue = Json
  * @returns An object with `data` (promise resolving to the server response) and `cancel` (abort function)
  */
 export declare const innerModule: <R>(body: BodyInit, headers: HeadersInit, credentials: Credentials, prefix: string, name: string, method?: "GET" | "POST") => InnerModReturn<R>;
-//#endregion
+export {};
 //# sourceMappingURL=helpers.d.mts.map

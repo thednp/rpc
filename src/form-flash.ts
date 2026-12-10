@@ -93,16 +93,11 @@ export const encodeFormFlash = (flash: FormFlash): string | null => {
  * @param raw - The raw parameter value, or `undefined` when absent
  * @returns The flash, or `null` when absent, malformed, or structurally invalid
  */
-export const decodeFormFlash = (
-  raw: string | null | undefined,
-): FormFlash | null => {
+export const decodeFormFlash = (raw: string | null | undefined): FormFlash | null => {
   if (typeof raw !== "string" || raw === "") return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed !== "object" || parsed === null ||
-      Array.isArray(parsed)
-    ) {
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
       return null;
     }
     const candidate = parsed as {
@@ -112,32 +107,26 @@ export const decodeFormFlash = (
     };
     if (candidate.errors !== undefined) {
       if (
-        typeof candidate.errors !== "object" || candidate.errors === null ||
+        typeof candidate.errors !== "object" ||
+        candidate.errors === null ||
         Array.isArray(candidate.errors)
-      ) return null;
-      for (
-        const messages of Object.values(
-          candidate.errors as Record<string, unknown>,
-        )
-      ) {
-        if (
-          !Array.isArray(messages) ||
-          !messages.every((message) => typeof message === "string")
-        ) {
+      )
+        return null;
+      for (const messages of Object.values(candidate.errors as Record<string, unknown>)) {
+        if (!Array.isArray(messages) || !messages.every((message) => typeof message === "string")) {
           return null;
         }
       }
     }
     if (
       candidate.values !== undefined &&
-      (typeof candidate.values !== "object" || candidate.values === null ||
+      (typeof candidate.values !== "object" ||
+        candidate.values === null ||
         Array.isArray(candidate.values))
     ) {
       return null;
     }
-    if (
-      candidate.message !== undefined && typeof candidate.message !== "string"
-    ) {
+    if (candidate.message !== undefined && typeof candidate.message !== "string") {
       return null;
     }
     return parsed as FormFlash;

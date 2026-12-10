@@ -1,4 +1,4 @@
-//#region src/form-flash.ts
+// src/form-flash.ts
 /**
 * The query parameter the flash rides in.
 *
@@ -67,7 +67,6 @@ const decodeFormFlash = (raw) => {
 		return null;
 	}
 };
-//#endregion
 export { FLASH_LIMIT, FLASH_PARAM, decodeFormFlash, encodeFormFlash };
 
 //# sourceMappingURL=flash.mjs.map

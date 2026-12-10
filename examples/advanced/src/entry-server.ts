@@ -2,9 +2,7 @@ import { sayHi } from "./api/index.ts";
 import { VALIDATORS } from "./api/validator-info.ts";
 
 export async function render(_url: string) {
-  const { data: greeting } = sayHi(
-    "John Doe",
-  );
+  const { data: greeting } = sayHi("John Doe");
 
   console.log(`SSR greeting "${await greeting}"`);
 
@@ -30,15 +28,13 @@ export async function render(_url: string) {
         </p>
         <fieldset id="validator-picker">
           <legend>Validator</legend>
-          ${
-    VALIDATORS.map((name, i) => `
+          ${VALIDATORS.map(
+            (name, i) => `
           <label>
-            <input type="radio" name="validator" value="${name}"${
-      i === 0 ? " checked" : ""
-    } />
+            <input type="radio" name="validator" value="${name}"${i === 0 ? " checked" : ""} />
             ${name}
-          </label>`).join("")
-  }
+          </label>`,
+          ).join("")}
         </fieldset>
         <div id="validator-note" class="note"></div>
         <form id="profileForm">

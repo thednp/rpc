@@ -1,3 +1,4 @@
+/** @module h3 adapter. Re-exports middleware factories, helpers, and types for integrating RPC with h3. */
 import { EventHandler as H3Next, H3, H3 as H3$1, H3Event, H3Event as H3Event$1, H3Event as H3Request, H3Response, HTTPResponse, Middleware, Middleware as H3Middleware } from "h3";
 import { AdapterName, BodyResult, MiddlewareOptions } from "@thednp/rpc";
 import { IncomingHttpHeaders } from "node:http";
@@ -10,7 +11,6 @@ import "hono/factory";
 import "fastify";
 import "fastify-plugin";
 import "koa";
-//#region src/types.d.ts
 // primitives and their compositions
 /**
  * Primitive JSON values, including `undefined` for optional parameters.
@@ -30,8 +30,6 @@ type JsonArray = (FormData | JsonValue)[];
  * Any JSON-serializable value: primitive, array, or object.
  */
 type JsonValue = JsonPrimitive | JsonArray | JsonObject;
-//#endregion
-//#region src/adapter-types.d.ts
 /**
  * Wraps a server response to normalize status, header, and send operations
  * across Node `ServerResponse` and framework response objects.
@@ -69,8 +67,6 @@ type RequestDetails = {
   /** HTTP method (GET, POST, etc.) */
   method: string | undefined;
 };
-//#endregion
-//#region src/h3/types.d.ts
 /**
  * h3-specific middleware options, constrained to the `"h3"` adapter.
  */
@@ -101,8 +97,6 @@ type H3App = H3$1;
 type H3EventWithBody = H3Event$1 & {
   body?: unknown;
 };
-//#endregion
-//#region src/h3/createMiddleware.d.ts
 /**
  * Creates an h3 middleware with optional path and rpcPrefix filtering.
  * Middleware names are deduplicated. Prefix and path regexes are compiled once at creation time.
@@ -119,8 +113,6 @@ export declare const createMiddleware: H3MiddlewareFn;
  * @returns An h3 middleware function
  */
 export declare const createRPCMiddleware: H3MiddlewareFn;
-//#endregion
-//#region src/h3/helpers.d.ts
 /**
  * Convenience function to load RPC config and attach the RPC middleware to an h3 app.
  * Dynamically imports loadRPCConfig and registers the middleware.
@@ -158,6 +150,5 @@ export declare const readBody: (event: H3Event$1, limit?: number) => Promise<Bod
  * @returns An h3 `HTTPResponse` to return from the handler
  */
 export declare const redirect: (location: string, status?: number) => HTTPResponse;
-//#endregion
 export type { H3, H3App, H3Event, H3EventWithBody, H3Middleware, H3MiddlewareFn, H3MiddlewareHooks, H3MiddlewareOptions, H3Next, H3Request, H3Response, RequestDetails, ResponseDetails };
 //# sourceMappingURL=h3.d.mts.map

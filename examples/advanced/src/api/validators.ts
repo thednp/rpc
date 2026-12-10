@@ -11,13 +11,7 @@
  * Where they genuinely differ, the difference is left visible rather than papered
  * over — see the note on {@link VALIDATOR_NOTES}.
  */
-import {
-  array,
-  field,
-  optional,
-  schema,
-  type StandardSchemaV1,
-} from "@thednp/rpc/server";
+import { array, field, optional, schema, type StandardSchemaV1 } from "@thednp/rpc/server";
 import type { ValidatorName } from "./types.d.ts";
 import { VALIDATORS } from "./validator-info.ts";
 import { type } from "arktype";
@@ -30,10 +24,7 @@ import { z } from "zod";
  * switching validators is a validated RPC call like anything else, and the page
  * needs no validator library to send it.
  */
-export const SELECTOR_SCHEMA: StandardSchemaV1<
-  unknown,
-  { name: ValidatorName }
-> = {
+export const SELECTOR_SCHEMA: StandardSchemaV1<unknown, { name: ValidatorName }> = {
   "~standard": {
     version: 1,
     vendor: "thednp.rpc",
@@ -41,10 +32,12 @@ export const SELECTOR_SCHEMA: StandardSchemaV1<
       const name = (value as { name?: unknown })?.name;
       if (typeof name !== "string" || !VALIDATORS.includes(name as never)) {
         return {
-          issues: [{
-            message: `must be one of: ${VALIDATORS.join(", ")}`,
-            path: ["name"],
-          }],
+          issues: [
+            {
+              message: `must be one of: ${VALIDATORS.join(", ")}`,
+              path: ["name"],
+            },
+          ],
         };
       }
       return { value: { name: name as ValidatorName } };
@@ -76,10 +69,7 @@ export const valibotProfile = v.object({
 
 export const zodProfile = z.object({
   name: z.string().min(1).max(40),
-  age: z
-    .union([z.string(), z.number()])
-    .transform(Number)
-    .pipe(z.number().int().min(0)),
+  age: z.union([z.string(), z.number()]).transform(Number).pipe(z.number().int().min(0)),
   tags: z.array(z.string()),
   address: z.object({
     city: z.string().min(1),
@@ -125,15 +115,17 @@ const arktypeNumeric = type("string|number")
   .pipe((value) => Number(value))
   .pipe(type("number.integer >= 0"));
 
-export const arktypeProfile = schema.from(type({
-  name: "1 <= string <= 40",
-  age: arktypeNumeric,
-  tags: "string[]",
-  address: {
-    city: "string >= 1",
-    "zip?": "string",
-  },
-}));
+export const arktypeProfile = schema.from(
+  type({
+    name: "1 <= string <= 40",
+    age: arktypeNumeric,
+    tags: "string[]",
+    address: {
+      city: "string >= 1",
+      "zip?": "string",
+    },
+  }),
+);
 
 /* ─── effect ────────────────────────────────────────────────────────────── */
 
@@ -146,9 +138,7 @@ export const arktypeProfile = schema.from(type({
  */
 export const effectProfile = Schema.toStandardSchemaV1(
   Schema.Struct({
-    name: Schema.String.pipe(
-      Schema.check(Schema.isMinLength(1), Schema.isMaxLength(40)),
-    ),
+    name: Schema.String.pipe(Schema.check(Schema.isMinLength(1), Schema.isMaxLength(40))),
     // `NumberFromString` is effect's coercion combinator, and the union is what
     // makes it accept a real number too — the same `string | number` contract
     // the other two express with a pipe. effect 4's checks are `is*` filters
@@ -165,7 +155,7 @@ export const effectProfile = Schema.toStandardSchemaV1(
   }),
 );
 
-"All four vendor libraries ignore an unknown key. rpc's own `schema()` builder is the strict one — it rejects — so the library, not the option, decides this.";
+("All four vendor libraries ignore an unknown key. rpc's own `schema()` builder is the strict one — it rejects — so the library, not the option, decides this.");
 
 /* ─── rpc's own builder ────────────────────────────────────────────────── */
 

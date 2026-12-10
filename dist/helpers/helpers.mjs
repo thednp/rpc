@@ -1,10 +1,9 @@
-//#region src/constants.ts
+// src/constants.ts
 /** Warning text used when a request is cancelled by an HTTP 408/499 response. */
 const REQUEST_CANCELLED = "Request was cancelled";
 /** Prefix of the `Error` message the client helpers throw for a non-OK HTTP response. The status text is appended; the response body is deliberately not read, so server-side detail never reaches the client through this path. */
 const FETCH_ERROR_PREFIX = "Fetch error: ";
-//#endregion
-//#region src/client-helpers.ts
+// src/client-helpers.ts
 /**
 * A non-2xx RPC response, with the server's body attached.
 *
@@ -255,27 +254,22 @@ const innerModule = (body, headers, credentials, prefix, name, method) => {
 	const controller = new AbortController();
 	const cancel = (reason) => controller.abort(reason);
 	const fetcher = async () => {
-		try {
-			const isGet = method === "GET";
-			const url = isGet ? `/${prefix}/${name}?args=${encodeURIComponent(String(body))}` : `/${prefix}/${name}`;
-			const response = await fetch(url, {
-				method: isGet ? "GET" : "POST",
-				headers,
-				credentials,
-				body: isGet ? void 0 : body,
-				signal: controller.signal
-			});
-			return await handleResponse(response);
-		} catch (err) {
-			throw err;
-		}
+		const isGet = method === "GET";
+		const url = isGet ? `/${prefix}/${name}?args=${encodeURIComponent(body)}` : `/${prefix}/${name}`;
+		const response = await fetch(url, {
+			method: isGet ? "GET" : "POST",
+			headers,
+			credentials,
+			body: isGet ? void 0 : body,
+			signal: controller.signal
+		});
+		return handleResponse(response);
 	};
 	return {
 		data: fetcher(),
 		cancel
 	};
 };
-//#endregion
 export { RPCResponseError, fieldErrorHint, fieldErrorText, fieldErrors, getClientStub, handleResponse, innerModule, unwrapEnvelope };
 
 //# sourceMappingURL=helpers.mjs.map

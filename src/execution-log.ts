@@ -60,9 +60,7 @@ export const argShape = (
     seen.add(value);
     // The element shapes, deduplicated: `[1,1,1]` and `["a","a"]` differ in a
     // way that matters, and a long list of the same shape does not.
-    const shapes = [
-      ...new Set(value.map((item) => argShape(item, depth + 1, seen))),
-    ];
+    const shapes = [...new Set(value.map((item) => argShape(item, depth + 1, seen)))];
     seen.delete(value);
     return `array[${shapes.join("|")}]`;
   }
@@ -73,9 +71,9 @@ export const argShape = (
   seen.add(value);
   if (depth >= MAX_DEPTH) return "object(…)";
   const entries = Object.entries(value as Record<string, unknown>);
-  const described = entries.slice(0, MAX_KEYS).map(([key, item]) =>
-    `${key}:${argShape(item, depth + 1, seen)}`
-  );
+  const described = entries
+    .slice(0, MAX_KEYS)
+    .map(([key, item]) => `${key}:${argShape(item, depth + 1, seen)}`);
   const extra = entries.length - described.length;
   if (extra > 0) described.push(`+${extra} more`);
   // Scoped to the current path, not the whole object graph: a value reachable
@@ -100,10 +98,10 @@ export const describeError = (
 ): DispatchErrorRecord => {
   const rpcError = isRPCError(err);
   const anyErr = err as {
-    name?: unknown;
-    message?: unknown;
+    name?: string;
+    message?: string;
     stack?: unknown;
-    code?: unknown;
+    code?: string | number;
   };
   const record: DispatchErrorRecord = {
     name: typeof anyErr?.name === "string" ? anyErr.name : "Error",
@@ -143,9 +141,7 @@ export const outcomeForStatus = (status: number): DispatchOutcome =>
  * it is describing would be a strictly worse system than one that loses a
  * record.
  */
-export const createDispatcher = (
-  onDispatch?: OnDispatch,
-): EmitDispatch | undefined => {
+export const createDispatcher = (onDispatch?: OnDispatch): EmitDispatch | undefined => {
   if (!onDispatch) return undefined;
   const includeMessages = process.env.NODE_ENV !== "production";
   const includeStacks = process.env.NODE_ENV !== "production";
@@ -165,9 +161,11 @@ export const createDispatcher = (
       status: facts.status,
       outcome: outcomeForStatus(facts.status),
       durationMs: Date.now() - facts.startedAt,
-      ...(facts.error === undefined ? {} : {
-        error: describeError(facts.error, { includeMessages, includeStacks }),
-      }),
+      ...(facts.error === undefined
+        ? {}
+        : {
+            error: describeError(facts.error, { includeMessages, includeStacks }),
+          }),
     };
     try {
       const result = onDispatch(ctx);
@@ -251,16 +249,20 @@ export interface DispatchWrapOptions<T> {
  * With no `emit` this is close to a pass-through, which is what keeps the
  * correlation id — and the whole feature — off the default path.
  */
-export const dispatchRequest = async <T>(
-  { emit, prefix, method, readStatus, withId, onStart, run }:
-    DispatchWrapOptions<T>,
-): Promise<T> => {
+export const dispatchRequest = async <T>({
+  emit,
+  prefix,
+  method,
+  readStatus,
+  withId,
+  onStart,
+  run,
+}: DispatchWrapOptions<T>): Promise<T> => {
   if (!emit) return await run({ status: 200, originTier: "headerless" });
-  const tag = withId ??
+  const tag =
+    withId ??
     ((result: T, id: string) =>
-      typeof result === "object" && result !== null
-        ? ({ ...result, id } as T)
-        : result);
+      typeof result === "object" && result !== null ? ({ ...result, id } as T) : result);
   const startedAt = Date.now();
   const id = newDispatchId();
   // Before `run`, for adapters that have to know the id before the response is
@@ -309,10 +311,7 @@ export const dispatchRequest = async <T>(
  * re-serialise a non-JSON or non-object one — are asserted once instead of
  * living inside an adapter closure.
  */
-export const tagResponseId = async <T>(
-  result: T,
-  id: string,
-): Promise<T> => {
+export const tagResponseId = async <T>(result: T, id: string): Promise<T> => {
   if (!(result instanceof Response)) return result;
   let parsed: unknown;
   try {
@@ -355,6 +354,4 @@ export const responseStatus = (result: unknown): number =>
  * object today, so the guard is there for the day one is not.
  */
 export const tagBodyId = <T>(body: T, id: string): T =>
-  body && typeof body === "object" && !Array.isArray(body)
-    ? ({ ...body, id } as T)
-    : body;
+  body && typeof body === "object" && !Array.isArray(body) ? ({ ...body, id } as T) : body;

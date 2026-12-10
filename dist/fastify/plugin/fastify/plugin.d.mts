@@ -1,4 +1,4 @@
-import fp from "fastify-plugin";
+/** @module Fastify plugin. Exports the RPC plugin wrapped with `fastify-plugin` for lifecycle-compatible registration. */
 import { Connect } from "vite";
 import "@thednp/rpc";
 import { IncomingMessage, ServerResponse } from "node:http";
@@ -8,9 +8,9 @@ import "@hono/node-server";
 import "hono/utils/http-status";
 import "hono/factory";
 import { FastifyReply, FastifyRequest, HookHandlerDoneFunction } from "fastify";
+import fp from "fastify-plugin";
 import { Context, Next } from "koa";
 import { Middleware } from "h3";
-//#region src/express/types.d.ts
 /**
  * Express/Connect middleware handler signature used by the RPC middleware.
  */
@@ -23,8 +23,6 @@ interface ExpressMiddlewareHooks {
    */
   handler: (req: IncomingMessage | Request, res: ServerResponse | Response$1, next: Connect.NextFunction | NextFunction) => Promise<void>;
 }
-//#endregion
-//#region src/hono/types.d.ts
 /**
  * Hono middleware handler signature used by the RPC middleware.
  */
@@ -32,8 +30,6 @@ interface HonoMiddlewareHooks {
   /** Hono middleware handler */
   handler: MiddlewareHandler;
 }
-//#endregion
-//#region src/fastify/types.d.ts
 /**
  * `fastify-plugin` function type, used to type the wrapped export.
  */
@@ -54,8 +50,6 @@ interface FastifyMiddlewareHooks {
    */
   handler: (req: FastifyRequest, res: FastifyReply, done: HookHandlerDoneFunction) => Promise<void>;
 }
-//#endregion
-//#region src/koa/types.d.ts
 /**
  * Koa middleware handler signature used by the RPC middleware.
  */
@@ -67,8 +61,6 @@ interface KoaMiddlewareHooks {
    */
   handler: (ctx: Context, next: Next) => Promise<void>;
 }
-//#endregion
-//#region src/h3/types.d.ts
 /**
  * h3 middleware handler signature used by the RPC middleware.
  */
@@ -80,8 +72,6 @@ interface H3MiddlewareHooks {
    */
   handler: Middleware;
 }
-//#endregion
-//#region src/types.d.ts
 /**
  * Every framework adapter rpc ships a middleware for.
  *
@@ -111,6 +101,7 @@ interface FrameworkHooks {
 }
 /**
  * Origin policy for the RPC endpoint.
+ * @default "self"
  *
  * - `"self"` — only the server's own host and port, compared against `Host`
  *   with default ports normalised, so scheme-agnostic TLS termination needs no
@@ -119,7 +110,7 @@ interface FrameworkHooks {
  *   **widens** `"self"` rather than replacing it, so the operator's own domain
  *   is never accidentally locked out.
  */
-type OriginOption = "self" | string | string[];
+type OriginOption = /*"self" */ string | string[];
 /* ─── Execution context ───────────────────────────────────────────────────
  * The types for `onDispatch` live here rather than beside the implementation in
  * `execution-log.ts`, so the dependency runs one way: `types.d.ts` never imports
@@ -346,9 +337,6 @@ interface MiddlewareOptions<A extends AdapterName = "express"> {
    */
   handler?: FrameworkHooks[A]["handler"];
 }
-//#endregion
-//#region src/fastify/plugin.d.ts
 declare const rpcPlugin: RegisteredFastifyRPCPlugin;
-//#endregion
 export { type MiddlewareOptions, rpcPlugin as default };
 //# sourceMappingURL=plugin.d.mts.map

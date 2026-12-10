@@ -2,7 +2,7 @@ import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import process$1 from "node:process";
 import { AsyncLocalStorage } from "node:async_hooks";
-//#region src/constants.ts
+// src/constants.ts
 /** Thrown-name for an operation stopped by its own `cancel()`. */
 const OPERATION_ABORTED = "Operation aborted";
 /** Warning logged when a scanned server module exports nothing. */
@@ -70,7 +70,7 @@ const CREDENTIALS_VALUES = [
 * that threw under raw ESM; a shared leaf removes the cycle instead of routing
 * around it.
 */
-const DEFAULT_BODY_LIMIT = 10485760;
+const DEFAULT_BODY_LIMIT = 0xa00000;
 /** The exact basenames the `exact` scan mode recognises. */
 const EXACT_NAMES = [
 	"server.ts",
@@ -90,8 +90,7 @@ const SAFE_URL_BASE = "http://localhost";
 const GLOB_REGEX = /^.+\.server\.(ts|js|mjs|mts)$/;
 /** The `vendor` string a schema built by this library reports. */
 const VENDOR = "thednp";
-//#endregion
-//#region src/options.ts
+// src/options.ts
 /**
 * Defaults applied to a server function that declares no `method`,
 * `credentials`, or `contentType` of its own.
@@ -140,8 +139,7 @@ const defaultMiddlewareOptions = {
 	allowHeaderless: false,
 	bodyLimit: DEFAULT_BODY_LIMIT
 };
-//#endregion
-//#region src/functionsMap.ts
+// src/functionsMap.ts
 /**
 * Global symbol under which the shared `serverFunctionsByPrefix` map is stored
 * on `globalThis`. Keeping it on a `Symbol.for` key makes it instance-stable
@@ -185,8 +183,7 @@ const serverFunctionsMap = {
 	forEach: (callback) => getFunctionsForPrefix(defaultPrefix).forEach(callback),
 	[Symbol.iterator]: () => getFunctionsForPrefix(defaultPrefix)[Symbol.iterator]()
 };
-//#endregion
-//#region src/server-helpers.ts
+// src/server-helpers.ts
 /**
 * Recursively walks `dir` and collects absolute paths to files whose
 * basename matches the `*.server.{ts,js,mjs,mts}` glob pattern.
@@ -199,7 +196,7 @@ const walkGlobFiles = async (dir) => {
 		let entries;
 		try {
 			entries = await readdir(current, { withFileTypes: true });
-		} catch (_e) {
+		} catch {
 			continue;
 		}
 		for (const entry of entries) {
@@ -664,8 +661,7 @@ const setGlobalPrefix = (prefix) => {
 * @returns The prefix to gate on, look up in, and strip from the request path
 */
 const resolveRPCPrefix = (rpcPrefix) => rpcPrefix || getGlobalPrefix() || "__rpc";
-//#endregion
-//#region src/scanForServerFiles.ts
+// src/scanForServerFiles.ts
 /**
 * Scan targets already performed, so a lazy re-scan is not repeated.
 *
@@ -726,7 +722,7 @@ const scanForServerFiles = async (initialCfg, devServer) => {
 	try {
 		if (serverFiles === "glob") files = await walkGlobFiles(resolvedScanRoot);
 		else files = (await readdir(resolvedScanRoot, { withFileTypes: true })).filter((f) => EXACT_NAMES.includes(f.name)).map((f) => join(resolvedScanRoot, f.name));
-	} catch (_e) {
+	} catch {
 		files = [];
 	}
 	try {
@@ -770,8 +766,7 @@ const scanForServerFiles = async (initialCfg, devServer) => {
 		scannedTargets.add(target);
 	}
 };
-//#endregion
-//#region src/schema.ts
+// src/schema.ts
 /** Renders a Standard Schema path as a readable dotted/indexed string. */
 const renderPath = (path) => {
 	if (!path || path.length === 0) return "";
@@ -800,7 +795,7 @@ const withPrefix = (inner, prefix, kind, hintSource) => {
 	const child = hintSource;
 	const hints = {};
 	for (const [key, hint] of Object.entries(child.hints ?? {})) hints[joinPath(prefix, key)] = hint;
-	const valueHints = { ...child.valueHints ?? {} };
+	const valueHints = { ...child.valueHints };
 	return {
 		kind,
 		hints,
@@ -862,7 +857,7 @@ const field = {
 	},
 	custom(inner, opts = {}) {
 		const source = inner;
-		const hints = { ...source.hints ?? {} };
+		const hints = { ...source.hints };
 		if (opts.hint) hints[""] = opts.hint;
 		return {
 			kind: "custom",
@@ -969,8 +964,8 @@ const buildSchema = (shape, opts = {}) => {
 		const child = shape[key];
 		for (const [path, hint] of Object.entries(child.hints ?? {})) hints[joinPath(key, path)] = hint;
 		const childValues = {
-			...child.valueHints ?? {},
-			...child.hints ?? {}
+			...child.valueHints,
+			...child.hints
 		};
 		if (Object.keys(childValues).length > 0) valueHints[key] = childValues;
 	}
@@ -1131,8 +1126,7 @@ const runValidation = async (schema, value, options = {}) => {
 		}), options.hint)
 	};
 };
-//#endregion
-//#region src/createFunction.ts
+// src/createFunction.ts
 function createServerFunction(name, handler, fnOptions = {}) {
 	const options = Object.assign({}, defaultServerFnOptions, fnOptions);
 	const rpcPrefix = resolveRPCPrefix(fnOptions.rpcPrefix);
@@ -1176,8 +1170,7 @@ function createServerFunction(name, handler, fnOptions = {}) {
 	});
 	return wrappedFunction;
 }
-//#endregion
-//#region src/validate.ts
+// src/validate.ts
 /**
 * Validates that a string is a safe JavaScript identifier.
 * Used to prevent code injection when interpolating export names into generated client code.
@@ -1227,8 +1220,7 @@ function validateMethod(value) {
 	if (method !== "GET" && method !== "POST") throw new Error(`Invalid method: "${value}" must be one of GET, POST`);
 	return method;
 }
-//#endregion
-//#region src/getClientModules.ts
+// src/getClientModules.ts
 /**
 * Generates a JavaScript client module string for a single server function.
 * All interpolated values are validated to prevent code injection.
@@ -1264,16 +1256,16 @@ const getModule = (fnName, fnEntry, options) => {
 const getClientModules = (initialOptions) => {
 	validatePathSegment(initialOptions.rpcPrefix, "rpcPrefix");
 	const prefixMap = getFunctionsForPrefix(initialOptions.rpcPrefix);
-	return `
-
-import { getClientStub } from "@thednp/rpc/helpers";
-${Array.from(prefixMap.entries()).filter(([, entry]) => entry.exportName).map(([registeredName, entry]) => getModule(registeredName, entry.exportName, {
+	const entries = Array.from(prefixMap.entries()).filter(([, entry]) => entry.exportName).map(([registeredName, entry]) => getModule(registeredName, entry.exportName, {
 		...initialOptions,
-		...entry.options || {}
-	})).join("\n")}`.trim();
+		...entry.options
+	})).join("\n");
+	return `
+// Client-side RPC modules for prefix: ${initialOptions.rpcPrefix}
+import { getClientStub } from "@thednp/rpc/helpers";
+${entries}`.trim();
 };
-//#endregion
-//#region src/context.ts
+// src/context.ts
 /**
 * Global symbol under which the shared `AsyncLocalStorage` instance is stored
 * on `globalThis`. Keeping it on a `Symbol.for` key makes it instance-stable
@@ -1368,8 +1360,7 @@ const getRequestMeta = (event) => {
 		protocol: req?.protocol ?? url.protocol.replace(":", "")
 	};
 };
-//#endregion
-//#region src/execution-log.ts
+// src/execution-log.ts
 /** Bounds the shape renderer, so a pathological input cannot produce a huge string. */
 const MAX_DEPTH = 3;
 /** Keys described per object before the rest are summarised. */
@@ -1588,8 +1579,7 @@ const tagBodyId = (body, id) => body && typeof body === "object" && !Array.isArr
 	...body,
 	id
 } : body;
-//#endregion
-//#region src/body.ts
+// src/body.ts
 /**
 * Classifies a raw `Content-Type` header into one of the four parsing branches.
 *
@@ -1614,8 +1604,7 @@ const bodyKind = (declared) => {
 	if (type.includes("json")) return "json";
 	return "text";
 };
-//#endregion
-//#region src/form-flash.ts
+// src/form-flash.ts
 /**
 * The query parameter the flash rides in.
 *
@@ -1684,8 +1673,7 @@ const decodeFormFlash = (raw) => {
 		return null;
 	}
 };
-//#endregion
-//#region src/form-fallback.ts
+// src/form-fallback.ts
 /**
 * @module The pieces of the no-JS form fallback that are mechanism rather than
 * application knowledge: detecting a native form navigation, and making a
@@ -1985,7 +1973,6 @@ const redirectFor = (resolved, outcome, submitted, base) => {
 	const payload = flash.errors !== void 0 || flash.message !== void 0 || hasValues ? flash : null;
 	return flashRedirectUrl(target, payload, base);
 };
-//#endregion
 export { ConflictError, FLASH_LIMIT, FLASH_PARAM, ForbiddenError, NotFoundError, RPCError, RPC_ERROR_BRAND, ValidationError, argShape, argsShape, array, clientErrorMessage, clientErrorStatus, createDispatcher, createServerFunction, decodeFormFlash, defaultMiddlewareOptions, defaultPrefix, defaultRPCOptions, defaultServerFnOptions, describeError, describeOriginRequest, dispatchRequest, encodeFormFlash, escapeRegExp, field, flashFromError, flashRedirectUrl, formFallbackLocation, formSuccessLocation, formatError, getClientModules, getFunctionsForPrefix, getGlobalPrefix, getRequestContext, getRequestMeta, hasContentTypeMismatch, httpError, isClientHttpError, isFormContentType, isNativeFormNavigation, isOriginAllowed, isOriginRequestAllowed, isRPCError, isSelfOrigin, newDispatchId, nullable, optional, outcomeForStatus, pickReplayable, provideRequestContext, record, redirect, resolveFallback, resolveRPCPrefix, responseStatus, runValidation, safeURL, sanitizeRedirect, scanForServerFiles, scannedServerFiles, schema, sendResponse, serverFunctionsByPrefix, serverFunctionsMap, setGlobalPrefix, tagBodyId, tagResponseId, validationErrorBody, walkGlobFiles };
 
 //# sourceMappingURL=server.mjs.map

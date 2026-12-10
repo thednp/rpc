@@ -1,9 +1,7 @@
 import { sayHi } from "./api";
 
 export async function render(_url: string) {
-  const { data: greeting } = sayHi(
-    "John Doe",
-  );
+  const { data: greeting } = sayHi("John Doe");
 
   console.log(`SSR greeting "${await greeting}"`);
 

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 /**
  * Export-surface contract.
@@ -119,10 +119,7 @@ describe("adapter export surface", () => {
   it("RequestDetails/ResponseDetails are the shared definitions, not per-adapter copies", () => {
     // They moved to src/adapter-types.ts; every adapter re-exports that one type,
     // so a wrapper can write a single helper against all five frameworks.
-    const shared = readFileSync(
-      new URL("../src/adapter-types.d.ts", import.meta.url),
-      "utf8",
-    );
+    const shared = readFileSync(new URL("../src/adapter-types.d.ts", import.meta.url), "utf8");
     expect(shared).toMatch(/export type RequestDetails/);
     expect(shared).toMatch(/export type ResponseDetails/);
   });

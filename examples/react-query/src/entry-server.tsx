@@ -25,10 +25,7 @@ export async function render(_url: string) {
     </QueryClientProvider>,
   );
 
-  const state = JSON.stringify(dehydrate(queryClient)).replace(
-    /</g,
-    "\\u003c",
-  );
+  const state = JSON.stringify(dehydrate(queryClient)).replace(/</g, "\\u003c");
 
   return { html, state };
 }

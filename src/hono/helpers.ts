@@ -3,10 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { HttpBindings } from "@hono/node-server";
 import type { Context, Hono } from "hono";
 import type { ViteDevServer } from "vite";
-import type {
-  ContentfulStatusCode,
-  RedirectStatusCode,
-} from "hono/utils/http-status";
+import type { ContentfulStatusCode, RedirectStatusCode } from "hono/utils/http-status";
 import type { BodyResult } from "@thednp/rpc";
 import type { IncomingWithBody } from "./types.d.ts";
 import { parseRawBody, preParsedBody, readWebBody } from "../body.ts";
@@ -106,10 +103,7 @@ export const viteMiddleware = (
  * surface it mirrors.
  */
 type BodyCache = Partial<
-  Record<
-    "text" | "json" | "arrayBuffer" | "blob" | "formData",
-    Promise<unknown>
-  >
+  Record<"text" | "json" | "arrayBuffer" | "blob" | "formData", Promise<unknown>>
 >;
 
 /**
@@ -123,18 +117,13 @@ type BodyCache = Partial<
  * @param limit - byte cap enforced while the body streams
  * @returns A promise resolving to the parsed body with its content type
  */
-export const readBody = async (
-  c: Context,
-  limit?: number,
-): Promise<BodyResult> => {
+export const readBody = async (c: Context, limit?: number): Promise<BodyResult> => {
   const declared = c.req.header("content-type");
 
   // Under @hono/node-server the Node body parser has already run and left the
   // decoded body on `c.env.incoming`. `c.env` is optional — Workers, Bun, Deno,
   // serverless adapters, and `app.fetch()` all leave it undefined.
-  const incoming = (c.env as HttpBindings | undefined)?.incoming as
-    | IncomingWithBody
-    | undefined;
+  const incoming = (c.env as HttpBindings | undefined)?.incoming as IncomingWithBody | undefined;
   if (incoming?.body !== undefined) {
     return preParsedBody(incoming.body, declared);
   }

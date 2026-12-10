@@ -1,9 +1,6 @@
 // src/hono/createMiddleware.ts
 import type { Context, Next } from "hono";
-import type {
-  ContentfulStatusCode,
-  RedirectStatusCode,
-} from "hono/utils/http-status";
+import type { ContentfulStatusCode, RedirectStatusCode } from "hono/utils/http-status";
 import type { HonoMiddlewareFn, HonoMiddlewareOptions } from "./types.d.ts";
 import type { JsonValue } from "@thednp/rpc";
 import type { RequestEvent } from "@thednp/rpc/server";
@@ -88,41 +85,39 @@ export const createMiddleware: HonoMiddlewareFn = (initialOptions = {}) => {
     ? new RegExp(`^/${escapeRegExp(resolvedPrefix)}/`)
     : null;
   const pathMatcher: RegExp | null = path
-    ? (typeof path === "string" ? new RegExp(path) : path)
+    ? typeof path === "string"
+      ? new RegExp(path)
+      : path
     : null;
 
-  const middlewareHandler = createHonoMiddleware(
-    async (c: Context, next: Next) => {
-      const reqUrl = safeURL(c.req.path);
-      const url = reqUrl.pathname;
+  const middlewareHandler = createHonoMiddleware(async (c: Context, next: Next) => {
+    const reqUrl = safeURL(c.req.path);
+    const url = reqUrl.pathname;
 
-      // No need to continue when no handler provided
-      if (!handler) {
-        return next();
-      }
+    // No need to continue when no handler provided
+    if (!handler) {
+      return next();
+    }
 
-      if (pathMatcher && !pathMatcher.test(url)) {
-        return next();
-      }
+    if (pathMatcher && !pathMatcher.test(url)) {
+      return next();
+    }
 
-      if (prefixRegex && !prefixRegex.test(url)) {
-        return next();
-      }
+    if (prefixRegex && !prefixRegex.test(url)) {
+      return next();
+    }
 
-      // When serving from production server, scan for server files
-      if (getFunctionsForPrefix(resolvedPrefix).size === 0) {
-        await scanForServerFiles({
-          rpcPrefix: resolvedPrefix,
-          serverFiles:
-            (options as unknown as { serverFiles?: "exact" | "glob" })
-              .serverFiles,
-          scanRoot: (options as unknown as { scanRoot?: string }).scanRoot,
-        } as never);
-      }
+    // When serving from production server, scan for server files
+    if (getFunctionsForPrefix(resolvedPrefix).size === 0) {
+      await scanForServerFiles({
+        rpcPrefix: resolvedPrefix,
+        serverFiles: (options as unknown as { serverFiles?: "exact" | "glob" }).serverFiles,
+        scanRoot: (options as unknown as { scanRoot?: string }).scanRoot,
+      } as never);
+    }
 
-      return (await handler(c, next)) as Response;
-    },
-  );
+    return (await handler(c, next)) as Response;
+  });
 
   Object.defineProperty(middlewareHandler, "name", {
     value: name,
@@ -223,8 +218,7 @@ export const createRPCMiddleware: HonoMiddlewareFn = (initialOptions = {}) => {
             const method = serverFunction.options?.method || "POST";
             if (emit) {
               seen.declaredMethod = method;
-              seen.declaredContentType = serverFunction.options?.contentType ??
-                "application/json";
+              seen.declaredContentType = serverFunction.options?.contentType ?? "application/json";
               seen.contentTypeMatched = !hasContentTypeMismatch(
                 seen.declaredContentType as ContentType,
                 c.req.header("content-type"),
@@ -264,7 +258,7 @@ export const createRPCMiddleware: HonoMiddlewareFn = (initialOptions = {}) => {
               }
               const body = await readBody(c, options.bodyLimit);
               args = Array.isArray(body.data)
-                ? body.data as JsonValue[]
+                ? (body.data as JsonValue[])
                 : [body.data as JsonValue];
             }
             const requestEvent: RequestEvent = {
@@ -344,17 +338,13 @@ export const createRPCMiddleware: HonoMiddlewareFn = (initialOptions = {}) => {
             // The no-JS success path, before the JSON send for the same ordering
             // reason as the `catch` — and only for a navigation, so a `fetch` from
             // the generated stub still gets its JSON.
-            const successFlash = formSuccessLocation(
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: c.req.method,
-                contentType: c.req.header("content-type"),
-                accept: c.req.header("accept"),
-                secFetchDest: c.req.header("sec-fetch-dest"),
-                secFetchMode: c.req.header("sec-fetch-mode"),
-              },
-            );
+            const successFlash = formSuccessLocation(serverFunction.options?.fallback, args[0], {
+              method: c.req.method,
+              contentType: c.req.header("content-type"),
+              accept: c.req.header("accept"),
+              secFetchDest: c.req.header("sec-fetch-dest"),
+              secFetchMode: c.req.header("sec-fetch-mode"),
+            });
             // No `return` here: these two adapters funnel the response through
             // the `requestEvent.redirected` check below, and returning early
             // would skip the very branch that issues the redirect.
@@ -376,14 +366,10 @@ export const createRPCMiddleware: HonoMiddlewareFn = (initialOptions = {}) => {
 
             if (requestEvent.sent) {
               const { status, body, headers } = requestEvent.sent;
-              return c.body(
-                JSON.stringify(body),
-                status as ContentfulStatusCode,
-                {
-                  "content-type": "application/json",
-                  ...headers,
-                },
-              );
+              return c.body(JSON.stringify(body), status as ContentfulStatusCode, {
+                "content-type": "application/json",
+                ...headers,
+              });
             }
 
             return c.json({ data: result }, 200);
@@ -399,18 +385,13 @@ export const createRPCMiddleware: HonoMiddlewareFn = (initialOptions = {}) => {
             // a `ValidationError` is itself client-facing, so that branch would
             // claim it and render a `422` JSON body, leaving the only user this
             // feature exists for staring at raw JSON.
-            const flash = formFallbackLocation(
-              err,
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: c.req.method,
-                contentType: c.req.header("content-type"),
-                accept: c.req.header("accept"),
-                secFetchDest: c.req.header("sec-fetch-dest"),
-                secFetchMode: c.req.header("sec-fetch-mode"),
-              },
-            );
+            const flash = formFallbackLocation(err, serverFunction.options?.fallback, args[0], {
+              method: c.req.method,
+              contentType: c.req.header("content-type"),
+              accept: c.req.header("accept"),
+              secFetchDest: c.req.header("sec-fetch-dest"),
+              secFetchMode: c.req.header("sec-fetch-mode"),
+            });
             if (flash !== undefined) {
               seen.status = 303;
               return c.redirect(flash, 303);
@@ -422,10 +403,7 @@ export const createRPCMiddleware: HonoMiddlewareFn = (initialOptions = {}) => {
             const isProduction = process.env.NODE_ENV === "production";
             if (isClientHttpError(err)) {
               const status = clientErrorStatus(err);
-              return c.json(
-                formatError(err, isProduction),
-                status as ContentfulStatusCode,
-              );
+              return c.json(formatError(err, isProduction), status as ContentfulStatusCode);
             }
             console.error(String(err));
             return c.json(formatError(err, isProduction), 500);

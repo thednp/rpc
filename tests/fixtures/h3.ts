@@ -1,7 +1,7 @@
 import EventEmitter from "node:events";
 import type { ServerFnEntry } from "../../src/types.d.ts";
 import type { H3Event } from "h3";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import { mockEvent } from "h3";
 import { serverFunctionsMap } from "../../src/functionsMap.ts";
 import { setGlobalPrefix } from "../../src/server.ts";
@@ -38,14 +38,16 @@ function seedServerMap() {
 // `HeadersInit`, and the Fetch `Headers` constructor stringifies every value, so
 // `origin: undefined` would arrive as the literal header "undefined" rather than
 // dropping it. Tests that need a headerless request build the `Request` directly.
-function makeH3Event(opts: {
-  path?: string;
-  method?: string;
-  headers?: Record<string, string>;
-  body?: string;
-  locals?: Record<string, unknown>;
-  nodeReq?: EventEmitter;
-} = {}): H3Event {
+function makeH3Event(
+  opts: {
+    path?: string;
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    locals?: Record<string, unknown>;
+    nodeReq?: EventEmitter;
+  } = {},
+): H3Event {
   const path = opts.path ?? "/";
   const url = path.includes("://") ? path : `http://localhost${path}`;
   const event = mockEvent(url, {

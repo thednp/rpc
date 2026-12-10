@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { field, schema } from "../src/schema.ts";
 import { decodeFormFlash, FLASH_PARAM } from "../src/form-fallback.ts";
@@ -7,22 +7,9 @@ import { bodyLimit, H3, H3Error } from "h3";
 import type { H3Event } from "h3";
 import type { ViteDevServer } from "vite";
 import { serverFunctionsMap } from "../src/functionsMap.ts";
-import {
-  getRequestContext,
-  redirect as serverRedirect,
-  sendResponse,
-} from "../src/context.ts";
-import {
-  attachRPC,
-  attachVite,
-  readBody,
-  redirect,
-  viteMiddleware,
-} from "../src/h3/helpers.ts";
-import {
-  createMiddleware,
-  createRPCMiddleware,
-} from "../src/h3/createMiddleware.ts";
+import { getRequestContext, redirect as serverRedirect, sendResponse } from "../src/context.ts";
+import { attachRPC, attachVite, readBody, redirect, viteMiddleware } from "../src/h3/helpers.ts";
+import { createMiddleware, createRPCMiddleware } from "../src/h3/createMiddleware.ts";
 import { createServerFunction } from "../src/createFunction.ts";
 import { ValidationError } from "../src/server-helpers.ts";
 import { makeH3Event, makeH3Next, seedServerMap } from "./fixtures/h3.ts";
@@ -157,7 +144,7 @@ describe("h3 helpers", () => {
       const mw = viteMiddleware(vite as unknown as ViteDevServer);
       const event = makeH3Event({ path: "/" });
       const next = makeH3Next();
-      const result = await mw(event, next) as {
+      const result = (await mw(event, next)) as {
         status?: number;
         headers?: Headers;
       };
@@ -253,7 +240,7 @@ describe("h3 helpers", () => {
       const mw = viteMiddleware(vite as unknown as ViteDevServer);
       const event = makeH3Event({ path: "/" });
       const next = makeH3Next();
-      const result = await mw(event, next) as { headers?: Headers };
+      const result = (await mw(event, next)) as { headers?: Headers };
       expect(next).not.toHaveBeenCalled();
       expect(result.headers?.get("content-type")).toBe("text/html");
     });
@@ -269,7 +256,7 @@ describe("h3 helpers", () => {
       const mw = viteMiddleware(vite as unknown as ViteDevServer);
       const event = makeH3Event({ path: "/" });
       const next = makeH3Next();
-      const result = await mw(event, next) as { headers?: Headers };
+      const result = (await mw(event, next)) as { headers?: Headers };
       expect(next).not.toHaveBeenCalled();
       expect(result.headers).toBeDefined();
     });
@@ -356,8 +343,7 @@ describe("h3 createMiddleware", () => {
 
   it("should throw on duplicate name", async () => {
     createMiddleware({ name: "h3-dup", handler: vi.fn() });
-    expect(() => createMiddleware({ name: "h3-dup", handler: vi.fn() }))
-      .toThrow("h3-dup");
+    expect(() => createMiddleware({ name: "h3-dup", handler: vi.fn() })).toThrow("h3-dup");
   });
 
   it("should call next() when no handler provided", async () => {
@@ -453,10 +439,7 @@ describe("h3 createRPCMiddleware", () => {
   });
 
   it("should return 200 with result for known function", async () => {
-    createServerFunction(
-      "h3-hello",
-      vi.fn().mockResolvedValue("hello h3"),
-    );
+    createServerFunction("h3-hello", vi.fn().mockResolvedValue("hello h3"));
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(postJSON("/__rpc/h3-hello", ["arg1"]));
@@ -548,10 +531,7 @@ describe("h3 createRPCMiddleware", () => {
 
   it("should still report an unexpected handler throw as a 500", async () => {
     // The 4xx pass-through must not swallow genuine server faults.
-    createServerFunction(
-      "h3-boom",
-      vi.fn().mockRejectedValue(new Error("kaboom")),
-    );
+    createServerFunction("h3-boom", vi.fn().mockRejectedValue(new Error("kaboom")));
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
 
@@ -560,10 +540,7 @@ describe("h3 createRPCMiddleware", () => {
   });
 
   it("should use default prefix when rpcPrefix is undefined", async () => {
-    createServerFunction(
-      "h3-hello",
-      vi.fn().mockResolvedValue("hello h3"),
-    );
+    createServerFunction("h3-hello", vi.fn().mockResolvedValue("hello h3"));
     const app = new H3();
     app.use(createRPCMiddleware({ rpcPrefix: undefined, origin: APP_HOST }));
     const res = await app.fetch(postJSON("/__rpc/h3-hello", ["arg1"]));
@@ -636,11 +613,7 @@ describe("h3 createRPCMiddleware", () => {
   });
 
   it("should return 415 when text-declared function gets json body", async () => {
-    createServerFunction(
-      "textFn",
-      vi.fn().mockResolvedValue("ok"),
-      { contentType: "text/plain" },
-    );
+    createServerFunction("textFn", vi.fn().mockResolvedValue("ok"), { contentType: "text/plain" });
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(postJSON("/__rpc/textFn", ["hello"]));
@@ -650,11 +623,7 @@ describe("h3 createRPCMiddleware", () => {
 
   it("should accept urlencoded body for multipart-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "mpFn",
-      fn,
-      { contentType: "multipart/form-data" },
-    );
+    createServerFunction("mpFn", fn, { contentType: "multipart/form-data" });
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(
@@ -672,19 +641,14 @@ describe("h3 createRPCMiddleware", () => {
 
   it("should accept multipart body for urlencoded-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "urlFn",
-      fn,
-      { contentType: "application/x-www-form-urlencoded" },
-    );
+    createServerFunction("urlFn", fn, { contentType: "application/x-www-form-urlencoded" });
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(
       appRequest(`${APP_HOST}/__rpc/urlFn`, {
         method: "POST",
         headers: { "content-type": "multipart/form-data; boundary=xyz" },
-        body:
-          '--xyz\r\nContent-Disposition: form-data; name="a"\r\n\r\n1\r\n--xyz--\r\n',
+        body: '--xyz\r\nContent-Disposition: form-data; name="a"\r\n\r\n1\r\n--xyz--\r\n',
       }),
     );
     expect(res.status).toBe(200);
@@ -750,10 +714,7 @@ describe("h3 createRPCMiddleware", () => {
   it("should return 500 on handler error", async () => {
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
-    createServerFunction(
-      "errFn",
-      vi.fn().mockRejectedValue(new Error("h3 oops")),
-    );
+    createServerFunction("errFn", vi.fn().mockRejectedValue(new Error("h3 oops")));
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(postJSON("/__rpc/errFn", []));
@@ -788,9 +749,7 @@ describe("h3 createRPCMiddleware", () => {
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(
       appRequest(
-        `${APP_HOST}/__rpc/h3-public?args=${
-          encodeURIComponent(JSON.stringify(["news"]))
-        }`,
+        `${APP_HOST}/__rpc/h3-public?args=${encodeURIComponent(JSON.stringify(["news"]))}`,
       ),
     );
     expect(res.status).toBe(200);
@@ -803,9 +762,7 @@ describe("h3 createRPCMiddleware", () => {
     createServerFunction("h3-public-no-args", fn, { method: "GET" });
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
-    const res = await app.fetch(
-      appRequest(`${APP_HOST}/__rpc/h3-public-no-args`),
-    );
+    const res = await app.fetch(appRequest(`${APP_HOST}/__rpc/h3-public-no-args`));
     // The input slot is always passed explicitly, so an empty wire array
     // arrives as `undefined` — the same shape a direct `fn()` call has.
     expect(fn).toHaveBeenCalledWith(expect.any(AbortSignal), undefined);
@@ -819,11 +776,7 @@ describe("h3 createRPCMiddleware", () => {
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(
-      appRequest(
-        `${APP_HOST}/__rpc/h3-public-bad-args?args=${
-          encodeURIComponent('{"a":1}')
-        }`,
-      ),
+      appRequest(`${APP_HOST}/__rpc/h3-public-bad-args?args=${encodeURIComponent('{"a":1}')}`),
     );
     expect(fn).not.toHaveBeenCalled();
     expect(res.status).toBe(400);
@@ -836,11 +789,7 @@ describe("h3 createRPCMiddleware", () => {
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(
-      appRequest(
-        `${APP_HOST}/__rpc/h3-malformed-args?args=${
-          encodeURIComponent("not json")
-        }`,
-      ),
+      appRequest(`${APP_HOST}/__rpc/h3-malformed-args?args=${encodeURIComponent("not json")}`),
     );
     expect(fn).not.toHaveBeenCalled();
     expect(res.status).toBe(400);
@@ -857,9 +806,7 @@ describe("h3 createRPCMiddleware", () => {
     });
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
-    const res = await app.fetch(
-      appRequest(`${APP_HOST}/__rpc/h3-plain`, { method: "POST" }),
-    );
+    const res = await app.fetch(appRequest(`${APP_HOST}/__rpc/h3-plain`, { method: "POST" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ data: "plain" });
   });
@@ -994,9 +941,13 @@ describe("h3 createRPCMiddleware", () => {
     createServerFunction(
       "h3-send",
       vi.fn().mockImplementation(async () => {
-        sendResponse(429, { error: "Rate limit exceeded" }, {
-          "retry-after": "30",
-        });
+        sendResponse(
+          429,
+          { error: "Rate limit exceeded" },
+          {
+            "retry-after": "30",
+          },
+        );
         return "ignored";
       }),
     );
@@ -1124,11 +1075,7 @@ describe("h3 createRPCMiddleware", () => {
 
   it("should pass parsed urlencoded body as single object arg", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "h3-urlencode",
-      fn,
-      { contentType: "application/x-www-form-urlencoded" },
-    );
+    createServerFunction("h3-urlencode", fn, { contentType: "application/x-www-form-urlencoded" });
     const app = new H3();
     app.use(createRPCMiddleware({ origin: APP_HOST }));
     const res = await app.fetch(
@@ -1156,9 +1103,7 @@ describe("h3 createRPCMiddleware", () => {
     // comparison has nothing to match — the same allowlist the rest of this
     // suite uses.
     app.use(createRPCMiddleware({ allowHeaderless: true, origin: APP_HOST }));
-    const ok = await app.fetch(
-      postJSON("/__rpc/validated", { email: "a@b.c" }),
-    );
+    const ok = await app.fetch(postJSON("/__rpc/validated", { email: "a@b.c" }));
     expect(ok.status).toBe(200);
     expect(fn).toHaveBeenCalledWith(expect.any(AbortSignal), {
       email: "a@b.c",
@@ -1166,9 +1111,7 @@ describe("h3 createRPCMiddleware", () => {
 
     const bad = await app.fetch(postJSON("/__rpc/validated", { email: 5 }));
     expect(bad.status).toBe(422);
-    expect(await bad.json()).toEqual(
-      expect.objectContaining({ error: "Validation failed" }),
-    );
+    expect(await bad.json()).toEqual(expect.objectContaining({ error: "Validation failed" }));
     expect(fn).toHaveBeenCalledTimes(1);
 
     // A function-wide hint leads, and rpc's documentation pointer is kept.
@@ -1178,9 +1121,7 @@ describe("h3 createRPCMiddleware", () => {
       schema: schema({ email: field.string() }),
       hint: "a single function-wide hint",
     });
-    const hintedRes = await app.fetch(
-      postJSON("/__rpc/validated", { email: 5 }),
-    );
+    const hintedRes = await app.fetch(postJSON("/__rpc/validated", { email: 5 }));
     expect(hintedRes.status).toBe(422);
     expect((await hintedRes.json()).hint).toMatch(
       /^a single function-wide hint — .*wiki\/server-functions\.md#input-validation$/,
@@ -1315,9 +1256,7 @@ describe("h3 onDispatch", () => {
     createServerFunction("h3-nohdr", vi.fn().mockResolvedValue("ok"));
     const app = new H3();
     app.use(mw());
-    const res = await app.fetch(
-      appRequest(`${APP_HOST}/__rpc/h3-nohdr`, { method: "POST" }),
-    );
+    const res = await app.fetch(appRequest(`${APP_HOST}/__rpc/h3-nohdr`, { method: "POST" }));
     expect(res.status).toBe(200);
     expect(seen[0]).toMatchObject({
       declaredContentType: "application/json",
@@ -1341,10 +1280,7 @@ describe("h3 onDispatch", () => {
   });
 
   it("records a thrown handler as a server error", async () => {
-    createServerFunction(
-      "h3-boom",
-      vi.fn().mockRejectedValue(new Error("boom")),
-    );
+    createServerFunction("h3-boom", vi.fn().mockRejectedValue(new Error("boom")));
     const { status } = await go("/__rpc/h3-boom", []);
     expect(status).toBe(500);
     expect(seen[0]).toMatchObject({
@@ -1371,12 +1307,14 @@ describe("h3 onDispatch", () => {
   it("does not take down the request when the hook throws", async () => {
     createServerFunction("h3-throw", vi.fn().mockResolvedValue("ok"));
     const app = new H3();
-    app.use(createRPCMiddleware({
-      origin: APP_HOST,
-      onDispatch: () => {
-        throw new Error("log exploded");
-      },
-    }));
+    app.use(
+      createRPCMiddleware({
+        origin: APP_HOST,
+        onDispatch: () => {
+          throw new Error("log exploded");
+        },
+      }),
+    );
     const res = await app.fetch(postJSON("/__rpc/h3-throw", []));
     expect(res.status).toBe(200);
   });
@@ -1420,8 +1358,7 @@ describe("h3 no-JS form fallback (dispatch)", () => {
     const location = res?.headers?.get("location") ?? null;
     expect(location).toContain("/contact");
     const flash = decodeFormFlash(
-      new URL(location!, "http://localhost").searchParams
-        .get(FLASH_PARAM)!,
+      new URL(location!, "http://localhost").searchParams.get(FLASH_PARAM)!,
     );
     expect(flash!.errors?.age).toBeDefined();
     expect(ctx.res.status).not.toBe(422);
@@ -1456,23 +1393,16 @@ describe("h3 no-JS form fallback (dispatch)", () => {
     const location = res?.headers?.get("location") ?? null;
     expect(location).toContain("/thanks");
     // A success carries no failure to report, so no flash at all.
-    expect(
-      new URL(location!, "http://localhost").searchParams
-        .get(FLASH_PARAM),
-    ).toBeNull();
+    expect(new URL(location!, "http://localhost").searchParams.get(FLASH_PARAM)).toBeNull();
   });
 
   // A real fault must not be laundered into a friendly redirect.
   it("keeps an unexpected throw a 500 even on a navigation", async () => {
-    createServerFunction(
-      "contact",
-      vi.fn().mockRejectedValue(new Error("boom")),
-      {
-        method: "POST",
-        contentType: "application/x-www-form-urlencoded",
-        fallback: "/contact",
-      },
-    );
+    createServerFunction("contact", vi.fn().mockRejectedValue(new Error("boom")), {
+      method: "POST",
+      contentType: "application/x-www-form-urlencoded",
+      fallback: "/contact",
+    });
     const mw = createRPCMiddleware();
     const ctx = formCtx("ok");
     const res = (await mw(ctx as never, makeH3Next())) as Response;

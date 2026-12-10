@@ -1,5 +1,5 @@
 import EventEmitter from "node:events";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import type { ServerFnEntry } from "../../src/types.d.ts";
 import { serverFunctionsMap } from "../../src/functionsMap.ts";
 import { setGlobalPrefix } from "../../src/server.ts";
@@ -102,10 +102,7 @@ function makeRes() {
       return chunks;
     },
   });
-  return res as
-    & typeof res
-    & import("node:http").ServerResponse
-    & import("express").Response;
+  return res as typeof res & import("node:http").ServerResponse & import("express").Response;
 }
 
 function makeNext() {

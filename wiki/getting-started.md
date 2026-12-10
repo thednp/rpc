@@ -5,11 +5,6 @@
 ## Installation
 
 ```bash
-// pnpm + jsr registry
-pnpm add jsr:@thednp/rpc
-```
-
-```bash
 // pnpm + npmjs registry
 pnpm add @thednp/rpc
 ```
@@ -22,16 +17,6 @@ npm install @thednp/rpc
 ```bash
 // bun + npmjs registry
 bun add @thednp/rpc
-```
-
-```bash
-// deno + npmjs registry
-deno add npm:@thednp/rpc
-```
-
-```bash
-// deno + jsr registry
-deno add jsr:@thednp/rpc
 ```
 
 ## Required Project Structure

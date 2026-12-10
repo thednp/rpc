@@ -42,9 +42,7 @@ export class RPCResponseError extends Error {
    * caller can branch without inspecting the shape itself.
    */
   get issues(): ValidationIssue[] | undefined {
-    const body = this.body as
-      | { code?: unknown; data?: { issues?: unknown } }
-      | undefined;
+    const body = this.body as { code?: unknown; data?: { issues?: unknown } } | undefined;
     if (body?.code !== "VALIDATION") return undefined;
     const issues = body.data?.issues;
     return Array.isArray(issues) ? (issues as ValidationIssue[]) : undefined;
@@ -73,9 +71,7 @@ export class RPCResponseError extends Error {
  * enforced where values are produced, on the factory's `TResult`. The cast
  * below is the single point where the assertion meets the wire.
  */
-export const handleResponse = async <R>(
-  response: Response,
-): Promise<R | void> => {
+export const handleResponse = async <R>(response: Response): Promise<R | void> => {
   if (!response.ok) {
     if (response.status === 499 || response.status === 408) {
       return console.warn(REQUEST_CANCELLED);
@@ -228,28 +224,17 @@ const makeStub = <TInput extends FormData | JsonValue, R>(
   const contentType = (options.contentType ?? "application/json") as string;
   if (method === "GET") {
     const headers = {} as HeadersInit;
-    return (<TIn extends TInput, Res extends R>(
-      input: TIn,
-    ): InnerModReturn<Res> => {
+    return (<TIn extends TInput, Res extends R>(input: TIn): InnerModReturn<Res> => {
       const json = JSON.stringify([input]);
-      return innerModule<Res>(
-        json as BodyInit,
-        headers,
-        credentials,
-        prefix,
-        name,
-        method,
-      );
+      return innerModule<Res>(json as BodyInit, headers, credentials, prefix, name, method);
     }) as ClientFunction<TInput, R> & NoArgClientFunction<R>;
   }
   switch (contentType) {
     case "text/plain": {
       const headers = { "Content-Type": "text/plain" } as HeadersInit;
-      return (<TIn extends TInput, Res extends R>(
-        input: TIn,
-      ): InnerModReturn<Res> =>
+      return (<TIn extends TInput, Res extends R>(input: TIn): InnerModReturn<Res> =>
         innerModule(
-          (input as unknown as string) as BodyInit,
+          input as unknown as string as BodyInit,
           headers,
           credentials,
           prefix,
@@ -261,12 +246,9 @@ const makeStub = <TInput extends FormData | JsonValue, R>(
       const headers: HeadersInit = {
         "Content-Type": "application/x-www-form-urlencoded",
       };
-      return (<TIn extends TInput, Res extends R>(
-        input: TIn,
-      ): InnerModReturn<Res> =>
+      return (<TIn extends TInput, Res extends R>(input: TIn): InnerModReturn<Res> =>
         innerModule(
-          new URLSearchParams(input as unknown as Record<string, string>)
-            .toString() as BodyInit,
+          new URLSearchParams(input as unknown as Record<string, string>).toString() as BodyInit,
           headers,
           credentials,
           prefix,
@@ -276,9 +258,7 @@ const makeStub = <TInput extends FormData | JsonValue, R>(
     }
     case "multipart/form-data": {
       const headers: HeadersInit = {};
-      return (<TIn extends TInput, Res extends R>(
-        input: TIn,
-      ): InnerModReturn<Res> =>
+      return (<TIn extends TInput, Res extends R>(input: TIn): InnerModReturn<Res> =>
         innerModule(
           input as unknown as BodyInit,
           headers,
@@ -290,9 +270,7 @@ const makeStub = <TInput extends FormData | JsonValue, R>(
     }
     default: {
       const headers: HeadersInit = { "Content-Type": "application/json" };
-      return (<TIn extends TInput, Res extends R>(
-        input: TIn,
-      ): InnerModReturn<Res> =>
+      return (<TIn extends TInput, Res extends R>(input: TIn): InnerModReturn<Res> =>
         innerModule(
           JSON.stringify([input]) as BodyInit,
           headers,
@@ -324,10 +302,7 @@ const makeStub = <TInput extends FormData | JsonValue, R>(
  * @example
  * const adminStats = getClientStub("admin:rpc","stats", { method: "GET" });
  */
-export function getClientStub<
-  TInput extends FormData | JsonValue = JsonValue,
-  R = JsonValue,
->(
+export function getClientStub<TInput extends FormData | JsonValue = JsonValue, R = JsonValue>(
   prefix: string,
   name: string,
   options?: Partial<StubOptions>,
@@ -360,22 +335,21 @@ export const innerModule = <R>(
   const cancel = (reason: string) => controller.abort(reason);
 
   const fetcher = async () => {
-    try {
-      const isGet = method === "GET";
-      const url = isGet
-        ? `/${prefix}/${name}?args=${encodeURIComponent(String(body))}`
-        : `/${prefix}/${name}`;
-      const response = await fetch(url, {
-        method: isGet ? "GET" : "POST",
-        headers,
-        credentials,
-        body: isGet ? undefined : body,
-        signal: controller.signal,
-      });
-      return await handleResponse<R>(response);
-    } catch (err) {
-      throw err;
-    }
+    const isGet = method === "GET";
+    // GET bodies are serialized strings by construction (`makeStub` encodes
+    // the single input before it gets here); the cast states that invariant
+    // rather than String()-coercing an arbitrary BodyInit subtype.
+    const url = isGet
+      ? `/${prefix}/${name}?args=${encodeURIComponent(body as string)}`
+      : `/${prefix}/${name}`;
+    const response = await fetch(url, {
+      method: isGet ? "GET" : "POST",
+      headers,
+      credentials,
+      body: isGet ? undefined : body,
+      signal: controller.signal,
+    });
+    return handleResponse<R>(response);
   };
 
   return {

@@ -9,9 +9,7 @@ const base = process.env.BASE || "/";
 const root = process.env.ROOT || process.cwd();
 
 // Cached production assets
-const templateHtml = isProduction
-  ? await fs.readFile("./dist/client/index.html", "utf-8")
-  : "";
+const templateHtml = isProduction ? await fs.readFile("./dist/client/index.html", "utf-8") : "";
 
 // Create http server
 const app = express();
@@ -81,7 +79,5 @@ app.use("*all", async (req, res) => {
 
 // Start http server
 app.listen(port, () => {
-  console.log(
-    `  ➜  Server started in "${MODE}" mode at http://localhost:${port}`,
-  );
+  console.log(`  ➜  Server started in "${MODE}" mode at http://localhost:${port}`);
 });

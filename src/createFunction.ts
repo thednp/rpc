@@ -19,8 +19,7 @@ import { OPERATION_ABORTED, VALIDATION_HINT } from "./constants.ts";
 /**
  * Extended options for createServerFunction, including rpcPrefix for multi-instance support.
  */
-export interface CreateServerFunctionOptions
-  extends Partial<ServerFunctionOptions> {
+export interface CreateServerFunctionOptions extends Partial<ServerFunctionOptions> {
   /**
    * RPC prefix for this function. Enables multiple RPC instances with different prefixes.
    * When using multi-prefix setup, functions with the same name but different prefixes
@@ -71,10 +70,7 @@ export function createServerFunction<
   TResult extends JsonValue | void = JsonValue,
 >(
   name: string,
-  handler: (
-    signal: AbortSignal,
-    input: InferOutput<TSchema>,
-  ) => Promise<TResult>,
+  handler: (signal: AbortSignal, input: InferOutput<TSchema>) => Promise<TResult>,
   fnOptions: CreateServerFunctionOptions & { schema: TSchema },
 ): ClientFunction<
   // The client sends the schema's **Input**, while the handler receives its
@@ -116,9 +112,7 @@ export function createServerFunction<
   // const rpcPrefix = fnOptions.rpcPrefix || getGlobalPrefix() || defaultPrefix;
   const rpcPrefix = resolveRPCPrefix(fnOptions.rpcPrefix);
 
-  const wrappedFunction: ClientFunctionWithOptions<TInput, TResult> = (
-    input: TInput,
-  ) => {
+  const wrappedFunction: ClientFunctionWithOptions<TInput, TResult> = (input: TInput) => {
     const controller = new AbortController();
     const cancel = (reason: string) => controller.abort(reason);
 
@@ -144,17 +138,12 @@ export function createServerFunction<
           hints: options.hints,
           // A per-function hint leads, then rpc's own pointer to the docs —
           // the same composition the adapters use, so both paths report alike.
-          hint: options.hint
-            ? `${options.hint} — ${VALIDATION_HINT}`
-            : VALIDATION_HINT,
+          hint: options.hint ? `${options.hint} — ${VALIDATION_HINT}` : VALIDATION_HINT,
         });
         if (!checked.ok) throw checked.error;
         // The widened tuple is the same shape the adapter's dispatch calls the
         // handler with, so the two paths cannot diverge in what reaches it.
-        return await handler(
-          controller.signal,
-          checked.value as TInput,
-        );
+        return await handler(controller.signal, checked.value as TInput);
       }
 
       return await handler(controller.signal, input);

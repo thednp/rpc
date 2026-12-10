@@ -1,5 +1,5 @@
 /** @module Tests for the execution-context surface: the redacted arg shape, the error classifier, and the `onDispatch` emitter. The redaction is the load-bearing part, so it is asserted on its own. */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   argShape,
@@ -33,9 +33,7 @@ describe("argShape", () => {
   });
 
   it("names an object's keys with their types", () => {
-    expect(argShape({ a: 1, b: "x", c: false })).toBe(
-      "{a:number,b:string,c:boolean}",
-    );
+    expect(argShape({ a: 1, b: "x", c: false })).toBe("{a:number,b:string,c:boolean}");
   });
 
   it("describes an array by its element shapes, deduplicated", () => {
@@ -45,15 +43,11 @@ describe("argShape", () => {
   });
 
   it("bounds depth, so a pathological input cannot produce a huge string", () => {
-    expect(argShape({ a: { b: { c: { d: 1 } } } })).toBe(
-      "{a:{b:{c:object(…)}}}",
-    );
+    expect(argShape({ a: { b: { c: { d: 1 } } } })).toBe("{a:{b:{c:object(…)}}}");
   });
 
   it("bounds the number of keys and counts the rest", () => {
-    const wide = Object.fromEntries(
-      Array.from({ length: 12 }, (_, i) => [`k${i}`, i]),
-    );
+    const wide = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${i}`, i]));
     const shape = argShape(wide);
     expect(shape.split(",")).toHaveLength(9); // 8 keys + "+4 more"
     expect(shape).toContain("+4 more");
@@ -74,9 +68,7 @@ describe("argShape", () => {
     // sibling keys is not circular, and reporting it as such would be a lie
     // about the shape.
     const shared = { x: 1 };
-    expect(argShape({ a: shared, b: shared })).toBe(
-      "{a:{x:number},b:{x:number}}",
-    );
+    expect(argShape({ a: shared, b: shared })).toBe("{a:{x:number},b:{x:number}}");
   });
 });
 
@@ -115,9 +107,7 @@ describe("describeError", () => {
   it("omits the message unless asked, because a message can quote the input", () => {
     const err = new NotFoundError("user 42 has no order", "check the id");
     expect(describeError(err).message).toBeUndefined();
-    expect(describeError(err, { includeMessages: true }).message).toBe(
-      "user 42 has no order",
-    );
+    expect(describeError(err, { includeMessages: true }).message).toBe("user 42 has no order");
   });
 
   it("omits the stack unless asked", () => {
@@ -133,9 +123,9 @@ describe("describeError", () => {
   });
 
   it("defaults a code for a branded error that has none", () => {
-    expect(
-      describeError({ [Symbol.for("thednp.rpc.error")]: true, name: "X" }).code,
-    ).toBe("INTERNAL");
+    expect(describeError({ [Symbol.for("thednp.rpc.error")]: true, name: "X" }).code).toBe(
+      "INTERNAL",
+    );
   });
 });
 
@@ -224,9 +214,7 @@ describe("createDispatcher", () => {
   });
 
   it("swallows a rejecting hook too", async () => {
-    const emit = createDispatcher(() =>
-      Promise.reject(new Error("async boom"))
-    );
+    const emit = createDispatcher(() => Promise.reject(new Error("async boom")));
     expect(() => emit?.(facts)).not.toThrow();
     await new Promise((r) => setTimeout(r, 0));
   });
@@ -414,14 +402,10 @@ describe("dispatchRequest", () => {
 /* ─── tagResponseId — hono's response rewrite ────────────────────────────── */
 
 describe("tagResponseId", () => {
-  const json = (body: unknown, status = 400) =>
-    new Response(JSON.stringify(body), { status });
+  const json = (body: unknown, status = 400) => new Response(JSON.stringify(body), { status });
 
   it("merges the id into a JSON object body, keeping status and headers", async () => {
-    const tagged = await tagResponseId(
-      json({ error: "gone" }, 404),
-      "abc123",
-    );
+    const tagged = await tagResponseId(json({ error: "gone" }, 404), "abc123");
     expect(tagged.status).toBe(404);
     expect(await (tagged as Response).json()).toEqual({
       error: "gone",

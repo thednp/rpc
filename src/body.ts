@@ -4,11 +4,7 @@ import { Buffer } from "node:buffer";
 
 import type { BodyResult, JsonValue } from "./types.d.ts";
 import { httpError, isClientHttpError } from "./server-helpers.ts";
-import {
-  DEFAULT_BODY_LIMIT,
-  DRAIN_FACTOR,
-  PAYLOAD_TOO_LARGE,
-} from "./constants.ts";
+import { DEFAULT_BODY_LIMIT, DRAIN_FACTOR, PAYLOAD_TOO_LARGE } from "./constants.ts";
 
 /**
  * The four parsing branches, decided once.
@@ -143,8 +139,7 @@ export interface ReadStreamOptions {
   drainLimit?: number;
 }
 
-const capIsActive = (limit: number): boolean =>
-  limit > 0 && Number.isFinite(limit);
+const capIsActive = (limit: number): boolean => limit > 0 && Number.isFinite(limit);
 
 /**
  * Reads a Node request stream under a byte cap, then applies the shared parsing
@@ -180,8 +175,7 @@ export const readStream = (
   options: ReadStreamOptions = {},
 ): Promise<BodyResult> => {
   const limit = options.limit ?? DEFAULT_BODY_LIMIT;
-  const drainLimit = options.drainLimit ??
-    (capIsActive(limit) ? limit * DRAIN_FACTOR : Infinity);
+  const drainLimit = options.drainLimit ?? (capIsActive(limit) ? limit * DRAIN_FACTOR : Infinity);
 
   return new Promise<BodyResult>((resolve, reject) => {
     const chunks: Buffer[] = [];

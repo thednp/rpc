@@ -13,9 +13,7 @@ const root = process.env.ROOT || process.cwd();
 const MAX_BODY_SIZE = 1024 * 1024;
 
 // Cached production assets
-const templateHtml = isProduction
-  ? await fs.readFile("./dist/client/index.html", "utf-8")
-  : "";
+const templateHtml = isProduction ? await fs.readFile("./dist/client/index.html", "utf-8") : "";
 
 // Create http server using H()
 const app = H();
@@ -25,26 +23,26 @@ const { createMiddleware, readBody } = await import("@thednp/rpc/express");
 const { loadRPCConfig } = await import("@thednp/rpc");
 const rpcConfig = await loadRPCConfig();
 
-app.use(createMiddleware({
-  rpcPrefix: rpcConfig.rpcPrefix,
-  handler: async (req: IncomingMessage, res: ServerResponse, next) => {
-    const { data } = await readBody(req);
-    const size = Buffer.byteLength(
-      typeof data === "string" ? data : JSON.stringify(data)
-    );
-    if (size > MAX_BODY_SIZE) {
-      res.statusCode = 413;
-      res.end("Payload Too Large");
-      return;
-    }
-    (req as any).body = data;
-    next();
-  },
-}));
+app.use(
+  createMiddleware({
+    rpcPrefix: rpcConfig.rpcPrefix,
+    handler: async (req: IncomingMessage, res: ServerResponse, next) => {
+      const { data } = await readBody(req);
+      const size = Buffer.byteLength(typeof data === "string" ? data : JSON.stringify(data));
+      if (size > MAX_BODY_SIZE) {
+        res.statusCode = 413;
+        res.end("Payload Too Large");
+        return;
+      }
+      (req as any).body = data;
+      next();
+    },
+  }),
+);
 
 // Add Vite or respective production middlewares
 let vite: ViteDevServer;
-let config: RpcPluginOptions
+let config: RpcPluginOptions;
 
 if (!isProduction) {
   const { createServer } = await import("vite");
@@ -68,16 +66,16 @@ if (!isProduction) {
   // Static files from dist/client
   app.use(async (req: IncomingMessage, res: ServerResponse) => {
     const url = req.url || "/";
-    
+
     // Skip RPC paths and root - those are handled by SSR
     if (url.startsWith(config.rpcPrefix) || url === "/") {
-      return; 
+      return;
     }
 
     // Try to serve static file
     let filePath = url;
     filePath = filePath.split("?")[0];
-    
+
     // Security: prevent directory traversal
     if (filePath.includes("..")) {
       res.statusCode = 403;
@@ -89,7 +87,7 @@ if (!isProduction) {
       const distDir = "./dist/client";
       const fullPath = distDir + filePath;
       const stat = await fs.stat(fullPath);
-      
+
       if (stat.isDirectory()) {
         // Try index.html in directory
         const indexPath = fullPath + "/index.html";
@@ -125,21 +123,21 @@ if (!isProduction) {
 app.use(async (req: IncomingMessage, res: ServerResponse) => {
   // Skip non-GET
   if (req.method !== "GET") return;
-  
+
   // Skip if response already handled
   if (res.headersSent || res.writableEnded) return;
-  
+
   const url = (req.url || "/").split("?")[0];
 
   const { loadRPCConfig } = await import("@thednp/rpc");
   config = await loadRPCConfig();
-  
+
   // Skip RPC paths
   if (url.startsWith(config.rpcPrefix)) return;
 
   try {
     let template: string;
-    let render: typeof import('./src/entry-server.ts').render;
+    let render: typeof import("./src/entry-server.ts").render;
     if (!isProduction) {
       template = await fs.readFile("./index.html", "utf-8");
       template = await vite.transformIndexHtml(url, template);
@@ -150,8 +148,7 @@ app.use(async (req: IncomingMessage, res: ServerResponse) => {
     }
 
     const rendered = await render(url);
-    const html = template
-      .replace(`<!--app-html-->`, rendered.html ?? "");
+    const html = template.replace(`<!--app-html-->`, rendered.html ?? "");
 
     res.statusCode = 200;
     res.setHeader("Content-Type", "text/html");
@@ -166,7 +163,5 @@ app.use(async (req: IncomingMessage, res: ServerResponse) => {
 
 // Start http server
 app.listen(port, () => {
-  console.log(
-    `  ➜  Server started in "${MODE}" mode at http://localhost:${port}`,
-  );
+  console.log(`  ➜  Server started in "${MODE}" mode at http://localhost:${port}`);
 });

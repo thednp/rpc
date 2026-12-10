@@ -83,11 +83,7 @@ export const setupForm = (target: HTMLFormElement) => {
       if (!(err instanceof RPCResponseError)) throw err;
       output.textContent = "Result: Error (" + err.status + ")";
       for (const issue of err.issues ?? []) {
-        const target = issue.path === "a"
-          ? errorDivA
-          : issue.path === "b"
-          ? errorDivB
-          : null;
+        const target = issue.path === "a" ? errorDivA : issue.path === "b" ? errorDivB : null;
         if (!target) continue;
         target.textContent = ` ➜ ${issue.message}`;
         // `fieldErrorHint` falls back to the function-wide `hint` when the issue
@@ -112,11 +108,9 @@ export const setupGetTime = (target: HTMLFormElement) => {
     output.textContent = "Fetching…";
     const result = await data;
     output.textContent = `Time: ${result.time}`;
-    link.href = `/public:rpc/get-server-time?args=${
-      encodeURIComponent(
-        JSON.stringify([locale.value]),
-      )
-    }`;
+    link.href = `/public:rpc/get-server-time?args=${encodeURIComponent(
+      JSON.stringify([locale.value]),
+    )}`;
     link.target = "_blank";
   });
 };
@@ -173,13 +167,9 @@ const describeFailure = (err: unknown): string => {
 export const setupMultiPrefix = (target: HTMLElement) => {
   const userId = target.querySelector("#userId") as HTMLInputElement;
   const publicBtn = target.querySelector("#publicUserBtn") as HTMLButtonElement;
-  const publicOutput = target.querySelector(
-    "#publicUserOutput",
-  ) as HTMLOutputElement;
+  const publicOutput = target.querySelector("#publicUserOutput") as HTMLOutputElement;
   const adminBtn = target.querySelector("#adminUserBtn") as HTMLButtonElement;
-  const adminOutput = target.querySelector(
-    "#adminUserOutput",
-  ) as HTMLOutputElement;
+  const adminOutput = target.querySelector("#adminUserOutput") as HTMLOutputElement;
   const spamBtn = target.querySelector("#spamBtn") as HTMLButtonElement;
   const spamOutput = target.querySelector("#spamOutput") as HTMLOutputElement;
 
@@ -279,9 +269,7 @@ const runProfile = async (via: ValidatorName, profile: ProfileInput) => {
 };
 
 export const setupValidators = (section: HTMLElement) => {
-  const picker = section.querySelector(
-    "#validator-picker",
-  ) as HTMLFieldSetElement;
+  const picker = section.querySelector("#validator-picker") as HTMLFieldSetElement;
   const note = section.querySelector("#validator-note") as HTMLElement;
   const form = section.querySelector("#profileForm") as HTMLFormElement;
   const out = section.querySelector("#profile-out") as HTMLOutputElement;
@@ -309,7 +297,10 @@ export const setupValidators = (section: HTMLElement) => {
   const readProfile = (): ProfileInput => ({
     name: fields.name.value,
     age: fields.age.value,
-    tags: fields.tags.value.split(",").map((t) => t.trim()).filter(Boolean),
+    tags: fields.tags.value
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean),
     address: {
       city: fields.city.value,
       ...(fields.zip.value ? { zip: fields.zip.value } : {}),
@@ -326,10 +317,9 @@ export const setupValidators = (section: HTMLElement) => {
     issues.replaceChildren();
     try {
       const result = await runProfile(via, readProfile());
-      out.textContent =
-        `accepted by ${result.via} — age is ${result.ageType} (${
-          JSON.stringify(result.age)
-        })`;
+      out.textContent = `accepted by ${result.via} — age is ${result.ageType} (${JSON.stringify(
+        result.age,
+      )})`;
     } catch (err) {
       if (!(err instanceof RPCResponseError)) throw err;
       out.textContent = `rejected by ${via} — ${err.status}`;

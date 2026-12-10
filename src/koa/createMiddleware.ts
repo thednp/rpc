@@ -4,11 +4,7 @@ import type { KoaMiddlewareFn, KoaMiddlewareOptions } from "./types.d.ts";
 import type { JsonValue } from "@thednp/rpc";
 import type { RequestEvent } from "@thednp/rpc/server";
 import type { ContentType } from "../types.d.ts";
-import {
-  createDispatcher,
-  dispatchRequest,
-  tagBodyId,
-} from "../execution-log.ts";
+import { createDispatcher, dispatchRequest, tagBodyId } from "../execution-log.ts";
 import {
   clientErrorStatus,
   describeOriginRequest,
@@ -83,7 +79,9 @@ export const createMiddleware: KoaMiddlewareFn = (initialOptions = {}) => {
     ? new RegExp(`^/${escapeRegExp(resolvedPrefix)}/`)
     : null;
   const pathMatcher: RegExp | null = path
-    ? (typeof path === "string" ? new RegExp(path) : path)
+    ? typeof path === "string"
+      ? new RegExp(path)
+      : path
     : null;
 
   const middlewareHandler = async (ctx: Context, next: Next) => {
@@ -106,8 +104,7 @@ export const createMiddleware: KoaMiddlewareFn = (initialOptions = {}) => {
     if (getFunctionsForPrefix(resolvedPrefix).size === 0) {
       await scanForServerFiles({
         rpcPrefix: resolvedPrefix,
-        serverFiles: (options as unknown as { serverFiles?: "exact" | "glob" })
-          .serverFiles,
+        serverFiles: (options as unknown as { serverFiles?: "exact" | "glob" }).serverFiles,
         scanRoot: (options as unknown as { scanRoot?: string }).scanRoot,
       } as never);
     }
@@ -219,8 +216,7 @@ export const createRPCMiddleware: KoaMiddlewareFn = (initialOptions = {}) => {
             const method = serverFunction.options?.method || "POST";
             if (emit) {
               seen.declaredMethod = method;
-              seen.declaredContentType = serverFunction.options?.contentType ??
-                "application/json";
+              seen.declaredContentType = serverFunction.options?.contentType ?? "application/json";
               seen.contentTypeMatched = !hasContentTypeMismatch(
                 seen.declaredContentType as ContentType,
                 ctx.headers["content-type"],
@@ -268,7 +264,7 @@ export const createRPCMiddleware: KoaMiddlewareFn = (initialOptions = {}) => {
               }
               const body = await readBody(ctx, options.bodyLimit);
               args = Array.isArray(body.data)
-                ? body.data as JsonValue[]
+                ? (body.data as JsonValue[])
                 : [body.data as JsonValue];
             }
             const requestEvent: RequestEvent = {
@@ -340,21 +336,13 @@ export const createRPCMiddleware: KoaMiddlewareFn = (initialOptions = {}) => {
             // The no-JS success path, before the JSON send for the same ordering
             // reason as the `catch` — and only for a navigation, so a `fetch` from the
             // generated stub still gets its JSON.
-            const successFlash = formSuccessLocation(
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: ctx.method,
-                contentType: ctx.headers["content-type"] as string | undefined,
-                accept: ctx.headers["accept"] as string | undefined,
-                secFetchDest: ctx.headers["sec-fetch-dest"] as
-                  | string
-                  | undefined,
-                secFetchMode: ctx.headers["sec-fetch-mode"] as
-                  | string
-                  | undefined,
-              },
-            );
+            const successFlash = formSuccessLocation(serverFunction.options?.fallback, args[0], {
+              method: ctx.method,
+              contentType: ctx.headers["content-type"] as string | undefined,
+              accept: ctx.headers["accept"] as string | undefined,
+              secFetchDest: ctx.headers["sec-fetch-dest"] as string | undefined,
+              secFetchMode: ctx.headers["sec-fetch-mode"] as string | undefined,
+            });
             // A handler may have issued its own redirect through the request
             // context. That is a more specific answer than the fallback's, so it
             // wins — otherwise a handler redirect would be silently replaced by
@@ -384,22 +372,13 @@ export const createRPCMiddleware: KoaMiddlewareFn = (initialOptions = {}) => {
             // a `ValidationError` is itself client-facing, so that branch would claim it
             // and render a `422` JSON body, leaving the only user this feature exists
             // for staring at raw JSON.
-            const flash = formFallbackLocation(
-              err,
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: ctx.method,
-                contentType: ctx.headers["content-type"] as string | undefined,
-                accept: ctx.headers["accept"] as string | undefined,
-                secFetchDest: ctx.headers["sec-fetch-dest"] as
-                  | string
-                  | undefined,
-                secFetchMode: ctx.headers["sec-fetch-mode"] as
-                  | string
-                  | undefined,
-              },
-            );
+            const flash = formFallbackLocation(err, serverFunction.options?.fallback, args[0], {
+              method: ctx.method,
+              contentType: ctx.headers["content-type"] as string | undefined,
+              accept: ctx.headers["accept"] as string | undefined,
+              secFetchDest: ctx.headers["sec-fetch-dest"] as string | undefined,
+              secFetchMode: ctx.headers["sec-fetch-mode"] as string | undefined,
+            });
             if (flash !== undefined) {
               seen.status = 303;
               koaRedirect(ctx, flash);

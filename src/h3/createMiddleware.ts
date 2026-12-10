@@ -77,7 +77,9 @@ export const createMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
     ? new RegExp(`^/${escapeRegExp(resolvedPrefix)}/`)
     : null;
   const pathMatcher: RegExp | null = path
-    ? (typeof path === "string" ? new RegExp(path) : path)
+    ? typeof path === "string"
+      ? new RegExp(path)
+      : path
     : null;
 
   const middlewareHandler: Middleware = async (event: H3Event, next) => {
@@ -100,8 +102,7 @@ export const createMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
     if (getFunctionsForPrefix(resolvedPrefix).size === 0) {
       await scanForServerFiles({
         rpcPrefix: resolvedPrefix,
-        serverFiles: (options as unknown as { serverFiles?: "exact" | "glob" })
-          .serverFiles,
+        serverFiles: (options as unknown as { serverFiles?: "exact" | "glob" }).serverFiles,
         scanRoot: (options as unknown as { scanRoot?: string }).scanRoot,
       } as never);
     }
@@ -188,8 +189,7 @@ export const createRPCMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
             // The sibling names turn "Function not found" into a question an agent
             // can actually answer.
             seen.registered = [...forPrefix.keys()];
-            seen.actualContentType = event.req.headers.get("content-type") ??
-              undefined;
+            seen.actualContentType = event.req.headers.get("content-type") ?? undefined;
           }
 
           if (!serverFunction) {
@@ -205,8 +205,7 @@ export const createRPCMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
             const method = serverFunction.options?.method || "POST";
             if (emit) {
               seen.declaredMethod = method;
-              seen.declaredContentType = serverFunction.options?.contentType ??
-                "application/json";
+              seen.declaredContentType = serverFunction.options?.contentType ?? "application/json";
               seen.contentTypeMatched = !hasContentTypeMismatch(
                 seen.declaredContentType as ContentType,
                 event.req.headers.get("content-type") ?? undefined,
@@ -250,7 +249,7 @@ export const createRPCMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
               }
               const body = await readBody(event, options.bodyLimit);
               args = Array.isArray(body.data)
-                ? body.data as JsonValue[]
+                ? (body.data as JsonValue[])
                 : [body.data as JsonValue];
             }
             const requestEvent: RequestEvent = {
@@ -326,19 +325,13 @@ export const createRPCMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
             // The no-JS success path, before the JSON send for the same ordering
             // reason as the `catch` — and only for a navigation, so a `fetch` from
             // the generated stub still gets its JSON.
-            const successFlash = formSuccessLocation(
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: event.req.method,
-                contentType: event.req.headers.get("content-type") ?? undefined,
-                accept: event.req.headers.get("accept") ?? undefined,
-                secFetchDest: event.req.headers.get("sec-fetch-dest") ??
-                  undefined,
-                secFetchMode: event.req.headers.get("sec-fetch-mode") ??
-                  undefined,
-              },
-            );
+            const successFlash = formSuccessLocation(serverFunction.options?.fallback, args[0], {
+              method: event.req.method,
+              contentType: event.req.headers.get("content-type") ?? undefined,
+              accept: event.req.headers.get("accept") ?? undefined,
+              secFetchDest: event.req.headers.get("sec-fetch-dest") ?? undefined,
+              secFetchMode: event.req.headers.get("sec-fetch-mode") ?? undefined,
+            });
             // No `return` here: these two adapters funnel the response through
             // the `requestEvent.redirected` check below, and returning early
             // would skip the very branch that issues the redirect.
@@ -352,10 +345,7 @@ export const createRPCMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
             if (nodeReq) nodeReq.off("close", onClose);
 
             if (requestEvent.redirected) {
-              return h3Redirect(
-                requestEvent.redirected.location,
-                requestEvent.redirected.status,
-              );
+              return h3Redirect(requestEvent.redirected.location, requestEvent.redirected.status);
             }
 
             if (requestEvent.sent) {
@@ -382,20 +372,13 @@ export const createRPCMiddleware: H3MiddlewareFn = (initialOptions = {}) => {
             // a `ValidationError` is itself client-facing, so that branch would
             // claim it and render a `422` JSON body, leaving the only user this
             // feature exists for staring at raw JSON.
-            const flash = formFallbackLocation(
-              err,
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: event.req.method,
-                contentType: event.req.headers.get("content-type") ?? undefined,
-                accept: event.req.headers.get("accept") ?? undefined,
-                secFetchDest: event.req.headers.get("sec-fetch-dest") ??
-                  undefined,
-                secFetchMode: event.req.headers.get("sec-fetch-mode") ??
-                  undefined,
-              },
-            );
+            const flash = formFallbackLocation(err, serverFunction.options?.fallback, args[0], {
+              method: event.req.method,
+              contentType: event.req.headers.get("content-type") ?? undefined,
+              accept: event.req.headers.get("accept") ?? undefined,
+              secFetchDest: event.req.headers.get("sec-fetch-dest") ?? undefined,
+              secFetchMode: event.req.headers.get("sec-fetch-mode") ?? undefined,
+            });
             if (flash !== undefined) {
               seen.status = 303;
               return h3Redirect(flash);

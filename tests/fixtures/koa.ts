@@ -1,5 +1,5 @@
 import EventEmitter from "node:events";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import type { ServerFnEntry } from "../../src/types.d.ts";
 import { serverFunctionsMap } from "../../src/functionsMap.ts";
 import { setGlobalPrefix } from "../../src/server.ts";
@@ -31,12 +31,14 @@ function seedServerMap() {
   });
 }
 
-function makeKoaCtx(opts: {
-  url?: string;
-  method?: string;
-  headers?: Record<string, string | undefined>;
-  body?: string;
-} = {}) {
+function makeKoaCtx(
+  opts: {
+    url?: string;
+    method?: string;
+    headers?: Record<string, string | undefined>;
+    body?: string;
+  } = {},
+) {
   const ee = new EventEmitter();
   const ctx: any = {
     url: opts.url ?? "/",

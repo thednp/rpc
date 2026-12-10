@@ -1,4 +1,3 @@
-//#region src/form-flash.d.ts
 /**
  * @module The flash codec, in a form both a server and a browser can import.
  *
@@ -86,5 +85,4 @@ export declare const encodeFormFlash: (flash: FormFlash) => string | null;
  * @returns The flash, or `null` when absent, malformed, or structurally invalid
  */
 export declare const decodeFormFlash: (raw: string | null | undefined) => FormFlash | null;
-//#endregion
 //# sourceMappingURL=flash.d.mts.map

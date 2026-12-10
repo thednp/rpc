@@ -16,10 +16,7 @@ function isAddError(
   result: Awaited<ReturnType<typeof add>["data"]> | undefined,
 ): result is { error: ValiError } {
   return (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    isValiError(result.error)
+    typeof result === "object" && result !== null && "error" in result && isValiError(result.error)
   );
 }
 
@@ -29,15 +26,7 @@ function Greeting() {
     queryFn: fetchGreeting,
   });
 
-  return (
-    <h1>
-      {query.isPending
-        ? "Hello World!"
-        : query.isError
-        ? "Hello Error!"
-        : query.data}
-    </h1>
-  );
+  return <h1>{query.isPending ? "Hello World!" : query.isError ? "Hello Error!" : query.data}</h1>;
 }
 
 function AddForm() {
@@ -103,12 +92,7 @@ function AddForm() {
         <button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? "Adding…" : "Add"}
         </button>
-        <button
-          id="cancelBtn"
-          type="button"
-          onClick={onCancel}
-          disabled={!mutation.isPending}
-        >
+        <button id="cancelBtn" type="button" onClick={onCancel} disabled={!mutation.isPending}>
           Cancel
         </button>
       </div>
@@ -128,9 +112,9 @@ function TimeForm() {
     enabled: false,
   });
 
-  const link = `/${RPC_PREFIX}/get-server-time?args=${
-    encodeURIComponent(JSON.stringify([locale]))
-  }`;
+  const link = `/${RPC_PREFIX}/get-server-time?args=${encodeURIComponent(
+    JSON.stringify([locale]),
+  )}`;
 
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -156,11 +140,7 @@ function TimeForm() {
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
         <label htmlFor="time-output">&gt;</label>
         <output id="time-output">
-          {query.isFetching
-            ? "Fetching…"
-            : query.data
-            ? `Time: ${query.data.time}`
-            : "Time: —"}
+          {query.isFetching ? "Fetching…" : query.data ? `Time: ${query.data.time}` : "Time: —"}
         </output>
         <button type="submit" disabled={query.isFetching}>
           {query.isFetching ? "Fetching…" : "Get time"}
@@ -178,8 +158,7 @@ export function App() {
     <>
       <Greeting />
       <p className="read-the-docs">
-        SSR Example using <code>@thednp/rpc</code> with{" "}
-        <code>@tanstack/react-query</code>
+        SSR Example using <code>@thednp/rpc</code> with <code>@tanstack/react-query</code>
       </p>
       <AddForm />
       <TimeForm />

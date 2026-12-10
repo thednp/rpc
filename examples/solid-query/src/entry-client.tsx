@@ -1,4 +1,4 @@
-import { hydrate } from "solid-js/web";
+import { hydrate } from "@solidjs/web";
 import { QueryClient, QueryClientProvider } from "@tanstack/solid-query";
 import { App } from "./App";
 

@@ -64,17 +64,13 @@ export const viteMiddleware = (vite: ViteDevServer): Middleware => {
         };
         nodeRes.once("close", () => settle(new Response(null)));
         nodeRes.once("finish", () => settle(new Response(null)));
-        vite.middlewares(
-          nodeReq as IncomingMessage,
-          nodeRes as ServerResponse,
-          () => {
-            if (nodeRes.writableEnded || nodeRes.headersSent) {
-              settle(new Response(null));
-            } else {
-              settle(next());
-            }
-          },
-        );
+        vite.middlewares(nodeReq as IncomingMessage, nodeRes as ServerResponse, () => {
+          if (nodeRes.writableEnded || nodeRes.headersSent) {
+            settle(new Response(null));
+          } else {
+            settle(next());
+          }
+        });
         return;
       }
 
@@ -91,8 +87,7 @@ export const viteMiddleware = (vite: ViteDevServer): Middleware => {
           headers.set(name, String(value));
           return this;
         },
-        writeHead(status: number) {
-          void status;
+        writeHead(_status: number) {
           return this;
         },
         end(body?: unknown) {
@@ -117,22 +112,15 @@ export const viteMiddleware = (vite: ViteDevServer): Middleware => {
  * @param event - h3 event object
  * @returns A promise resolving to the parsed body with its content type
  */
-export const readBody = (
-  event: H3Event,
-  limit?: number,
-): Promise<BodyResult> => {
+export const readBody = (event: H3Event, limit?: number): Promise<BodyResult> => {
   // h3 reads the body through a Web `Request`, so there is no Node stream to
   // measure. `readWebBody` caps the bytes as they arrive from the same
   // `ReadableStream` h3 would have read; a `Content-Length` pre-check alone is
   // near-worthless here, because a Request built in JavaScript carries no
   // `Content-Length` at all.
-  return readWebBody(
-    event.req,
-    event.req.headers.get("content-type") ?? undefined,
-    {
-      limit,
-    },
-  );
+  return readWebBody(event.req, event.req.headers.get("content-type") ?? undefined, {
+    limit,
+  });
 };
 
 /**
@@ -143,13 +131,6 @@ export const readBody = (
  * @param status - HTTP status code, defaults to 303
  * @returns An h3 `HTTPResponse` to return from the handler
  */
-export const redirect = (
-  location: string,
-  status = 303,
-): HTTPResponse => {
-  return h3Redirect(
-    location,
-    status,
-    status === 303 ? "See Other" : undefined,
-  );
+export const redirect = (location: string, status = 303): HTTPResponse => {
+  return h3Redirect(location, status, status === 303 ? "See Other" : undefined);
 };

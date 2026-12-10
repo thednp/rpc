@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   getRequestContext,
   getRequestMeta,
@@ -133,9 +133,13 @@ describe("sendResponse", () => {
         locals: {},
       },
       () => {
-        sendResponse(429, { error: "Rate limit exceeded" }, {
-          "retry-after": "30",
-        });
+        sendResponse(
+          429,
+          { error: "Rate limit exceeded" },
+          {
+            "retry-after": "30",
+          },
+        );
         sendResponse(401, { error: "Unauthorized" });
       },
     );
@@ -144,11 +148,7 @@ describe("sendResponse", () => {
       { error: "Rate limit exceeded" },
       { "retry-after": "30" },
     );
-    expect(ctxSend).toHaveBeenCalledWith(
-      401,
-      { error: "Unauthorized" },
-      undefined,
-    );
+    expect(ctxSend).toHaveBeenCalledWith(401, { error: "Unauthorized" }, undefined);
   });
 
   it("should throw when called outside a request", () => {

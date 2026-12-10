@@ -1,10 +1,7 @@
 /**
  * @module Client module generation.
  */
-import type {
-  RpcPluginOptionsInternal,
-  ServerFunctionOptions,
-} from "./types.d.ts";
+import type { RpcPluginOptionsInternal, ServerFunctionOptions } from "./types.d.ts";
 import { getFunctionsForPrefix } from "./functionsMap.ts";
 import {
   validateCredentials,
@@ -35,10 +32,8 @@ const getModule = (
   const safePrefix = validatePathSegment(options.rpcPrefix, "rpcPrefix");
   const credentials = validateCredentials(options.credentials);
   const method = validateMethod(options.method);
-  const contentType =
-    (options.contentType ?? "application/json") as ServerFunctionOptions[
-      "contentType"
-    ];
+  const contentType = (options.contentType ??
+    "application/json") as ServerFunctionOptions["contentType"];
 
   const opts: string[] = [];
   if (method !== "POST") opts.push(`method: "${method}"`);
@@ -64,9 +59,7 @@ const getModule = (
  * @param initialOptions - Plugin options containing the rpcPrefix
  * @returns A string of JavaScript code with all client RPC modules and their import dependencies
  */
-export const getClientModules = (
-  initialOptions: RpcPluginOptionsInternal,
-): string => {
+export const getClientModules = (initialOptions: RpcPluginOptionsInternal): string => {
   // Validate prefix once at the top level
   validatePathSegment(initialOptions.rpcPrefix, "rpcPrefix");
 
@@ -77,8 +70,13 @@ export const getClientModules = (
     .map(([registeredName, entry]) =>
       getModule(registeredName, entry.exportName!, {
         ...initialOptions,
-        ...((entry.options as ServerFunctionOptions) || {}),
-      })
+        // The cast asserts non-undefined (not `| undefined`): spreading the
+        // union would widen `contentType` to `ContentType | undefined` and
+        // fail the `getModule` contract. At runtime spreading `undefined`
+        // in an object literal is a no-op, so unoptioned entries contribute
+        // nothing — exactly the old `|| {}` behaviour, without the fallback.
+        ...(entry.options as ServerFunctionOptions),
+      }),
     )
     .join("\n");
 

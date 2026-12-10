@@ -10,9 +10,7 @@ const base = process.env.BASE || "/";
 const root = process.env.ROOT || process.cwd();
 
 // Cached production assets
-const templateHtml = isProduction
-  ? await fs.readFile("./dist/client/index.html", "utf-8")
-  : "";
+const templateHtml = isProduction ? await fs.readFile("./dist/client/index.html", "utf-8") : "";
 
 // Create Fastify server
 const app = Fastify({ logger: false, bodyLimit: 1024 * 1024 });
@@ -88,8 +86,7 @@ app.get("*", async (req, reply) => {
     }
 
     const rendered = await render(url);
-    const html = template
-      .replace(`<!--app-html-->`, rendered.html ?? "");
+    const html = template.replace(`<!--app-html-->`, rendered.html ?? "");
 
     reply.status(200).header("Content-Type", "text/html").send(html.trim());
   } catch (e) {
@@ -105,7 +102,5 @@ app.listen({ port }, (err) => {
     app.log.error(err);
     process.exit(1);
   }
-  console.log(
-    `  ➜  Server started in "${MODE}" mode at http://localhost:${port}`,
-  );
+  console.log(`  ➜  Server started in "${MODE}" mode at http://localhost:${port}`);
 });

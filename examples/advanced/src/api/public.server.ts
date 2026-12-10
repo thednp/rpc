@@ -116,7 +116,7 @@ export const getServerTime = createServerFunction(
  */
 const userIdSchema = schema.from(
   type("string <= 64").narrow((value, ctx) =>
-    value.trim().length >= 1 ? true : ctx.mustBe("a non-empty user id")
+    value.trim().length >= 1 ? true : ctx.mustBe("a non-empty user id"),
   ),
 );
 
@@ -126,13 +126,11 @@ export const getUser = createServerFunction(
   async (_signal, id) => {
     auditLog();
     publicUserLimit();
-    return await Promise.resolve(
-      {
-        id,
-        name: `User ${id}`,
-        email: `user${id}@example.com`,
-      } satisfies User,
-    );
+    return await Promise.resolve({
+      id,
+      name: `User ${id}`,
+      email: `user${id}@example.com`,
+    } satisfies User);
   },
   {
     rpcPrefix: "public:rpc",
@@ -169,8 +167,7 @@ const summarise = (p: {
   city: p.address.city,
 });
 
-const VALIDATOR_HINT =
-  "name 1-40 chars, age a non-negative integer, tags an array of strings";
+const VALIDATOR_HINT = "name 1-40 chars, age a non-negative integer, tags an array of strings";
 
 /**
  * Per-field hints, shared by all five profiles.
@@ -190,7 +187,7 @@ const VALIDATOR_HINTS = {
   name: "1 to 40 characters",
   age: "a non-negative whole number, as a string or a number",
   "address.city": "a non-empty city name",
-  "tags": "a list of strings",
+  tags: "a list of strings",
 } satisfies Record<string, string>;
 
 export const profileWithValibot = createServerFunction(
@@ -281,12 +278,10 @@ export const selectValidator = createServerFunction(
   async (signal, input) => {
     auditLog();
     signal?.throwIfAborted();
-    return await Promise.resolve(
-      { selected: input.name, known: true } satisfies {
-        selected: ValidatorName;
-        known: boolean;
-      },
-    );
+    return await Promise.resolve({ selected: input.name, known: true } satisfies {
+      selected: ValidatorName;
+      known: boolean;
+    });
   },
   {
     rpcPrefix: "public:rpc",

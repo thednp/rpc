@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { field, schema } from "../src/schema.ts";
 import { decodeFormFlash, FLASH_PARAM } from "../src/form-fallback.ts";
@@ -9,10 +9,7 @@ import {
   serverFunctionsByPrefix,
   serverFunctionsMap,
 } from "../src/functionsMap.ts";
-import {
-  getRequestContext,
-  redirect as serverRedirect,
-} from "../src/context.ts";
+import { getRequestContext, redirect as serverRedirect } from "../src/context.ts";
 import {
   attachRPC,
   attachVite,
@@ -20,10 +17,7 @@ import {
   redirect,
   viteMiddleware,
 } from "../src/fastify/helpers.ts";
-import {
-  createMiddleware,
-  createRPCMiddleware,
-} from "../src/fastify/createMiddleware.ts";
+import { createMiddleware, createRPCMiddleware } from "../src/fastify/createMiddleware.ts";
 import { createServerFunction } from "../src/createFunction.ts";
 import fastifyPlugin from "../src/fastify/plugin.ts";
 import type { DispatchContext } from "../src/types.d.ts";
@@ -66,9 +60,7 @@ describe("Fastify helpers", () => {
     it("should reject on stream error", async () => {
       const req = makeFastifyReq();
       const p = readBody(req as any);
-      process.nextTick(() =>
-        (req as any).raw.emit("error", new Error("stream fail"))
-      );
+      process.nextTick(() => (req as any).raw.emit("error", new Error("stream fail")));
       await expect(p).rejects.toThrow("stream fail");
     });
 
@@ -218,10 +210,7 @@ describe("Fastify helpers", () => {
         middlewares: vi.fn((_req, _reply, cb) => cb()),
       };
       attachVite(app as any, vite as unknown as ViteDevServer);
-      expect(app.addHook).toHaveBeenCalledWith(
-        "onRequest",
-        expect.any(Function),
-      );
+      expect(app.addHook).toHaveBeenCalledWith("onRequest", expect.any(Function));
       expect(hooks.length).toBe(1);
       const hookFn = hooks[0].fn;
       expect(typeof hookFn).toBe("function");
@@ -242,11 +231,7 @@ describe("Fastify helpers", () => {
       const request = { raw: { method: "GET", url: "/test" } };
       const reply = { raw: { statusCode: 200 } };
       await hookFn(request, reply);
-      expect(vite.middlewares).toHaveBeenCalledWith(
-        request.raw,
-        reply.raw,
-        expect.any(Function),
-      );
+      expect(vite.middlewares).toHaveBeenCalledWith(request.raw, reply.raw, expect.any(Function));
     });
   });
 
@@ -269,18 +254,12 @@ describe("Fastify helpers", () => {
       };
       await handler(request as any, reply as any);
       expect(reply.hijack).toHaveBeenCalledOnce();
-      expect(vite.middlewares).toHaveBeenCalledWith(
-        request.raw,
-        reply.raw,
-        expect.any(Function),
-      );
+      expect(vite.middlewares).toHaveBeenCalledWith(request.raw, reply.raw, expect.any(Function));
     });
 
     it("should reject when vite.middlewares passes an error", async () => {
       const vite = {
-        middlewares: vi.fn((_req: any, _reply: any, cb: any) =>
-          cb(new Error("vite failed"))
-        ),
+        middlewares: vi.fn((_req: any, _reply: any, cb: any) => cb(new Error("vite failed"))),
       };
       const handler = viteMiddleware(vite as unknown as ViteDevServer);
       const request = { raw: { method: "GET", url: "/test" } };
@@ -288,9 +267,7 @@ describe("Fastify helpers", () => {
         hijack: vi.fn(),
         raw: { statusCode: 200 },
       };
-      await expect(handler(request as any, reply as any)).rejects.toThrow(
-        "vite failed",
-      );
+      await expect(handler(request as any, reply as any)).rejects.toThrow("vite failed");
     });
   });
 
@@ -383,8 +360,9 @@ describe("Fastify createMiddleware", () => {
 
   it("should throw on duplicate name", async () => {
     createMiddleware({ name: "fastify-dup", handler: vi.fn() });
-    expect(() => createMiddleware({ name: "fastify-dup", handler: vi.fn() }))
-      .toThrow("fastify-dup");
+    expect(() => createMiddleware({ name: "fastify-dup", handler: vi.fn() })).toThrow(
+      "fastify-dup",
+    );
   });
 
   it("should call done() when no handler provided", async () => {
@@ -506,10 +484,7 @@ describe("Fastify createRPCMiddleware", () => {
   });
 
   it("should return 200 with result for known function", async () => {
-    createServerFunction(
-      "fastify-hello",
-      vi.fn().mockResolvedValue("hello fastify"),
-    );
+    createServerFunction("fastify-hello", vi.fn().mockResolvedValue("hello fastify"));
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
       url: "/__rpc/fastify-hello",
@@ -525,10 +500,7 @@ describe("Fastify createRPCMiddleware", () => {
   });
 
   it("should use default prefix when rpcPrefix is undefined", async () => {
-    createServerFunction(
-      "fastify-hello",
-      vi.fn().mockResolvedValue("hello fastify"),
-    );
+    createServerFunction("fastify-hello", vi.fn().mockResolvedValue("hello fastify"));
     const mw = createRPCMiddleware({ rpcPrefix: undefined });
     const req = makeFastifyReq({
       url: "/__rpc/fastify-hello",
@@ -597,9 +569,13 @@ describe("Fastify createRPCMiddleware", () => {
     createServerFunction(
       "fastify-send",
       vi.fn().mockImplementation(async () => {
-        getRequestContext().send?.(429, { error: "Rate limit exceeded" }, {
-          "retry-after": "30",
-        });
+        getRequestContext().send?.(
+          429,
+          { error: "Rate limit exceeded" },
+          {
+            "retry-after": "30",
+          },
+        );
         return "ignored";
       }),
     );
@@ -745,11 +721,7 @@ describe("Fastify createRPCMiddleware", () => {
   });
 
   it("should return 415 when text-declared function gets json body", async () => {
-    createServerFunction(
-      "textFn",
-      vi.fn().mockResolvedValue("ok"),
-      { contentType: "text/plain" },
-    );
+    createServerFunction("textFn", vi.fn().mockResolvedValue("ok"), { contentType: "text/plain" });
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
       url: "/__rpc/textFn",
@@ -768,11 +740,7 @@ describe("Fastify createRPCMiddleware", () => {
 
   it("should accept urlencoded body for multipart-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "mpFn",
-      fn,
-      { contentType: "multipart/form-data" },
-    );
+    createServerFunction("mpFn", fn, { contentType: "multipart/form-data" });
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
       url: "/__rpc/mpFn",
@@ -789,11 +757,7 @@ describe("Fastify createRPCMiddleware", () => {
 
   it("should accept multipart body for urlencoded-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "urlFn",
-      fn,
-      { contentType: "application/x-www-form-urlencoded" },
-    );
+    createServerFunction("urlFn", fn, { contentType: "application/x-www-form-urlencoded" });
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
       url: "/__rpc/urlFn",
@@ -864,10 +828,7 @@ describe("Fastify createRPCMiddleware", () => {
   it("should return 500 on handler error", async () => {
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
-    createServerFunction(
-      "errFn",
-      vi.fn().mockRejectedValue(new Error("fastify oops")),
-    );
+    createServerFunction("errFn", vi.fn().mockRejectedValue(new Error("fastify oops")));
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
       url: "/__rpc/errFn",
@@ -912,11 +873,7 @@ describe("Fastify createRPCMiddleware", () => {
     createServerFunction("fastify-public", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
-      url: `/__rpc/fastify-public?args=${
-        encodeURIComponent(
-          JSON.stringify(["news"]),
-        )
-      }`,
+      url: `/__rpc/fastify-public?args=${encodeURIComponent(JSON.stringify(["news"]))}`,
       method: "GET",
     });
     const reply = makeFastifyReply();
@@ -948,9 +905,7 @@ describe("Fastify createRPCMiddleware", () => {
     createServerFunction("fastify-public-bad-args", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
-      url: `/__rpc/fastify-public-bad-args?args=${
-        encodeURIComponent('{"a":1}')
-      }`,
+      url: `/__rpc/fastify-public-bad-args?args=${encodeURIComponent('{"a":1}')}`,
       method: "GET",
     });
     const reply = makeFastifyReply();
@@ -968,9 +923,7 @@ describe("Fastify createRPCMiddleware", () => {
     createServerFunction("fastify-malformed-args", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const req = makeFastifyReq({
-      url: `/__rpc/fastify-malformed-args?args=${
-        encodeURIComponent("not json")
-      }`,
+      url: `/__rpc/fastify-malformed-args?args=${encodeURIComponent("not json")}`,
       method: "GET",
     });
     const reply = makeFastifyReply();
@@ -1219,10 +1172,9 @@ describe("Fastify createRPCMiddleware", () => {
     await mw(bad as never, badReply as never, makeFastifyDone());
     expect(badReply.status).toHaveBeenCalledWith(422);
     expect(fn).toHaveBeenCalledTimes(1);
-    expect((badReply as unknown as { _data: { hint?: string } })._data.hint)
-      .toMatch(
-        /^a single function-wide hint — .*wiki\/server-functions\.md#input-validation$/,
-      );
+    expect((badReply as unknown as { _data: { hint?: string } })._data.hint).toMatch(
+      /^a single function-wide hint — .*wiki\/server-functions\.md#input-validation$/,
+    );
 
     // Without a function-wide hint, the pointer stands alone.
     createServerFunction("validated", vi.fn(), {
@@ -1237,9 +1189,7 @@ describe("Fastify createRPCMiddleware", () => {
     });
     const plainReply = makeFastifyReply();
     await mw(plain as never, plainReply as never, makeFastifyDone());
-    expect(
-      (plainReply as unknown as { _data: { hint?: string } })._data.hint,
-    ).toBe(
+    expect((plainReply as unknown as { _data: { hint?: string } })._data.hint).toBe(
       "input did not match the function's schema; see wiki/server-functions.md#input-validation",
     );
   });
@@ -1483,9 +1433,7 @@ describe("Fastify no-JS form fallback (dispatch)", () => {
     const r = makeFastifyReq({
       url: "/__rpc/contact",
       method: "POST",
-      headers: formHeaders(
-        kind === "form-fetch" ? "application/json" : "text/html",
-      ),
+      headers: formHeaders(kind === "form-fetch" ? "application/json" : "text/html"),
       rawBody: BODIES[kind],
     });
     // The urlencoded body has to arrive on the Node stream, the way Fastify's own
@@ -1509,14 +1457,8 @@ describe("Fastify no-JS form fallback (dispatch)", () => {
     const reply = makeFastifyReply();
     await mw(request as never, reply as never, makeFastifyDone());
 
-    expect(reply.redirect).toHaveBeenCalledWith(
-      expect.stringContaining("/contact"),
-      303,
-    );
-    const url = new URL(
-      reply.redirect.mock.calls[0][0] as string,
-      "http://localhost",
-    );
+    expect(reply.redirect).toHaveBeenCalledWith(expect.stringContaining("/contact"), 303);
+    const url = new URL(reply.redirect.mock.calls[0][0] as string, "http://localhost");
     const flash = decodeFormFlash(url.searchParams.get(FLASH_PARAM)!);
     expect(flash!.errors?.age).toBeDefined();
     expect(reply.status).not.toHaveBeenCalledWith(422);
@@ -1551,29 +1493,19 @@ describe("Fastify no-JS form fallback (dispatch)", () => {
     const reply = makeFastifyReply();
     await mw(request as never, reply as never, makeFastifyDone());
 
-    expect(reply.redirect).toHaveBeenCalledWith(
-      expect.stringContaining("/thanks"),
-      303,
-    );
-    const url = new URL(
-      reply.redirect.mock.calls[0][0] as string,
-      "http://localhost",
-    );
+    expect(reply.redirect).toHaveBeenCalledWith(expect.stringContaining("/thanks"), 303);
+    const url = new URL(reply.redirect.mock.calls[0][0] as string, "http://localhost");
     // A success carries no failure to report, so no flash at all.
     expect(url.searchParams.get(FLASH_PARAM)).toBeNull();
   });
 
   // A real fault must not be laundered into a friendly redirect.
   it("keeps an unexpected throw a 500 even on a navigation", async () => {
-    createServerFunction(
-      "contact",
-      vi.fn().mockRejectedValue(new Error("boom")),
-      {
-        method: "POST",
-        contentType: "application/x-www-form-urlencoded",
-        fallback: "/contact",
-      },
-    );
+    createServerFunction("contact", vi.fn().mockRejectedValue(new Error("boom")), {
+      method: "POST",
+      contentType: "application/x-www-form-urlencoded",
+      fallback: "/contact",
+    });
     const mw = createRPCMiddleware();
     const request = formReq("form-nav-ok");
     const reply = makeFastifyReply();
@@ -1595,10 +1527,7 @@ describe("Fastify no-JS form fallback (dispatch)", () => {
     const reply = makeFastifyReply();
     await mw(request as never, reply as never, makeFastifyDone());
 
-    const url = new URL(
-      reply.redirect.mock.calls[0][0] as string,
-      "http://localhost",
-    );
+    const url = new URL(reply.redirect.mock.calls[0][0] as string, "http://localhost");
     const flash = decodeFormFlash(url.searchParams.get(FLASH_PARAM)!);
     expect(flash!.values).toEqual({ note: "hello" });
     expect(url.search).not.toContain("nope");
@@ -1658,10 +1587,7 @@ describe("Fastify staged response headers (RequestEvent.header)", () => {
     await mw(request as never, reply as never, makeFastifyDone());
 
     expect(reply.header).toHaveBeenCalledWith("Set-Cookie", "sid=1");
-    expect(reply.redirect).toHaveBeenCalledWith(
-      expect.stringContaining("/thanks"),
-      303,
-    );
+    expect(reply.redirect).toHaveBeenCalledWith(expect.stringContaining("/thanks"), 303);
     expect(reply.header.mock.invocationCallOrder[0]).toBeLessThan(
       reply.redirect.mock.invocationCallOrder[0],
     );
@@ -1742,14 +1668,8 @@ describe("Fastify staged response headers (RequestEvent.header)", () => {
     const reply = makeFastifyReply();
     await mw(request as never, reply as never, makeFastifyDone());
 
-    expect(reply.header).toHaveBeenCalledWith("Set-Cookie", [
-      "sid=1",
-      "theme=dark",
-    ]);
-    expect(reply.redirect).toHaveBeenCalledWith(
-      expect.stringContaining("/thanks"),
-      303,
-    );
+    expect(reply.header).toHaveBeenCalledWith("Set-Cookie", ["sid=1", "theme=dark"]);
+    expect(reply.redirect).toHaveBeenCalledWith(expect.stringContaining("/thanks"), 303);
   });
 
   it("sets nothing for an empty staged array", async () => {
@@ -1779,13 +1699,7 @@ describe("Fastify staged response headers (RequestEvent.header)", () => {
     const reply = makeFastifyReply();
     await mw(request as never, reply as never, makeFastifyDone());
 
-    expect(reply.header).not.toHaveBeenCalledWith(
-      "X-Empty",
-      expect.anything(),
-    );
-    expect(reply.redirect).toHaveBeenCalledWith(
-      expect.stringContaining("/thanks"),
-      303,
-    );
+    expect(reply.header).not.toHaveBeenCalledWith("X-Empty", expect.anything());
+    expect(reply.redirect).toHaveBeenCalledWith(expect.stringContaining("/thanks"), 303);
   });
 });

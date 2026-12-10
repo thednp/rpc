@@ -101,10 +101,10 @@ Vite plugin for automatic RPC generation from server functions. One module (`src
 - `pnpm test:ui` — run tests with UI
 - `pnpm test:dev` — run examples in dev mode (scripts/dev-test)
 - `pnpm test:prod` — run examples in prod preview (scripts/dev-test --mode=preview)
-- `pnpm lint` — lint + typecheck (`deno lint src` + `tsc -noEmit`)
-- `pnpm format` — `deno fmt src tests examples/**/src`
+- `pnpm lint` — lint + typecheck (`vp lint src` + `tsc -noEmit`)
+- `pnpm format` — `vp fmt` (oxfmt)
 - `pnpm clean` — remove build artifacts and caches
-- `pnpm build` — tsdown bundle (outputs to `dist/`)
+- `pnpm build` — Vite+ pack (tsdown) bundle (outputs to `dist/`)
 
 ## Wiki Pages (in learning order)
 - `wiki/quickstart.md` — Rebuild the Express SSR example from `create-vite` in under a minute

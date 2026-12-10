@@ -16,21 +16,16 @@ const functionsMapSymbol = Symbol.for("thednp.rpc.functionsMap");
  * Enables multiple RPC instances with different prefixes to coexist
  * without name collisions.
  */
-export const serverFunctionsByPrefix: Map<
-  string,
-  Map<string, ServerFnEntry>
-> = ((globalThis as Record<symbol, Map<string, Map<string, ServerFnEntry>>>)[
-  functionsMapSymbol
-] ??= new Map());
+export const serverFunctionsByPrefix: Map<string, Map<string, ServerFnEntry>> = ((
+  globalThis as Record<symbol, Map<string, Map<string, ServerFnEntry>>>
+)[functionsMapSymbol] ??= new Map());
 
 /**
  * Gets or creates the function map for a specific prefix.
  * @param prefix - The RPC prefix (e.g., "__rpc", "v1:rpc", "admin:rpc")
  * @returns Map of function names to ServerFnEntry for that prefix
  */
-export const getFunctionsForPrefix = (
-  prefix: string,
-): Map<string, ServerFnEntry> => {
+export const getFunctionsForPrefix = (prefix: string): Map<string, ServerFnEntry> => {
   if (!serverFunctionsByPrefix.has(prefix)) {
     serverFunctionsByPrefix.set(prefix, new Map());
   }
@@ -43,8 +38,7 @@ export const getFunctionsForPrefix = (
  */
 export const serverFunctionsMap: Map<string, ServerFnEntry> = {
   get: (key: string) => getFunctionsForPrefix(defaultPrefix).get(key),
-  set: (key: string, value: ServerFnEntry) =>
-    getFunctionsForPrefix(defaultPrefix).set(key, value),
+  set: (key: string, value: ServerFnEntry) => getFunctionsForPrefix(defaultPrefix).set(key, value),
   has: (key: string) => getFunctionsForPrefix(defaultPrefix).has(key),
   delete: (key: string) => getFunctionsForPrefix(defaultPrefix).delete(key),
   clear: () => getFunctionsForPrefix(defaultPrefix).clear(),
@@ -55,12 +49,7 @@ export const serverFunctionsMap: Map<string, ServerFnEntry> = {
   keys: () => getFunctionsForPrefix(defaultPrefix).keys(),
   values: () => getFunctionsForPrefix(defaultPrefix).values(),
   forEach: (
-    callback: (
-      value: ServerFnEntry,
-      key: string,
-      map: Map<string, ServerFnEntry>,
-    ) => void,
+    callback: (value: ServerFnEntry, key: string, map: Map<string, ServerFnEntry>) => void,
   ) => getFunctionsForPrefix(defaultPrefix).forEach(callback),
-  [Symbol.iterator]: () =>
-    getFunctionsForPrefix(defaultPrefix)[Symbol.iterator](),
+  [Symbol.iterator]: () => getFunctionsForPrefix(defaultPrefix)[Symbol.iterator](),
 } as Map<string, ServerFnEntry>;

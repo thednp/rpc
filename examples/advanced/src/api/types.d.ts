@@ -35,12 +35,7 @@ export interface ServerTime extends JsonObject {
  * runtime values — a `.d.ts` cannot export one, and a value import here would
  * create a cycle with the module that defines the list.
  */
-export type ValidatorName =
-  | "valibot"
-  | "zod"
-  | "arktype"
-  | "effect"
-  | "builder";
+export type ValidatorName = "valibot" | "zod" | "arktype" | "effect" | "builder";
 
 /**
  * What a **handler** receives, after the schema has run: `age` is a `number`

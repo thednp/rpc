@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   decodeFormFlash,
@@ -16,12 +16,7 @@ import {
   sanitizeRedirect,
 } from "../src/form-fallback.ts";
 import type { FormFallbackOutcome, ValidationIssue } from "../src/types.d.ts";
-import {
-  ConflictError,
-  NotFoundError,
-  RPCError,
-  ValidationError,
-} from "../src/server-helpers.ts";
+import { ConflictError, NotFoundError, RPCError, ValidationError } from "../src/server-helpers.ts";
 
 const BASE = "https://app.example.com/contact?page=2";
 
@@ -31,13 +26,8 @@ const BASE = "https://app.example.com/contact?page=2";
 // failure here, which is the worst place to find out.
 describe("the flash codec is client-safe", () => {
   it("imports nothing outside itself", async () => {
-    const source = await readFile(
-      new URL("../src/form-flash.ts", import.meta.url),
-      "utf8",
-    );
-    const imports = [...source.matchAll(/from\s+"(\.[^"]+)"/g)].map((m) =>
-      m[1]
-    );
+    const source = await readFile(new URL("../src/form-flash.ts", import.meta.url), "utf8");
+    const imports = [...source.matchAll(/from\s+"(\.[^"]+)"/g)].map((m) => m[1]);
     expect(imports).toEqual([]);
   });
 
@@ -50,10 +40,7 @@ describe("the flash codec is client-safe", () => {
   });
 
   it("is re-exported from the server entry, so existing imports keep working", async () => {
-    const server = await readFile(
-      new URL("../src/server.ts", import.meta.url),
-      "utf8",
-    );
+    const server = await readFile(new URL("../src/server.ts", import.meta.url), "utf8");
     expect(server).toContain("form-fallback.ts");
   });
 });
@@ -139,9 +126,7 @@ describe("isNativeFormNavigation", () => {
         secFetchMode: "cors",
       }),
     ).toBe(false);
-    expect(
-      isNativeFormNavigation({ ...form, method: "POST", secFetchMode: "cors" }),
-    ).toBe(false);
+    expect(isNativeFormNavigation({ ...form, method: "POST", secFetchMode: "cors" })).toBe(false);
   });
 
   it("treats absent fetch metadata as no opinion, not as disagreement", () => {
@@ -163,13 +148,11 @@ describe("isNativeFormNavigation", () => {
   it("does not match a navigation Accept with a non-form content type", () => {
     // An `Accept: text/html` fetch of a JSON endpoint is not a form submission,
     // and must not be diverted into the form path.
-    for (
-      const contentType of [
-        "application/json",
-        "text/plain",
-        "application/json; charset=utf-8",
-      ]
-    ) {
+    for (const contentType of [
+      "application/json",
+      "text/plain",
+      "application/json; charset=utf-8",
+    ]) {
       expect(
         isNativeFormNavigation({
           method: "POST",
@@ -193,10 +176,7 @@ describe("isNativeFormNavigation", () => {
   it("treats missing headers as absent, not as a match", () => {
     expect(isNativeFormNavigation({ method: "POST" })).toBe(false);
     expect(isNativeFormNavigation({})).toBe(false);
-    expect(isNativeFormNavigation({ method: "POST", accept: "text/html" }))
-      .toBe(
-        false,
-      );
+    expect(isNativeFormNavigation({ method: "POST", accept: "text/html" })).toBe(false);
   });
 });
 
@@ -239,9 +219,7 @@ describe("sanitizeRedirect", () => {
   });
 
   it("keeps a same-origin absolute path, with query and fragment", () => {
-    expect(sanitizeRedirect("/thanks?ref=form#top", BASE)).toBe(
-      "/thanks?ref=form#top",
-    );
+    expect(sanitizeRedirect("/thanks?ref=form#top", BASE)).toBe("/thanks?ref=form#top");
   });
 
   it("keeps a bare root path", () => {
@@ -282,9 +260,7 @@ describe("sanitizeRedirect", () => {
   });
 
   it("preserves the fragment, which the author usually wants for scrolling", () => {
-    expect(sanitizeRedirect("/?errors=email#contact", BASE)).toBe(
-      "/?errors=email#contact",
-    );
+    expect(sanitizeRedirect("/?errors=email#contact", BASE)).toBe("/?errors=email#contact");
   });
 });
 
@@ -311,10 +287,12 @@ describe("flashFromError", () => {
 
   it("falls back to the hint for a field with no message", () => {
     const flash = flashFromError(
-      new ValidationError([{
-        path: "email",
-        hint: "use the .optional() form",
-      }]),
+      new ValidationError([
+        {
+          path: "email",
+          hint: "use the .optional() form",
+        },
+      ]),
     );
     expect(flash?.errors).toEqual({ email: ["use the .optional() form"] });
   });
@@ -339,12 +317,7 @@ describe("flashFromError", () => {
 
   it("prefers the author-written hint over the message", () => {
     const flash = flashFromError(
-      new RPCError(
-        "user not found",
-        "NOT_FOUND",
-        undefined,
-        "ids look like u-42",
-      ),
+      new RPCError("user not found", "NOT_FOUND", undefined, "ids look like u-42"),
     );
     expect(flash?.message).toBe("ids look like u-42");
     expect(flash?.errors).toBeUndefined();
@@ -357,17 +330,16 @@ describe("flashFromError", () => {
   });
 
   it("works across the typed subclasses", () => {
-    expect(
-      flashFromError(new NotFoundError("no such user", "ids look like u-42"))
-        ?.message,
-    ).toBe("ids look like u-42");
-    expect(flashFromError(new ConflictError("taken", "pick another"))?.message)
-      .toBe("pick another");
+    expect(flashFromError(new NotFoundError("no such user", "ids look like u-42"))?.message).toBe(
+      "ids look like u-42",
+    );
+    expect(flashFromError(new ConflictError("taken", "pick another"))?.message).toBe(
+      "pick another",
+    );
   });
 
   it("refuses an unexpected exception, so it stays a 500", () => {
-    expect(flashFromError(new Error("connection string leaked here")))
-      .toBeNull();
+    expect(flashFromError(new Error("connection string leaked here"))).toBeNull();
     expect(flashFromError(new TypeError("x is not a function"))).toBeNull();
     expect(flashFromError("a string")).toBeNull();
     expect(flashFromError(undefined)).toBeNull();
@@ -446,8 +418,7 @@ describe("resolveFallback", () => {
   });
 
   it("keeps an authored function as the target", () => {
-    const to = (o: FormFallbackOutcome) =>
-      o.status === "ok" ? "/thanks" : "/?#x";
+    const to = (o: FormFallbackOutcome) => (o.status === "ok" ? "/thanks" : "/?#x");
     expect(resolveFallback({ to })?.to).toBe(to);
   });
 
@@ -491,41 +462,36 @@ describe("formFallbackLocation", () => {
     )!;
     expect(loc.startsWith("/contact?")).toBe(true);
     expect(
-      decodeFormFlash(
-        new URLSearchParams(loc.slice(loc.indexOf("?") + 1)).get(FLASH_PARAM)!,
-      )?.message,
-    )
-      .toBe("try another id");
+      decodeFormFlash(new URLSearchParams(loc.slice(loc.indexOf("?") + 1)).get(FLASH_PARAM)!)
+        ?.message,
+    ).toBe("try another id");
   });
 
   it("returns undefined when no fallback is configured", () => {
     expect(
-      formFallbackLocation(
-        new NotFoundError("x", "try another id"),
-        undefined,
-        {},
-        NAV,
-      ),
-    )
-      .toBeUndefined();
+      formFallbackLocation(new NotFoundError("x", "try another id"), undefined, {}, NAV),
+    ).toBeUndefined();
   });
 
   it("returns undefined for a request that is not a navigation", () => {
     const err = new NotFoundError("x", "try another id");
     expect(
-      formFallbackLocation(err, opts.fallback, {}, {
-        ...NAV,
-        accept: "application/json",
-      }),
-    )
-      .toBeUndefined();
+      formFallbackLocation(
+        err,
+        opts.fallback,
+        {},
+        {
+          ...NAV,
+          accept: "application/json",
+        },
+      ),
+    ).toBeUndefined();
   });
 
   // A stack trace must never end up in a `Location`, and a real fault must stay
   // a 500 rather than becoming a cheerful redirect.
   it("returns undefined for an error that is not client-facing", () => {
-    expect(formFallbackLocation(new Error("boom"), opts.fallback, {}, NAV))
-      .toBeUndefined();
+    expect(formFallbackLocation(new Error("boom"), opts.fallback, {}, NAV)).toBeUndefined();
   });
 
   it("returns undefined when the author's chooser throws", () => {
@@ -574,11 +540,9 @@ describe("formFallbackLocation", () => {
       NAV,
     )!;
     expect(
-      decodeFormFlash(
-        new URLSearchParams(loc.slice(loc.indexOf("?") + 1)).get(FLASH_PARAM)!,
-      )?.values,
-    )
-      .toEqual({ note: "hello" });
+      decodeFormFlash(new URLSearchParams(loc.slice(loc.indexOf("?") + 1)).get(FLASH_PARAM)!)
+        ?.values,
+    ).toEqual({ note: "hello" });
     expect(loc).not.toContain("hunter2");
   });
 });
@@ -596,18 +560,19 @@ describe("formSuccessLocation", () => {
 
   it("returns undefined for a request that is not a navigation", () => {
     expect(
-      formSuccessLocation("/thanks", {}, {
-        ...NAV,
-        accept: "application/json",
-      }),
-    )
-      .toBeUndefined();
+      formSuccessLocation(
+        "/thanks",
+        {},
+        {
+          ...NAV,
+          accept: "application/json",
+        },
+      ),
+    ).toBeUndefined();
   });
 
   it("lets the chooser branch on the outcome", () => {
-    const to = (
-      o: FormFallbackOutcome,
-    ) => (o.status === "ok" ? "/thanks" : "/contact");
+    const to = (o: FormFallbackOutcome) => (o.status === "ok" ? "/thanks" : "/contact");
     expect(formSuccessLocation({ to }, {}, NAV)).toBe("/thanks");
   });
 
@@ -618,11 +583,9 @@ describe("formSuccessLocation", () => {
       NAV,
     )!;
     expect(
-      decodeFormFlash(
-        new URLSearchParams(loc.slice(loc.indexOf("?") + 1)).get(FLASH_PARAM)!,
-      )?.values,
-    )
-      .toEqual({ email: "a@b.c" });
+      decodeFormFlash(new URLSearchParams(loc.slice(loc.indexOf("?") + 1)).get(FLASH_PARAM)!)
+        ?.values,
+    ).toEqual({ email: "a@b.c" });
     expect(loc).not.toContain("secret");
   });
 });
@@ -664,10 +627,10 @@ describe("flash encoding", () => {
     // …while still fitting a realistic payload: twenty fields with hints.
     const realistic = {
       errors: Object.fromEntries(
-        Array.from(
-          { length: 20 },
-          (_, i) => [`field${i}`, ["a reasonably long validation message"]],
-        ),
+        Array.from({ length: 20 }, (_, i) => [
+          `field${i}`,
+          ["a reasonably long validation message"],
+        ]),
       ),
       message: "please review the highlighted fields",
     };
@@ -704,11 +667,7 @@ describe("flash encoding", () => {
   });
 
   it("carries a flash in the query string on the redirect target", () => {
-    const url = flashRedirectUrl(
-      "/?x=1#contact",
-      { errors: { email: ["bad"] } },
-      BASE,
-    );
+    const url = flashRedirectUrl("/?x=1#contact", { errors: { email: ["bad"] } }, BASE);
     expect(url).toContain(`${FLASH_PARAM}=`);
     expect(url).toContain("email");
     expect(url).not.toContain("#contact");
@@ -726,12 +685,8 @@ describe("flash encoding", () => {
   });
 
   it("redirects without a flash when the payload will not fit", () => {
-    expect(
-      flashRedirectUrl(
-        "/thanks",
-        { message: "x".repeat(FLASH_LIMIT + 1) },
-        BASE,
-      ),
-    ).toBe("/thanks");
+    expect(flashRedirectUrl("/thanks", { message: "x".repeat(FLASH_LIMIT + 1) }, BASE)).toBe(
+      "/thanks",
+    );
   });
 });

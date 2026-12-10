@@ -1,4 +1,4 @@
-import { defineConfig } from '@thednp/rpc/config';
+import { defineConfig } from "@thednp/rpc/config";
 
 export default defineConfig({
   rpcPrefix: "__A_server",

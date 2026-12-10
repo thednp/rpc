@@ -1,5 +1,6 @@
-import fp from "fastify-plugin";
+/** @module Fastify adapter. Re-exports middleware factories, helpers, and types for integrating RPC with Fastify. */
 import { FastifyInstance, FastifyInstance as Fastify, FastifyInstance as FastifyApp, FastifyReply, FastifyReply as FastifyReply$1, FastifyReply as FastifyResponse, FastifyRequest, FastifyRequest as FastifyRequest$1, HookHandlerDoneFunction, HookHandlerDoneFunction as FastifyNext } from "fastify";
+import fp from "fastify-plugin";
 import { AdapterName, MiddlewareOptions } from "@thednp/rpc";
 import { IncomingHttpHeaders } from "node:http";
 import { ViteDevServer } from "vite";
@@ -10,7 +11,6 @@ import "hono/utils/http-status";
 import "hono/factory";
 import "koa";
 import "h3";
-//#region src/types.d.ts
 /**
  * Parsed request body result discriminated by content type.
  */
@@ -46,8 +46,6 @@ type JsonArray = (FormData | JsonValue)[];
  * Any JSON-serializable value: primitive, array, or object.
  */
 type JsonValue = JsonPrimitive | JsonArray | JsonObject;
-//#endregion
-//#region src/adapter-types.d.ts
 /**
  * Wraps a server response to normalize status, header, and send operations
  * across Node `ServerResponse` and framework response objects.
@@ -85,8 +83,6 @@ type RequestDetails = {
   /** HTTP method (GET, POST, etc.) */
   method: string | undefined;
 };
-//#endregion
-//#region src/fastify/types.d.ts
 /**
  * Fastify RPC plugin signature: registers the middleware as a preHandler hook.
  */
@@ -127,8 +123,6 @@ interface FastifyMiddlewareHooks {
    */
   handler: (req: FastifyRequest$1, res: FastifyReply$1, done: HookHandlerDoneFunction) => Promise<void>;
 }
-//#endregion
-//#region src/fastify/createMiddleware.d.ts
 /**
  * Creates a Fastify preHandler hook with optional path and rpcPrefix filtering.
  * Middleware names are deduplicated. Prefix and path regexes are compiled once at creation time.
@@ -144,8 +138,6 @@ export declare const createMiddleware: FastifyMiddlewareFn;
  * @returns A Fastify preHandler hook function
  */
 export declare const createRPCMiddleware: FastifyMiddlewareFn;
-//#endregion
-//#region src/fastify/helpers.d.ts
 /**
  * Convenience function to load RPC config and register the RPC plugin to a Fastify instance.
  * Dynamically imports loadRPCConfig and registers the fastify-rpc plugin.
@@ -194,6 +186,5 @@ export declare const readBody: (req: FastifyRequest$1, limit?: number) => Promis
  * @param status - HTTP status code, defaults to 303
  */
 export declare const redirect: (reply: FastifyReply$1, location: string, status?: number) => void;
-//#endregion
 export type { Fastify, FastifyApp, FastifyMiddlewareFn, FastifyMiddlewareHooks, FastifyMiddlewareOptions, FastifyNext, FastifyPlugin, FastifyRPCPlugin, FastifyReply, FastifyRequest, FastifyResponse, RegisteredFastifyRPCPlugin, RequestDetails, ResponseDetails, RpcFastifyPluginOptions };
 //# sourceMappingURL=fastify.d.mts.map

@@ -12,7 +12,7 @@ export const startProxyServer = async (port: number = 3000) => {
 
   const httpServer = createServer(async (req, res) => {
     for (let i = 0; i < stack.length; i++) {
-      const middleware = stack[i]
+      const middleware = stack[i];
       const next = () =>
         new Promise((resolve) => {
           middleware(req, res, resolve);

@@ -56,11 +56,7 @@ export interface RequestEvent {
    * @param body - JSON-serializable response body
    * @param headers - Optional response headers (e.g. `{ "Retry-After": "60" }`)
    */
-  send: (
-    status: number,
-    body: JsonValue,
-    headers?: Record<string, string>,
-  ) => void;
+  send: (status: number, body: JsonValue, headers?: Record<string, string>) => void;
   /**
    * Set by `send` once a response has been issued. The middleware checks this
    * after `await`ing the server function to avoid double-responding.
@@ -92,10 +88,9 @@ export interface RequestEvent {
 
 // Instance-stable across module copies and dev-server hot reloads, exactly like
 // `solid-js/web`'s `provideRequestEvent` (which stores on a globalThis symbol).
-const requestContextStorage: AsyncLocalStorage<RequestEvent> =
-  ((globalThis as Record<symbol, AsyncLocalStorage<RequestEvent>>)[
-    requestContextSymbol
-  ] ??= new AsyncLocalStorage<RequestEvent>());
+const requestContextStorage: AsyncLocalStorage<RequestEvent> = ((
+  globalThis as Record<symbol, AsyncLocalStorage<RequestEvent>>
+)[requestContextSymbol] ??= new AsyncLocalStorage<RequestEvent>());
 
 /**
  * Runs `cb` with `init` as the current request context. Use inside the
@@ -104,10 +99,8 @@ const requestContextStorage: AsyncLocalStorage<RequestEvent> =
  * @param init - The request context for the duration of `cb`
  * @param cb - The work that needs access to the request context
  */
-export const provideRequestContext = <T>(
-  init: RequestEvent,
-  cb: () => T,
-): T => requestContextStorage.run(init, cb);
+export const provideRequestContext = <T>(init: RequestEvent, cb: () => T): T =>
+  requestContextStorage.run(init, cb);
 
 /**
  * Returns the current request context, or throws when called outside of a
@@ -189,9 +182,7 @@ const pickHeader = (
 };
 
 /** Normalizes any headers shape into a plain lower-cased record. */
-const toHeaderRecord = (
-  headers: unknown,
-): Record<string, string | string[] | undefined> => {
+const toHeaderRecord = (headers: unknown): Record<string, string | string[] | undefined> => {
   if (!headers) return {};
   // Headers-like object (h3 Request, Hono c.req.raw.headers, fetch Headers)
   if (typeof (headers as Headers).forEach === "function") {
@@ -214,18 +205,20 @@ const toHeaderRecord = (
  *   {@link getRequestContext}
  */
 export const getRequestMeta = (event: RequestEvent): RequestMeta => {
-  const req = event.request as {
-    method?: string;
-    originalUrl?: string;
-    url?: string;
-    path?: string;
-    headers?: unknown;
-    header?: (name: string) => string | string[] | undefined;
-    ip?: string;
-    protocol?: string;
-    socket?: { remoteAddress?: string };
-    raw?: { headers?: unknown };
-  } | undefined;
+  const req = event.request as
+    | {
+        method?: string;
+        originalUrl?: string;
+        url?: string;
+        path?: string;
+        headers?: unknown;
+        header?: (name: string) => string | string[] | undefined;
+        ip?: string;
+        protocol?: string;
+        socket?: { remoteAddress?: string };
+        raw?: { headers?: unknown };
+      }
+    | undefined;
 
   const method = (req?.method ?? "GET").toUpperCase();
   const rawUrl = req?.originalUrl ?? req?.url ?? req?.path ?? "";

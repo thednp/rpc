@@ -1,3 +1,4 @@
+/** @module Server-side RPC utilities. Re-exports `createServerFunction`, `scanForServerFiles`, `getClientModules`, `serverFunctionsMap`, `RequestEvent`/`getRequestContext` for request-scoped access, server-only error utilities (`RPCError` and its typed subclasses, `formatError`), the execution-context surface (`createDispatcher`, `dispatchRequest`, `DispatchContext`), the no-JS form-fallback primitives (`isNativeFormNavigation`, `sanitizeRedirect`), and default option objects. */
 import { Connect, ResolvedConfig, ViteDevServer } from "vite";
 import "@thednp/rpc";
 import { IncomingMessage, ServerResponse } from "node:http";
@@ -10,7 +11,6 @@ import { FastifyReply, FastifyRequest, HookHandlerDoneFunction } from "fastify";
 import "fastify-plugin";
 import { Context, Next } from "koa";
 import { Middleware } from "h3";
-//#region src/express/types.d.ts
 /**
  * Express/Connect middleware handler signature used by the RPC middleware.
  */
@@ -23,8 +23,6 @@ interface ExpressMiddlewareHooks {
    */
   handler: (req: IncomingMessage | Request, res: ServerResponse | Response$1, next: Connect.NextFunction | NextFunction) => Promise<void>;
 }
-//#endregion
-//#region src/hono/types.d.ts
 /**
  * Hono middleware handler signature used by the RPC middleware.
  */
@@ -32,8 +30,6 @@ interface HonoMiddlewareHooks {
   /** Hono middleware handler */
   handler: MiddlewareHandler;
 }
-//#endregion
-//#region src/fastify/types.d.ts
 /**
  * Fastify middleware handler signature used by the RPC middleware.
  */
@@ -46,8 +42,6 @@ interface FastifyMiddlewareHooks {
    */
   handler: (req: FastifyRequest, res: FastifyReply, done: HookHandlerDoneFunction) => Promise<void>;
 }
-//#endregion
-//#region src/koa/types.d.ts
 /**
  * Koa middleware handler signature used by the RPC middleware.
  */
@@ -59,8 +53,6 @@ interface KoaMiddlewareHooks {
    */
   handler: (ctx: Context, next: Next) => Promise<void>;
 }
-//#endregion
-//#region src/h3/types.d.ts
 /**
  * h3 middleware handler signature used by the RPC middleware.
  */
@@ -72,8 +64,6 @@ interface H3MiddlewareHooks {
    */
   handler: Middleware;
 }
-//#endregion
-//#region src/types.d.ts
 /**
  * Every framework adapter rpc ships a middleware for.
  *
@@ -214,6 +204,7 @@ type ContentType = "application/json" | "text/plain" | "application/x-www-form-u
 type Credentials = "same-origin" | "include" | "omit";
 /**
  * Origin policy for the RPC endpoint.
+ * @default "self"
  *
  * - `"self"` — only the server's own host and port, compared against `Host`
  *   with default ports normalised, so scheme-agnostic TLS termination needs no
@@ -222,7 +213,7 @@ type Credentials = "same-origin" | "include" | "omit";
  *   **widens** `"self"` rather than replacing it, so the operator's own domain
  *   is never accidentally locked out.
  */
-type OriginOption = "self" | string | string[];
+type OriginOption = /*"self" */ string | string[];
 /**
  * Options for a single server function, controlling how the generated
  * client module serializes the request body and sends credentials.
@@ -487,7 +478,7 @@ interface RpcPluginOptions {
    * // Results in endpoints like: /api/rpc/myFunction
    * rpcPrefix: "api/rpc"
    */
-  rpcPrefix: "__rpc" | string;
+  rpcPrefix: string;
   /**
    * Root directory from which the plugin scans for server files.
    * Defaults to `<root>/src/api`. Use this in monorepos where server files
@@ -782,8 +773,6 @@ interface MiddlewareOptions<A extends AdapterName = "express"> {
    */
   handler?: FrameworkHooks[A]["handler"];
 }
-//#endregion
-//#region src/functionsMap.d.ts
 /**
  * Map of rpcPrefix -> Map of function names -> ServerFnEntry
  * Enables multiple RPC instances with different prefixes to coexist
@@ -801,8 +790,6 @@ export declare const getFunctionsForPrefix: (prefix: string) => Map<string, Serv
  * Legacy code can still use serverFunctionsMap.set(name, entry).
  */
 export declare const serverFunctionsMap: Map<string, ServerFnEntry>;
-//#endregion
-//#region src/scanForServerFiles.d.ts
 /** Absolute ids (normalized) of the scanned server function files. */
 export declare const scannedServerFiles: Set<string>;
 /**
@@ -817,8 +804,6 @@ export declare const scannedServerFiles: Set<string>;
  * @param devServer - Optional running Vite dev server instance; when provided, skips creating a new one
  */
 export declare const scanForServerFiles: (initialCfg?: ScanConfig, devServer?: ViteDevServer) => Promise<void>;
-//#endregion
-//#region src/createFunction.d.ts
 /**
  * Extended options for createServerFunction, including rpcPrefix for multi-instance support.
  */
@@ -881,8 +866,6 @@ export declare function createServerFunction<TSchema extends StandardSchemaV1<un
 export declare function createServerFunction<TInput extends FormData | JsonValue = JsonValue, TResult extends JsonValue | void = JsonValue>(name: string, handler: ServerFunctionInit<TInput, TResult>, fnOptions?: CreateServerFunctionOptions & {
   schema?: undefined;
 }): ClientFunction<TInput, TResult> & NoArgClientFunction<TResult>;
-//#endregion
-//#region src/getClientModules.d.ts
 /**
  * Generates the complete client-side module bundle by iterating all registered server functions
  * for a specific prefix and producing fetch-based stubs for each. The result is transformed by Vite
@@ -894,8 +877,6 @@ export declare function createServerFunction<TInput extends FormData | JsonValue
  * @returns A string of JavaScript code with all client RPC modules and their import dependencies
  */
 export declare const getClientModules: (initialOptions: RpcPluginOptionsInternal) => string;
-//#endregion
-//#region src/server-helpers.d.ts
 /**
  * Recursively walks `dir` and collects absolute paths to files whose
  * basename matches the `*.server.{ts,js,mjs,mts}` glob pattern.
@@ -1262,8 +1243,6 @@ export declare const setGlobalPrefix: (prefix: string | undefined) => void;
  * @returns The prefix to gate on, look up in, and strip from the request path
  */
 export declare const resolveRPCPrefix: (rpcPrefix?: string) => string;
-//#endregion
-//#region src/context.d.ts
 /**
  * A per-request context established by the framework adapters around
  * server-function dispatch, mirroring Solid Start's `FetchEvent`. Any code
@@ -1411,8 +1390,6 @@ export interface RequestMeta {
  *   {@link getRequestContext}
  */
 export declare const getRequestMeta: (event: RequestEvent) => RequestMeta;
-//#endregion
-//#region src/options.d.ts
 /**
  * Defaults applied to a server function that declares no `method`,
  * `credentials`, or `contentType` of its own.
@@ -1447,8 +1424,6 @@ export declare const defaultRPCOptions: RpcPluginOptions;
  * because a security default that one merge call can erase is not a default.
  */
 export declare const defaultMiddlewareOptions: MiddlewareOptions;
-//#endregion
-//#region src/schema.d.ts
 /** Options accepted by every builder entry point. */
 export interface BuildOptions {
   /** A teaching hint for this field or schema. Dev-only in the response. */
@@ -1633,8 +1608,6 @@ export declare const runValidation: <Input, Output>(schema: StandardSchemaV1<Inp
   ok: false;
   error: ValidationError;
 }>;
-//#endregion
-//#region src/execution-log.d.ts
 /**
  * Describes a value's **shape** without revealing it.
  *
@@ -1780,8 +1753,6 @@ export declare const responseStatus: (result: unknown) => number;
  * object today, so the guard is there for the day one is not.
  */
 export declare const tagBodyId: <T>(body: T, id: string) => T;
-//#endregion
-//#region src/form-flash.d.ts
 /**
  * @module The flash codec, in a form both a server and a browser can import.
  *
@@ -1869,8 +1840,6 @@ export declare const encodeFormFlash: (flash: FormFlash) => string | null;
  * @returns The flash, or `null` when absent, malformed, or structurally invalid
  */
 export declare const decodeFormFlash: (raw: string | null | undefined) => FormFlash | null;
-//#endregion
-//#region src/form-fallback.d.ts
 /**
  * The subset of a request the navigation test needs.
  *
@@ -2072,6 +2041,5 @@ export declare const formFallbackLocation: (err: unknown, fallback: string | For
  * naming is the whole consent mechanism.
  */
 export declare const formSuccessLocation: (fallback: string | FormFallbackOptions | undefined, submitted: unknown, request: FormNavigationRequest, base?: string) => string | undefined;
-//#endregion
 export { type FormFlash, type InferInput, type InferOutput, type InferShape, OriginTier$1 as OriginTier, type StandardSchemaIssue, type StandardSchemaResult, type StandardSchemaV1, type ValidationIssue };
 //# sourceMappingURL=server.d.mts.map

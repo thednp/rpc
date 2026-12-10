@@ -49,9 +49,7 @@ export function validateCredentials(value?: string): Credentials {
   const creds = value || "same-origin";
   if (!CREDENTIALS_VALUES.includes(creds as Credentials)) {
     throw new Error(
-      `Invalid credentials: "${value}" must be one of ${
-        CREDENTIALS_VALUES.join(", ")
-      }`,
+      `Invalid credentials: "${value}" must be one of ${CREDENTIALS_VALUES.join(", ")}`,
     );
   }
   return creds as Credentials;

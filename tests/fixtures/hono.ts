@@ -1,5 +1,5 @@
 import EventEmitter from "node:events";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import type { ServerFnEntry } from "../../src/types.d.ts";
 import { serverFunctionsMap } from "../../src/functionsMap.ts";
 import { setGlobalPrefix } from "../../src/server.ts";
@@ -31,24 +31,26 @@ function seedServerMap() {
   });
 }
 
-function makeHonoContext(opts: {
-  path?: string;
-  method?: string;
-  headers?: Record<string, string | undefined>;
-  body?: string;
-  envIncoming?: EventEmitter;
-} = {}) {
+function makeHonoContext(
+  opts: {
+    path?: string;
+    method?: string;
+    headers?: Record<string, string | undefined>;
+    body?: string;
+    envIncoming?: EventEmitter;
+  } = {},
+) {
   const ee = opts.envIncoming ?? new EventEmitter();
   const headers = { ...BROWSER_HEADERS, ...opts.headers };
   const rawPath = opts.path ?? "/";
   const jsonBody = opts.body
     ? (() => {
-      try {
-        return JSON.parse(opts.body);
-      } catch {
-        return undefined;
-      }
-    })()
+        try {
+          return JSON.parse(opts.body);
+        } catch {
+          return undefined;
+        }
+      })()
     : undefined;
   // Hono's real `c.req.raw` is a Web `Request`, and the body-limit path reads
   // the cap from its `ReadableStream` rather than trusting a `Content-Length`
@@ -59,14 +61,9 @@ function makeHonoContext(opts: {
     // `Headers` drops undefined values rather than carrying them, which is what
     // a real header map does.
     headers: new Headers(
-      Object.entries(headers).filter(([, v]) => v !== undefined) as [
-        string,
-        string,
-      ][],
+      Object.entries(headers).filter(([, v]) => v !== undefined) as [string, string][],
     ),
-    ...(opts.body !== undefined
-      ? ({ body: opts.body, duplex: "half" } as RequestInit)
-      : {}),
+    ...(opts.body !== undefined ? ({ body: opts.body, duplex: "half" } as RequestInit) : {}),
   });
   const ctx = {
     req: {
@@ -76,7 +73,7 @@ function makeHonoContext(opts: {
       header: (name: string) => headers[name.toLowerCase()],
       query: (name: string) => {
         const qs = rawPath.split("?")[1];
-        return qs ? new URLSearchParams(qs).get(name) ?? "" : "";
+        return qs ? (new URLSearchParams(qs).get(name) ?? "") : "";
       },
       json: async () => jsonBody as any,
       text: async () => opts.body ?? "",

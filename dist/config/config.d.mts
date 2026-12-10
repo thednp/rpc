@@ -1,3 +1,11 @@
+/**
+ * Vite-free configuration helpers.
+ *
+ * This module intentionally has zero runtime dependencies (not even on `vite`),
+ * so `rpc.config.ts` files that import it stay safe to load in serverless
+ * bundles where Vite is not installed. Importing the main plugin entry
+ * (`@thednp/rpc`) instead would drag Vite into every server-side consumer.
+ */
 import "vite";
 import "@thednp/rpc";
 import "express";
@@ -9,7 +17,6 @@ import "fastify";
 import "fastify-plugin";
 import "koa";
 import "h3";
-//#region src/types.d.ts
 /**
  * ### @thednp/rpc
  * The plugin configuration allows for granular control of your
@@ -27,7 +34,7 @@ interface RpcPluginOptions {
    * // Results in endpoints like: /api/rpc/myFunction
    * rpcPrefix: "api/rpc"
    */
-  rpcPrefix: "__rpc" | string;
+  rpcPrefix: string;
   /**
    * Root directory from which the plugin scans for server files.
    * Defaults to `<root>/src/api`. Use this in monorepos where server files
@@ -50,8 +57,6 @@ interface RpcPluginOptions {
    */
   silent?: boolean;
 }
-//#endregion
-//#region src/config.d.ts
 /**
  * Type-safe helper to create an RPC configuration object.
  * Merges the provided partial config over the built-in defaults,
@@ -60,5 +65,5 @@ interface RpcPluginOptions {
  * @returns Complete RPC plugin options with defaults applied
  */
 export declare const defineConfig: (c: Partial<RpcPluginOptions>) => RpcPluginOptions;
-//#endregion
+export {};
 //# sourceMappingURL=config.d.mts.map

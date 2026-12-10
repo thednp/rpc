@@ -18,19 +18,10 @@ import type { FormFlash } from "./form-flash.ts";
 // The codec is client-safe and lives in its own module so a browser can read a
 // flash too. Re-exported here so every existing `@thednp/rpc/server` import keeps
 // resolving, and imported because this module uses all of it below.
-export {
-  decodeFormFlash,
-  encodeFormFlash,
-  FLASH_LIMIT,
-  FLASH_PARAM,
-} from "./form-flash.ts";
+export { decodeFormFlash, encodeFormFlash, FLASH_LIMIT, FLASH_PARAM } from "./form-flash.ts";
 export type { FormFlash } from "./form-flash.ts";
 import { isRPCError } from "./server-helpers.ts";
-import type {
-  FormFallbackOptions,
-  FormFallbackOutcome,
-  ValidationIssue,
-} from "./types.d.ts";
+import type { FormFallbackOptions, FormFallbackOutcome, ValidationIssue } from "./types.d.ts";
 
 /**
  * The subset of a request the navigation test needs.
@@ -87,9 +78,7 @@ export interface FormNavigationRequest {
  * @param request - Method, raw content-type/accept headers, and optional fetch-metadata headers
  * @returns `true` when this is a native form submission
  */
-export const isNativeFormNavigation = (
-  request: FormNavigationRequest,
-): boolean => {
+export const isNativeFormNavigation = (request: FormNavigationRequest): boolean => {
   if (request.method?.toUpperCase() !== "POST") return false;
   // **Which signal decides.** Fetch metadata, where it is present, is more
   // reliable than `Accept`: a navigation is a document request and a `fetch` is
@@ -99,13 +88,11 @@ export const isNativeFormNavigation = (
   // client sends — get the vote. An absent header within a present pair is not
   // treated as disagreement, so a partially-supporting client is not excluded
   // twice over.
-  if (
-    request.secFetchDest !== undefined || request.secFetchMode !== undefined
-  ) {
+  if (request.secFetchDest !== undefined || request.secFetchMode !== undefined) {
     const dest = request.secFetchDest?.toLowerCase();
     const mode = request.secFetchMode?.toLowerCase();
-    const navigational = (dest === undefined || dest === "document") &&
-      (mode === undefined || mode === "navigate");
+    const navigational =
+      (dest === undefined || dest === "document") && (mode === undefined || mode === "navigate");
     if (!navigational) return false;
   } else if (!request.accept?.toLowerCase().includes("text/html")) {
     return false;
@@ -169,10 +156,7 @@ const hasControlCharacter = (value: string): boolean => {
  *   compare origins
  * @returns A same-origin path, or `/` when the target cannot be trusted
  */
-export const sanitizeRedirect = (
-  target: string | null | undefined,
-  base: string,
-): string => {
+export const sanitizeRedirect = (target: string | null | undefined, base: string): string => {
   if (typeof target !== "string") return REDIRECT_FALLBACK;
   const trimmed = target.trim();
   if (!trimmed) return REDIRECT_FALLBACK;
@@ -249,15 +233,11 @@ export function resolveFallback(
   }
   const { to, replay } = fallback;
   if (typeof to !== "string" && typeof to !== "function") {
-    throw new TypeError(
-      "rpc: `fallback.to` must be a string path or a function returning one.",
-    );
+    throw new TypeError("rpc: `fallback.to` must be a string path or a function returning one.");
   }
   return {
     to,
-    replay: replay === undefined
-      ? Object.freeze([])
-      : Object.freeze([...replay]),
+    replay: replay === undefined ? Object.freeze([]) : Object.freeze([...replay]),
   };
 }
 
@@ -327,11 +307,7 @@ export const pickReplayable = (
     // Primitives only: a nested object would serialise to `[object Object]` and
     // a `File` would serialise to an empty string, both of which would look like
     // data the author chose to replay.
-    if (
-      typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-    ) {
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
       out[key] = value;
     }
   }
@@ -350,11 +326,7 @@ export const pickReplayable = (
  * @param base - Absolute resolution base, defaulting to the inert localhost origin. A request URL is not needed because the emitted target is same-origin `pathname + search`.
  * @returns A same-origin URL, safe to put in a `Location` header
  */
-export const flashRedirectUrl = (
-  target: string,
-  flash: FormFlash | null,
-  base: string,
-): string => {
+export const flashRedirectUrl = (target: string, flash: FormFlash | null, base: string): string => {
   const safe = sanitizeRedirect(target, base);
   if (!flash) return safe;
   const encoded = encodeFormFlash(flash);
@@ -450,9 +422,7 @@ const redirectFor = (
 ): string | undefined => {
   let target: string;
   try {
-    target = typeof resolved.to === "function"
-      ? resolved.to(outcome)
-      : resolved.to;
+    target = typeof resolved.to === "function" ? resolved.to(outcome) : resolved.to;
   } catch {
     // An author's chooser that throws must not become a 500 with a stack trace
     // in the URL. Treat it as "no target" and fall through to normal handling.
@@ -464,16 +434,12 @@ const redirectFor = (
   // allowed, and `{}` is truthy — so key count, not existence, is what decides
   // whether there is anything to replay.
   const hasValues = Object.keys(replayed).length > 0;
-  const flash: FormFlash = hasValues
-    ? { ...outcome, values: replayed }
-    : { ...outcome };
+  const flash: FormFlash = hasValues ? { ...outcome, values: replayed } : { ...outcome };
   // Nothing to say: a success with nothing replayed carries no failure and no
   // values, so emitting `?__flash={"status":"ok"}` would be pure noise in the
   // URL — and a parameter the re-rendered page has to learn to ignore. `null`
   // makes `flashRedirectUrl` emit the bare target.
-  const hasContent = flash.errors !== undefined ||
-    flash.message !== undefined ||
-    hasValues;
+  const hasContent = flash.errors !== undefined || flash.message !== undefined || hasValues;
   const payload = hasContent ? flash : null;
   // An unsafe target is not an error: `sanitizeRedirect` substitutes its own
   // same-origin fallback, so a `//evil.test` from a mis-written `to` still lands

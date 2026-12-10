@@ -1,20 +1,9 @@
 // src/fastify/createMiddleware.ts
-import type {
-  FastifyReply,
-  FastifyRequest,
-  HookHandlerDoneFunction,
-} from "fastify";
-import type {
-  FastifyMiddlewareFn,
-  FastifyMiddlewareOptions,
-} from "./types.d.ts";
+import type { FastifyReply, FastifyRequest, HookHandlerDoneFunction } from "fastify";
+import type { FastifyMiddlewareFn, FastifyMiddlewareOptions } from "./types.d.ts";
 import type { JsonValue } from "@thednp/rpc";
 import type { RequestEvent } from "@thednp/rpc/server";
-import {
-  createDispatcher,
-  dispatchRequest,
-  tagBodyId,
-} from "../execution-log.ts";
+import { createDispatcher, dispatchRequest, tagBodyId } from "../execution-log.ts";
 import type { ContentType } from "../types.d.ts";
 import {
   clientErrorStatus,
@@ -88,7 +77,9 @@ export const createMiddleware: FastifyMiddlewareFn = (initialOptions = {}) => {
     ? new RegExp(`^/${escapeRegExp(resolvedPrefix)}/`)
     : null;
   const pathMatcher: RegExp | null = path
-    ? (typeof path === "string" ? new RegExp(path) : path)
+    ? typeof path === "string"
+      ? new RegExp(path)
+      : path
     : null;
 
   const middlewareHandler = async (
@@ -121,8 +112,7 @@ export const createMiddleware: FastifyMiddlewareFn = (initialOptions = {}) => {
     if (getFunctionsForPrefix(resolvedPrefix).size === 0) {
       await scanForServerFiles({
         rpcPrefix: resolvedPrefix,
-        serverFiles: (options as unknown as { serverFiles?: "exact" | "glob" })
-          .serverFiles,
+        serverFiles: (options as unknown as { serverFiles?: "exact" | "glob" }).serverFiles,
         scanRoot: (options as unknown as { scanRoot?: string }).scanRoot,
       } as never);
     }
@@ -145,9 +135,7 @@ export const createMiddleware: FastifyMiddlewareFn = (initialOptions = {}) => {
  * @param initialOptions - Options including rpcPrefix for URL routing
  * @returns A Fastify preHandler hook function
  */
-export const createRPCMiddleware: FastifyMiddlewareFn = (
-  initialOptions = {},
-) => {
+export const createRPCMiddleware: FastifyMiddlewareFn = (initialOptions = {}) => {
   const options = Object.assign(
     {},
     defaultMiddlewareOptions,
@@ -168,11 +156,7 @@ export const createRPCMiddleware: FastifyMiddlewareFn = (
     ...options,
     // Hand the resolved prefix down so the gate and the dispatch agree.
     rpcPrefix: prefix,
-    handler: async (
-      req: FastifyRequest,
-      reply: FastifyReply,
-      _done: HookHandlerDoneFunction,
-    ) =>
+    handler: async (req: FastifyRequest, reply: FastifyReply, _done: HookHandlerDoneFunction) =>
       await dispatchRequest<void>({
         emit,
         prefix,
@@ -244,8 +228,7 @@ export const createRPCMiddleware: FastifyMiddlewareFn = (
             const method = serverFunction.options?.method || "POST";
             if (emit) {
               seen.declaredMethod = method;
-              seen.declaredContentType = serverFunction.options?.contentType ??
-                "application/json";
+              seen.declaredContentType = serverFunction.options?.contentType ?? "application/json";
               seen.contentTypeMatched = !hasContentTypeMismatch(
                 seen.declaredContentType as ContentType,
                 req.headers["content-type"],
@@ -289,7 +272,7 @@ export const createRPCMiddleware: FastifyMiddlewareFn = (
               }
               const body = await readBody(req, options.bodyLimit);
               args = Array.isArray(body.data)
-                ? body.data as JsonValue[]
+                ? (body.data as JsonValue[])
                 : [body.data as JsonValue];
             }
             const requestEvent: RequestEvent = {
@@ -363,21 +346,13 @@ export const createRPCMiddleware: FastifyMiddlewareFn = (
             // The no-JS success path, before the JSON send for the same ordering
             // reason as the `catch` — and only for a navigation, so a `fetch`
             // from the generated stub still gets its JSON.
-            const successFlash = formSuccessLocation(
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: req.method,
-                contentType: req.headers["content-type"] as string | undefined,
-                accept: req.headers["accept"] as string | undefined,
-                secFetchDest: req.headers["sec-fetch-dest"] as
-                  | string
-                  | undefined,
-                secFetchMode: req.headers["sec-fetch-mode"] as
-                  | string
-                  | undefined,
-              },
-            );
+            const successFlash = formSuccessLocation(serverFunction.options?.fallback, args[0], {
+              method: req.method,
+              contentType: req.headers["content-type"] as string | undefined,
+              accept: req.headers["accept"] as string | undefined,
+              secFetchDest: req.headers["sec-fetch-dest"] as string | undefined,
+              secFetchMode: req.headers["sec-fetch-mode"] as string | undefined,
+            });
             // A handler may have issued its own redirect through the request
             // context. That is a more specific answer than the fallback's, so it
             // wins — otherwise a handler redirect would be silently replaced by
@@ -389,11 +364,7 @@ export const createRPCMiddleware: FastifyMiddlewareFn = (
             }
 
             // istanbul ignore else
-            if (
-              !requestEvent.redirected &&
-              !requestEvent.sent &&
-              !reply.raw.headersSent
-            ) {
+            if (!requestEvent.redirected && !requestEvent.sent && !reply.raw.headersSent) {
               reply.status(200).send({ data });
             }
           } catch (err) {
@@ -411,22 +382,13 @@ export const createRPCMiddleware: FastifyMiddlewareFn = (
             // below: a `ValidationError` is itself client-facing, so that branch
             // would claim it and render a `422` JSON body, leaving the only user
             // this feature exists for staring at raw JSON.
-            const flash = formFallbackLocation(
-              err,
-              serverFunction.options?.fallback,
-              args[0],
-              {
-                method: req.method,
-                contentType: req.headers["content-type"] as string | undefined,
-                accept: req.headers["accept"] as string | undefined,
-                secFetchDest: req.headers["sec-fetch-dest"] as
-                  | string
-                  | undefined,
-                secFetchMode: req.headers["sec-fetch-mode"] as
-                  | string
-                  | undefined,
-              },
-            );
+            const flash = formFallbackLocation(err, serverFunction.options?.fallback, args[0], {
+              method: req.method,
+              contentType: req.headers["content-type"] as string | undefined,
+              accept: req.headers["accept"] as string | undefined,
+              secFetchDest: req.headers["sec-fetch-dest"] as string | undefined,
+              secFetchMode: req.headers["sec-fetch-mode"] as string | undefined,
+            });
             if (flash !== undefined) {
               seen.status = 303;
               fastifyRedirect(reply, flash);

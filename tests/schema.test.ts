@@ -1,15 +1,7 @@
 /** @module Tests for the input-validation contract: the Standard Schema runner, the typed error, and the structural builder. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
-import {
-  array,
-  field,
-  nullable,
-  optional,
-  record,
-  runValidation,
-  schema,
-} from "../src/schema.ts";
+import { array, field, nullable, optional, record, runValidation, schema } from "../src/schema.ts";
 import type { InferInput, InferOutput } from "../src/schema.ts";
 import { createServerFunction } from "../src/createFunction.ts";
 import {
@@ -22,9 +14,7 @@ import {
 import type { StandardSchemaV1, ValidationIssue } from "../src/types.d.ts";
 
 /** The settled result of a validation, however it was produced. */
-type Settled =
-  | { ok: true; value: unknown }
-  | { ok: false; error: ValidationError };
+type Settled = { ok: true; value: unknown } | { ok: false; error: ValidationError };
 
 /**
  * The rendered issues a rejection produced, or `null` when it was accepted.
@@ -32,17 +22,13 @@ type Settled =
  * Accepts a promise or an already-awaited result, so a test can write whichever
  * reads better without the argument type becoming the thing under test.
  */
-const issues = async (
-  result: Settled | Promise<Settled>,
-): Promise<ValidationIssue[] | null> => {
+const issues = async (result: Settled | Promise<Settled>): Promise<ValidationIssue[] | null> => {
   const settled = await result;
   return settled.ok ? null : [...settled.error.issues];
 };
 
 /** The paths a rejection reported. */
-const paths = async (
-  result: Settled | Promise<Settled>,
-): Promise<(string | undefined)[] | null> =>
+const paths = async (result: Settled | Promise<Settled>): Promise<(string | undefined)[] | null> =>
   (await issues(result))?.map((i) => i.path) ?? null;
 
 describe("runValidation", () => {
@@ -64,16 +50,12 @@ describe("runValidation", () => {
       // one status left a client unable to tell a broken body from a rejected
       // input without reading prose.
       expect(clientErrorStatus(r.error)).toBe(422);
-      expect(r.error.issues).toEqual([
-        { path: "email", message: "expected a string" },
-      ]);
+      expect(r.error.issues).toEqual([{ path: "email", message: "expected a string" }]);
     }
   });
 
   it("rejects a non-object for an object schema", async () => {
-    const list = await issues(
-      runValidation(schema({ a: field.string() }), 5),
-    );
+    const list = await issues(runValidation(schema({ a: field.string() }), 5));
     expect(list?.[0].message).toBe("expected an object");
   });
 
@@ -103,9 +85,7 @@ describe("runValidation", () => {
         version: 1,
         vendor: "async-lib",
         validate: async (value) =>
-          value === "good"
-            ? { value: "accepted" }
-            : { issues: [{ message: "not good" }] },
+          value === "good" ? { value: "accepted" } : { issues: [{ message: "not good" }] },
       },
     };
     const good = await runValidation(asyncOk, "good");
@@ -123,9 +103,7 @@ describe("runValidation", () => {
         version: 1,
         vendor: "async-lib",
         validate: async (value) =>
-          typeof value === "string"
-            ? { value }
-            : { issues: [{ message: "nope" }] },
+          typeof value === "string" ? { value } : { issues: [{ message: "nope" }] },
       },
     };
     const s = schema({
@@ -133,9 +111,10 @@ describe("runValidation", () => {
       tags: array(field.custom(asyncLeaf)),
     });
     expect((await runValidation(s, { name: "x", tags: ["y"] })).ok).toBe(true);
-    expect(
-      await paths(await runValidation(s, { name: 1, tags: [2] })),
-    ).toEqual(["name", "tags[0]"]);
+    expect(await paths(await runValidation(s, { name: 1, tags: [2] }))).toEqual([
+      "name",
+      "tags[0]",
+    ]);
   });
 
   it("stays synchronous when nothing in the schema is async", () => {
@@ -179,9 +158,7 @@ describe("runValidation", () => {
         validate: () => ({ value: 1 }),
       },
     } as unknown as StandardSchemaV1;
-    await expect(runValidation(future, 1)).rejects.toThrow(
-      /Unsupported Standard Schema version 2/,
-    );
+    await expect(runValidation(future, 1)).rejects.toThrow(/Unsupported Standard Schema version 2/);
   });
 
   it("treats a falsy `issues` as success, as the spec words it", async () => {
@@ -204,11 +181,9 @@ describe("path rendering", () => {
       profile: schema({ email: field.string() }),
       tags: array(field.string()),
     });
-    expect(
-      await paths(
-        await runValidation(s, { profile: { email: 1 }, tags: ["ok", 2] }),
-      ),
-    ).toEqual(["profile.email", "tags[1]"]);
+    expect(await paths(await runValidation(s, { profile: { email: 1 }, tags: ["ok", 2] }))).toEqual(
+      ["profile.email", "tags[1]"],
+    );
   });
 
   it("accepts the `{ key }` path-segment form the spec also allows", async () => {
@@ -259,9 +234,7 @@ describe("hints", () => {
         validate: () => ({ issues: [{ message: "bad", path: ["email"] }] }),
       },
     };
-    const list = await issues(
-      await runValidation(foreign, {}, { hints: { email: "check it" } }),
-    );
+    const list = await issues(await runValidation(foreign, {}, { hints: { email: "check it" } }));
     expect(list?.[0].hint).toBe("check it");
   });
 
@@ -273,9 +246,7 @@ describe("hints", () => {
         validate: () => ({ issues: [{ message: "bad", path: ["p", "e"] }] }),
       },
     };
-    const list = await issues(
-      await runValidation(foreign, {}, { hints: { e: "leaf hint" } }),
-    );
+    const list = await issues(await runValidation(foreign, {}, { hints: { e: "leaf hint" } }));
     expect(list?.[0].hint).toBe("leaf hint");
   });
 
@@ -287,9 +258,7 @@ describe("hints", () => {
         validate: () => ({ issues: [{ message: "bad", path: ["email"] }] }),
       },
     };
-    const list = await issues(
-      await runValidation(foreign, {}, { hints: { mail: "wrong leaf" } }),
-    );
+    const list = await issues(await runValidation(foreign, {}, { hints: { mail: "wrong leaf" } }));
     expect(list?.[0].hint).toBeUndefined();
   });
 
@@ -335,28 +304,22 @@ describe("structural builder", () => {
 
   it("array validates every element and reports the index", async () => {
     const s = schema({ xs: array(field.number()) });
-    expect(await paths(await runValidation(s, { xs: [1, "a", 3] }))).toEqual([
-      "xs[1]",
-    ]);
+    expect(await paths(await runValidation(s, { xs: [1, "a", 3] }))).toEqual(["xs[1]"]);
     const list = await issues(await runValidation(s, { xs: 5 }));
     expect(list?.[0].message).toBe("expected an array");
   });
 
   it("record validates every value", async () => {
     const s = schema({ m: record(field.boolean()) });
-    expect(await paths(await runValidation(s, { m: { ok: true, bad: 1 } })))
-      .toEqual(["m.bad"]);
+    expect(await paths(await runValidation(s, { m: { ok: true, bad: 1 } }))).toEqual(["m.bad"]);
     const list = await issues(await runValidation(s, { m: [] }));
     expect(list?.[0].message).toBe("expected an object");
   });
 
   it("field.number rejects NaN and Infinity", async () => {
     const s = schema({ n: field.number() });
-    expect(await issues(await runValidation(s, { n: Number.NaN }))).not
-      .toBeNull();
-    expect(
-      await issues(await runValidation(s, { n: Number.POSITIVE_INFINITY })),
-    ).not.toBeNull();
+    expect(await issues(await runValidation(s, { n: Number.NaN }))).not.toBeNull();
+    expect(await issues(await runValidation(s, { n: Number.POSITIVE_INFINITY }))).not.toBeNull();
   });
 
   it("record accepts a matching value", async () => {
@@ -388,9 +351,7 @@ describe("structural builder", () => {
     // A top-level odd key renders bare; a nested one has to be bracketed so the
     // path stays unambiguous.
     const s = schema({ outer: schema({ "a-b": field.string() }) });
-    expect(
-      await paths(await runValidation(s, { outer: { "a-b": 1 } })),
-    ).toEqual(['outer["a-b"]']);
+    expect(await paths(await runValidation(s, { outer: { "a-b": 1 } }))).toEqual(['outer["a-b"]']);
   });
 
   it("rebases hints through a wrapper around a nested schema and an array", async () => {
@@ -400,9 +361,7 @@ describe("structural builder", () => {
       wrapped: optional(schema({ a: field.string({ hint: "inner hint" }) })),
       list: optional(array(field.string({ hint: "element hint" }))),
     });
-    const list = await issues(
-      await runValidation(s, { wrapped: { a: 1 }, list: [2] }),
-    );
+    const list = await issues(await runValidation(s, { wrapped: { a: 1 }, list: [2] }));
     expect(list?.map((i) => [i.path, i.hint])).toEqual([
       ["wrapped.a", "inner hint"],
       ["list[0]", "element hint"],
@@ -422,17 +381,14 @@ describe("structural builder", () => {
       },
     };
     const s = schema({ wrapped: field.custom(inner) });
-    expect(await paths(await runValidation(s, { wrapped: { n: "x" } })))
-      .toEqual(["wrapped.n"]);
+    expect(await paths(await runValidation(s, { wrapped: { n: "x" } }))).toEqual(["wrapped.n"]);
     expect((await runValidation(s, { wrapped: { n: 1 } })).ok).toBe(true);
   });
 });
 
 describe("foreign validators at the edges of the builder", () => {
   /** A foreign schema whose issues carry no `path` at all. */
-  const pathless = (
-    message: string,
-  ): StandardSchemaV1<unknown, string> => ({
+  const pathless = (message: string): StandardSchemaV1<unknown, string> => ({
     "~standard": {
       version: 1,
       vendor: "pathless-lib",
@@ -457,10 +413,7 @@ describe("foreign validators at the edges of the builder", () => {
   it("rebases a pathless issue through record", async () => {
     const s = schema({ m: record(pathless("bad value")) });
     const list = await issues(await runValidation(s, { m: { k: 1 } }));
-    expect(list?.map((i) => [i.path, i.message])).toEqual([[
-      "m.k",
-      "bad value",
-    ]]);
+    expect(list?.map((i) => [i.path, i.message])).toEqual([["m.k", "bad value"]]);
   });
 
   it("keeps a nested hint when a container wraps an object", async () => {
@@ -471,9 +424,7 @@ describe("foreign validators at the edges of the builder", () => {
       rows: array(schema({ a: field.string({ hint: "row hint" }) })),
       map: record(schema({ b: field.string({ hint: "map hint" }) })),
     });
-    const list = await issues(
-      await runValidation(s, { rows: [{ a: 1 }], map: { k: { b: 2 } } }),
-    );
+    const list = await issues(await runValidation(s, { rows: [{ a: 1 }], map: { k: { b: 2 } } }));
     expect(list?.map((i) => [i.path, i.hint])).toEqual([
       ["rows[0].a", "row hint"],
       ["map.k.b", "map hint"],
@@ -486,9 +437,7 @@ describe("foreign validators at the edges of the builder", () => {
         version: 1,
         vendor: "n",
         validate: (value) =>
-          typeof value === "number"
-            ? { value }
-            : { issues: [{ message: "no" }] },
+          typeof value === "number" ? { value } : { issues: [{ message: "no" }] },
       },
     };
     const s = schema({
@@ -511,9 +460,7 @@ describe("foreign validators at the edges of the builder", () => {
       outer: schema({ a: field.string() }),
       m: record(field.string({ hint: "map hint" })),
     });
-    const list = await issues(
-      await runValidation(s, { outer: { a: 1 }, m: {} }),
-    );
+    const list = await issues(await runValidation(s, { outer: { a: 1 }, m: {} }));
     expect(list).toEqual([{ path: "outer.a", message: "expected a string" }]);
   });
 
@@ -531,9 +478,7 @@ describe("foreign validators at the edges of the builder", () => {
       m: record(field.string({ hint: "map hint" })),
       other: schema({ b: field.string() }),
     });
-    const list = await issues(
-      await runValidation(s, { m: {}, other: { b: 2 } }),
-    );
+    const list = await issues(await runValidation(s, { m: {}, other: { b: 2 } }));
     expect(list).toEqual([{ path: "other.b", message: "expected a string" }]);
   });
 
@@ -547,9 +492,7 @@ describe("foreign validators at the edges of the builder", () => {
         validate: () => ({ issues: [{ message: "bad", path: ["[0]"] }] }),
       },
     };
-    const list = await issues(
-      await runValidation(odd, 1, { hints: { "": "should not match" } }),
-    );
+    const list = await issues(await runValidation(odd, 1, { hints: { "": "should not match" } }));
     expect(list?.[0]).toEqual({ path: "[0]", message: "bad" });
   });
 });
@@ -580,15 +523,12 @@ describe("formatError with a validation failure", () => {
   it("leads with a function-wide hint and keeps rpc's documentation pointer", () => {
     // The adapters compose these: the caller's advice first, then the wiki link,
     // so a single function-wide `hint` does not cost the documentation pointer.
-    const composed = "a and b are numbers — " +
+    const composed =
+      "a and b are numbers — " +
       "input did not match the function's schema; see wiki/server-functions.md#input-validation";
     expect(
-      formatError(
-        new ValidationError([{ path: "b", message: "bad" }], composed),
-        false,
-      ),
-    )
-      .toMatchObject({ hint: composed });
+      formatError(new ValidationError([{ path: "b", message: "bad" }], composed), false),
+    ).toMatchObject({ hint: composed });
   });
 
   it("omits the hint key entirely when the error has none", () => {
@@ -632,11 +572,7 @@ describe("formatError with a validation failure", () => {
     expect(body.data).toEqual({
       issues: [{ path: "email", hint: "use .optional()" }],
     });
-    expect(
-      (body.data as { issues: object[] }).issues.every(
-        (i) => !("message" in i),
-      ),
-    ).toBe(true);
+    expect((body.data as { issues: object[] }).issues.every((i) => !("message" in i))).toBe(true);
   });
 
   it("sends a bare path when the issue has no hint either", () => {
@@ -679,15 +615,13 @@ describe("schema.from", () => {
     // The reason this stays a transparent wrapper rather than a converting one.
     // `from` must not give a non-conforming object the appearance of conformance.
     const impostor = { "~standard": { version: 2, validate: () => ({}) } };
-    await expect(
-      runValidation(schema.from(impostor as never), 1),
-    ).rejects.toThrow(/Unsupported Standard Schema version/);
+    await expect(runValidation(schema.from(impostor as never), 1)).rejects.toThrow(
+      /Unsupported Standard Schema version/,
+    );
   });
 
   it("rejects a schema with no ~standard at all", async () => {
-    await expect(runValidation({} as never, 1)).rejects.toThrow(
-      /~standard/,
-    );
+    await expect(runValidation({} as never, 1)).rejects.toThrow(/~standard/);
   });
 
   it("preserves the input and output types across the boundary", () => {
@@ -756,10 +690,9 @@ describe("array payloads are rejected", () => {
   } satisfies StandardSchemaV1<unknown, unknown>;
 
   it("refuses an array on the runner, naming the fix", async () => {
-    const error = await runValidation(
-      tupleish as StandardSchemaV1<unknown, unknown>,
-      [1, 2],
-    ).catch((err: unknown) => err);
+    const error = await runValidation(tupleish as StandardSchemaV1<unknown, unknown>, [1, 2]).catch(
+      (err: unknown) => err,
+    );
     expect(error).toMatchObject({ status: 400 });
     expect(String((error as Error).message)).toMatch(/single object argument/);
   });
@@ -767,28 +700,18 @@ describe("array payloads are rejected", () => {
   it("refuses an array on a direct call too", async () => {
     // Both call paths share the runner, so the guard cannot be side-stepped by
     // calling the function in-process instead of over HTTP.
-    const fn = createServerFunction(
-      "tupleish",
-      async (_s: AbortSignal, _a: unknown) => "x",
-      {
-        schema: tupleish as never,
-      },
-    );
+    const fn = createServerFunction("tupleish", async (_s: AbortSignal, _a: unknown) => "x", {
+      schema: tupleish as never,
+    });
     const error = await fn([1, 2] as never).data.catch((err: unknown) => err);
     expect(error).toMatchObject({ status: 400 });
     expect(String((error as Error).message)).toMatch(/single object argument/);
   });
 
   it("still accepts an object, and an empty object", async () => {
-    const ok = await runValidation(
-      tupleish as StandardSchemaV1<unknown, unknown>,
-      { a: 1 },
-    );
+    const ok = await runValidation(tupleish as StandardSchemaV1<unknown, unknown>, { a: 1 });
     expect(ok.ok).toBe(true);
-    const empty = await runValidation(
-      tupleish as StandardSchemaV1<unknown, unknown>,
-      {},
-    );
+    const empty = await runValidation(tupleish as StandardSchemaV1<unknown, unknown>, {});
     expect(empty.ok).toBe(true);
   });
 
@@ -837,9 +760,9 @@ describe("per-vendor output shapes", () => {
       version: 1,
       vendor: "valibot",
       validate: (value: unknown): Result =>
-        typeof value === "string" ? accepts(value) : rejects(
-          `Invalid type: Expected string but received ${JSON.stringify(value)}`,
-        ),
+        typeof value === "string"
+          ? accepts(value)
+          : rejects(`Invalid type: Expected string but received ${JSON.stringify(value)}`),
     },
   } satisfies StandardSchemaV1<unknown, string>;
 
@@ -849,9 +772,9 @@ describe("per-vendor output shapes", () => {
       version: 1,
       vendor: "zod",
       validate: (value: unknown): Result =>
-        typeof value === "string" ? accepts(value) : rejects(
-          "Invalid input: expected string, received number",
-        ),
+        typeof value === "string"
+          ? accepts(value)
+          : rejects("Invalid input: expected string, received number"),
     },
   } satisfies StandardSchemaV1<unknown, string>;
 
@@ -861,9 +784,9 @@ describe("per-vendor output shapes", () => {
       version: 1,
       vendor: "arktype",
       validate: (value: unknown): Result =>
-        typeof value === "string" ? accepts(value) : rejects(
-          "name must be a string (was a number)",
-        ),
+        typeof value === "string"
+          ? accepts(value)
+          : rejects("name must be a string (was a number)"),
     },
   } satisfies StandardSchemaV1<unknown, string>;
 
@@ -889,21 +812,14 @@ describe("per-vendor output shapes", () => {
 
   for (const [name, shape] of shapes) {
     it(`rejects a bad value through the "${name}" shape`, async () => {
-      const bad = await runValidation(
-        shape as StandardSchemaV1<unknown, string>,
-        12345,
-      );
+      const bad = await runValidation(shape as StandardSchemaV1<unknown, string>, 12345);
       expect(bad.ok).toBe(false);
       // The library's own wording survives into `issues`, whatever it is.
-      expect(bad.ok === false && (bad.error.issues[0]?.message ?? "").length)
-        .toBeGreaterThan(0);
+      expect(bad.ok === false && (bad.error.issues[0]?.message ?? "").length).toBeGreaterThan(0);
     });
 
     it(`accepts a good value through the "${name}" shape`, async () => {
-      const good = await runValidation(
-        shape as StandardSchemaV1<unknown, string>,
-        "ok",
-      );
+      const good = await runValidation(shape as StandardSchemaV1<unknown, string>, "ok");
       expect(good.ok && good.value).toBe("ok");
     });
   }
@@ -915,13 +831,8 @@ describe("per-vendor output shapes", () => {
     // and the echoing vendor's interpolation would reach the wire.
     const prod = await Promise.all(
       shapes.map(async ([, shape]) => {
-        const r = await runValidation(
-          shape as StandardSchemaV1<unknown, string>,
-          12345,
-        );
-        return r.ok === false
-          ? validationErrorBody(r.error, { includeMessages: false })
-          : null;
+        const r = await runValidation(shape as StandardSchemaV1<unknown, string>, 12345);
+        return r.ok === false ? validationErrorBody(r.error, { includeMessages: false }) : null;
       }),
     );
     const [first] = prod;
@@ -936,10 +847,7 @@ describe("per-vendor output shapes", () => {
     // thing once real input can reach it.
     const dev = await Promise.all(
       shapes.map(async ([, shape]) => {
-        const r = await runValidation(
-          shape as StandardSchemaV1<unknown, string>,
-          12345,
-        );
+        const r = await runValidation(shape as StandardSchemaV1<unknown, string>, 12345);
         return r.ok === false ? validationErrorBody(r.error) : null;
       }),
     );
@@ -1023,17 +931,14 @@ describe("vendor-agnostic validation", () => {
       // that is what has to be asserted here.
       const nanIssue = await fn("nope" as never).data.catch((e: unknown) => e);
       expect(nanIssue).toBeInstanceOf(ValidationError);
-      expect((nanIssue as InstanceType<typeof ValidationError>).issues).toEqual(
-        [
-          { message: "expected a number", path: "age" },
-        ],
-      );
+      expect((nanIssue as InstanceType<typeof ValidationError>).issues).toEqual([
+        { message: "expected a number", path: "age" },
+      ]);
 
       const smallIssue = await fn(-1 as never).data.catch((e: unknown) => e);
-      expect((smallIssue as InstanceType<typeof ValidationError>).issues)
-        .toEqual([
-          { message: "too small", path: "age" },
-        ]);
+      expect((smallIssue as InstanceType<typeof ValidationError>).issues).toEqual([
+        { message: "too small", path: "age" },
+      ]);
     });
   }
 
@@ -1041,13 +946,9 @@ describe("vendor-agnostic validation", () => {
     // `describeOriginRequest`-style vendor strings reach the client nowhere:
     // a 400 body carries the message and the path, never the vendor, so the
     // error surface cannot be used to fingerprint which library a project uses.
-    const fn = createServerFunction(
-      "vendor-leak",
-      async (_s: AbortSignal, _age: never) => _age,
-      {
-        schema: makeSchema("arktype") as never,
-      },
-    );
+    const fn = createServerFunction("vendor-leak", async (_s: AbortSignal, _age: never) => _age, {
+      schema: makeSchema("arktype") as never,
+    });
     try {
       await fn("nope" as never).data;
       expect.unreachable("should have rejected");
@@ -1089,13 +990,13 @@ describe("production disclosure cannot reflect the submitted value", () => {
         const v = value as { password?: unknown };
         if (typeof v?.password !== "string") {
           return {
-            issues: [{
-              // The hazard: the submitted value, reflected back.
-              message: `expected a string but received ${
-                JSON.stringify(v?.password)
-              }`,
-              path: ["password"],
-            }],
+            issues: [
+              {
+                // The hazard: the submitted value, reflected back.
+                message: `expected a string but received ${JSON.stringify(v?.password)}`,
+                path: ["password"],
+              },
+            ],
           };
         }
         return { value: v as { password: string } };
@@ -1131,10 +1032,7 @@ describe("production disclosure cannot reflect the submitted value", () => {
     const r = await runValidation(echoingSchema, { password: 12345 });
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    const withHint = new ValidationError(
-      r.error.issues,
-      "passwords are strings",
-    );
+    const withHint = new ValidationError(r.error.issues, "passwords are strings");
     const prod = JSON.stringify(formatError(withHint, true));
     expect(prod).toContain("passwords are strings");
     expect(prod).not.toContain("12345");
@@ -1155,19 +1053,19 @@ describe("validationErrorBody", () => {
       error: "Validation failed",
       code: "VALIDATION",
       data: {
-        issues: [{
-          path: "email",
-          message: "vendor text",
-          hint: "author text",
-        }],
+        issues: [
+          {
+            path: "email",
+            message: "vendor text",
+            hint: "author text",
+          },
+        ],
       },
       hint: "function-wide",
     });
   });
 
   it("is the same call `formatError` makes, so the two cannot drift", () => {
-    expect(validationErrorBody(err, { includeMessages: false })).toEqual(
-      formatError(err, true),
-    );
+    expect(validationErrorBody(err, { includeMessages: false })).toEqual(formatError(err, true));
   });
 });

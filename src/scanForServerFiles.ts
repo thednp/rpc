@@ -48,14 +48,9 @@ export const scanForServerFiles = async (
   // Vite and standing up an internal server are the costly parts, and neither
   // is needed once a scan is known to be a repeat.
   const root = initialCfg?.root || process.cwd();
-  const resolvedScanRoot = resolve(
-    root,
-    initialCfg?.scanRoot ?? join(root, "src", "api"),
-  );
+  const resolvedScanRoot = resolve(root, initialCfg?.scanRoot ?? join(root, "src", "api"));
   const serverFiles = initialCfg?.serverFiles ?? "exact";
-  const target = `${resolvedScanRoot}|${serverFiles}|${
-    initialCfg?.rpcPrefix ?? defaultPrefix
-  }`;
+  const target = `${resolvedScanRoot}|${serverFiles}|${initialCfg?.rpcPrefix ?? defaultPrefix}`;
 
   if (scannedTargets.has(target) && !devServer) {
     return;
@@ -81,13 +76,13 @@ export const scanForServerFiles = async (
   }
   const config = !initialCfg
     ? {
-      root: process.cwd(),
-      base: process.env.BASE || "/",
-      server: { middlewareMode: true },
-    }
+        root: process.cwd(),
+        base: process.env.BASE || "/",
+        server: { middlewareMode: true },
+      }
     : {
-      ...initialCfg,
-    };
+        ...initialCfg,
+      };
 
   let server = devServer;
   if (!server) {
@@ -127,7 +122,7 @@ export const scanForServerFiles = async (
         .filter((f) => EXACT_NAMES.includes(f.name))
         .map((f) => join(resolvedScanRoot, f.name));
     }
-  } catch (_e) {
+  } catch {
     files = [];
   }
 
@@ -162,9 +157,7 @@ export const scanForServerFiles = async (
       // exporting the same function name) is a genuine conflict.
       for (const [exportName, exportValue] of moduleEntries) {
         const registeredName = exportValue.name;
-        const prefix = exportValue.options?.rpcPrefix ||
-          config.rpcPrefix ||
-          defaultPrefix;
+        const prefix = exportValue.options?.rpcPrefix || config.rpcPrefix || defaultPrefix;
         const seenKey = `${prefix}:${registeredName}`;
         if (seenNames.has(seenKey)) {
           if (process.env.NODE_ENV !== "production") {

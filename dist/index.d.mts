@@ -1,3 +1,4 @@
+/** @module Main entrypoint for the RPC Vite plugin. Exports `rpcPlugin` (default) and `loadRPCConfig`. For a Vite-free `defineConfig`, use `@thednp/rpc/config`. */
 import { Connect, Plugin, ResolvedConfig } from "vite";
 import { AdapterName as AdapterName$1, MiddlewareOptions as MiddlewareOptions$1 } from "@thednp/rpc";
 import { IncomingMessage, ServerResponse } from "node:http";
@@ -10,7 +11,6 @@ import { FastifyReply, FastifyRequest, HookHandlerDoneFunction } from "fastify";
 import "fastify-plugin";
 import { Context, Next } from "koa";
 import { Middleware } from "h3";
-//#region src/express/types.d.ts
 /**
  * Express-specific middleware options, constrained to the `"express"` adapter.
  */
@@ -32,8 +32,6 @@ interface ExpressMiddlewareHooks {
    */
   handler: (req: IncomingMessage | Request, res: ServerResponse | Response$1, next: Connect.NextFunction | NextFunction) => Promise<void>;
 }
-//#endregion
-//#region src/hono/types.d.ts
 /**
  * Hono middleware handler signature used by the RPC middleware.
  */
@@ -46,8 +44,6 @@ interface HonoMiddlewareHooks {
  * the Hono-compatible handler.
  */
 type HonoMiddlewareFn = <A extends AdapterName$1 = "hono">(initialOptions?: Partial<MiddlewareOptions$1<A>>) => HonoMiddlewareHooks["handler"];
-//#endregion
-//#region src/fastify/types.d.ts
 /**
  * Fastify-specific middleware options, constrained to the `"fastify"` adapter.
  */
@@ -69,8 +65,6 @@ interface FastifyMiddlewareHooks {
    */
   handler: (req: FastifyRequest, res: FastifyReply, done: HookHandlerDoneFunction) => Promise<void>;
 }
-//#endregion
-//#region src/koa/types.d.ts
 /**
  * Koa-specific middleware options, constrained to the `"koa"` adapter.
  */
@@ -91,8 +85,6 @@ interface KoaMiddlewareHooks {
  * the Koa-compatible handler.
  */
 type KoaMiddlewareFn = <A extends AdapterName$1 = "koa">(initialOptions?: Partial<KoaMiddlewareOptions>) => KoaMiddlewareHooks["handler"];
-//#endregion
-//#region src/h3/types.d.ts
 /**
  * h3-specific middleware options, constrained to the `"h3"` adapter.
  */
@@ -113,8 +105,6 @@ interface H3MiddlewareHooks {
  * the h3-compatible handler.
  */
 type H3MiddlewareFn = <A extends AdapterName$1 = "h3">(initialOptions?: Partial<H3MiddlewareOptions>) => H3MiddlewareHooks["handler"];
-//#endregion
-//#region src/types.d.ts
 /**
  * Every framework adapter rpc ships a middleware for.
  *
@@ -274,6 +264,7 @@ type ContentType = "application/json" | "text/plain" | "application/x-www-form-u
 type Credentials = "same-origin" | "include" | "omit";
 /**
  * Origin policy for the RPC endpoint.
+ * @default "self"
  *
  * - `"self"` — only the server's own host and port, compared against `Host`
  *   with default ports normalised, so scheme-agnostic TLS termination needs no
@@ -282,7 +273,7 @@ type Credentials = "same-origin" | "include" | "omit";
  *   **widens** `"self"` rather than replacing it, so the operator's own domain
  *   is never accidentally locked out.
  */
-type OriginOption = "self" | string | string[];
+type OriginOption = /*"self" */ string | string[];
 /**
  * Parsed request body result discriminated by content type.
  */
@@ -587,7 +578,7 @@ interface RpcPluginOptions {
    * // Results in endpoints like: /api/rpc/myFunction
    * rpcPrefix: "api/rpc"
    */
-  rpcPrefix: "__rpc" | string;
+  rpcPrefix: string;
   /**
    * Root directory from which the plugin scans for server files.
    * Defaults to `<root>/src/api`. Use this in monorepos where server files
@@ -918,8 +909,6 @@ type InnerModReturn<T> = {
   /** Aborts the in-flight request with the given reason */
   cancel: (reason: string) => void;
 };
-//#endregion
-//#region src/index.d.ts
 /**
  * Loads the RPC configuration by searching for config files in the project root.
  * Searches in order: `rpc.config.ts`, `rpc.config.js`, `rpc.config.mjs`, `rpc.config.mts`,
@@ -941,6 +930,5 @@ declare const loadRPCConfig: (configFile?: string | {
  * @returns A Vite plugin object
  */
 declare function rpcPlugin(devOptions?: Partial<RpcPluginOptions>): Plugin;
-//#endregion
 export { type AdapterName, type BodyResult, type ClientFunction, type ClientFunctionWithOptions, type ContentType, type Credentials, type DispatchContext, type DispatchErrorRecord, type DispatchFacts, type DispatchOutcome, type EmitDispatch, type FormFallbackOptions, type FormFallbackOutcome, type FrameworkHooks, type FrameworkMiddlewareFn, type InferInput, type InferOutput, type InferShape, type InnerModReturn, type JsonArray, type JsonObject, type JsonPrimitive, type JsonValue, type MiddlewareOptions, type NoArgClientFunction, type OnDispatch, type OriginOption, type RpcPluginOptions, type RpcPluginOptionsInternal, type ScanConfig, type ServerFnArgs, type ServerFnEntry, type ServerFunction, type ServerFunctionInit, type ServerFunctionOptions, type StandardSchemaIssue, type StandardSchemaResult, type StandardSchemaV1, type StandardSchemaValidateOptions, type StubOptions, type SupportableContentType, type ValidationErrorBody, type ValidationIssue, rpcPlugin as default, loadRPCConfig };
 //# sourceMappingURL=index.d.mts.map

@@ -102,7 +102,7 @@ attachVite(app, vite);
 pnpm add @thednp/rpc express
 ```
 
-> See [Getting Started](./getting-started.md) for other package managers and the JSR registry.
+> See [Getting Started](./getting-started.md) for other package managers.
 
 ### Usage
 
@@ -149,7 +149,7 @@ app.use(express.json({ limit: 1024 * 1024 })); // 1 MB
 pnpm add @thednp/rpc fastify
 ```
 
-> See [Getting Started](./getting-started.md) for other package managers and the JSR registry.
+> See [Getting Started](./getting-started.md) for other package managers.
 
 ### Usage
 
@@ -211,7 +211,7 @@ This is the same pattern as h3 and Hono's `viteMiddleware` — all three adapter
 pnpm add @thednp/rpc hono
 ```
 
-> See [Getting Started](./getting-started.md) for other package managers and the JSR registry.
+> See [Getting Started](./getting-started.md) for other package managers.
 
 ### Usage
 
@@ -274,7 +274,7 @@ the host's own limit is what bounds the upload. See
 pnpm add @thednp/rpc koa koa-body
 ```
 
-> See [Getting Started](./getting-started.md) for other package managers and the JSR registry.
+> See [Getting Started](./getting-started.md) for other package managers.
 
 ### Usage
 
@@ -330,7 +330,7 @@ app.use(koaBody({ jsonLimit: 1024 * 1024 })); // 1 MB
 pnpm add @thednp/rpc h3
 ```
 
-> See [Getting Started](./getting-started.md) for other package managers and the JSR registry.
+> See [Getting Started](./getting-started.md) for other package managers.
 
 ### Usage
 

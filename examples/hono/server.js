@@ -1,7 +1,7 @@
 // server.js
 import fs from "node:fs/promises";
 import { Hono } from "hono";
-import { bodyLimit } from 'hono/body-limit'
+import { bodyLimit } from "hono/body-limit";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { loadRPCConfig } from "@thednp/rpc";
@@ -13,13 +13,11 @@ const base = process.env.BASE || "/";
 const root = process.env.ROOT || process.cwd();
 const rpcConfig = await loadRPCConfig();
 
-const templateHtml = isProduction
-  ? await fs.readFile("./dist/client/index.html", "utf-8")
-  : "";
+const templateHtml = isProduction ? await fs.readFile("./dist/client/index.html", "utf-8") : "";
 
 const app = new Hono();
 
-app.use('*', bodyLimit({ maxSize: 1024 * 1024 })) // 1MB limit
+app.use("*", bodyLimit({ maxSize: 1024 * 1024 })); // 1MB limit
 
 let vite;
 if (!isProduction) {
@@ -70,8 +68,7 @@ app.get("*", async (c, next) => {
     }
 
     const rendered = await render(url);
-    const html = template
-      .replace(`<!--app-html-->`, rendered.html ?? "");
+    const html = template.replace(`<!--app-html-->`, rendered.html ?? "");
 
     return c.html(html.trim(), 200, { "Content-Type": "text/html" });
   } catch (e) {
@@ -87,9 +84,7 @@ serve(
     port,
   },
   (info) => {
-    console.log(
-      `  ➜  Server started in "${MODE}" mode at http://localhost:${info.port}`,
-    );
+    console.log(`  ➜  Server started in "${MODE}" mode at http://localhost:${info.port}`);
   },
 );
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ViteDevServer } from "vite";
 import { scanForServerFiles } from "../src/scanForServerFiles.ts";
 import { createServerFunction } from "../src/createFunction.ts";
@@ -31,9 +31,7 @@ describe("scanForServerFiles", () => {
       throw new Error("Cannot find module 'vite'");
     });
     try {
-      const { scanForServerFiles: freshScan } = await import(
-        "../src/scanForServerFiles.ts"
-      );
+      const { scanForServerFiles: freshScan } = await import("../src/scanForServerFiles.ts");
       await expect(freshScan()).resolves.toBeUndefined();
       expect(serverFunctionsMap.size).toBe(0);
     } finally {
@@ -63,9 +61,7 @@ describe("scanForServerFiles", () => {
     // A scan is memoized per target — (scan root, matching mode, prefix) — so
     // repeating the identical scan is a no-op and does not re-populate. The
     // maps are cleared by beforeEach, so if this ran it would refill them.
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const target = {
       base: "/",
       scanRoot: "tests/fixtures/scan-twoprefix",
@@ -85,9 +81,7 @@ describe("scanForServerFiles", () => {
     // every later one. A second RPC instance on its own prefix then asked for a
     // lazy scan, got an early return, and answered 404 for every function it
     // owned. Each prefix is a distinct target and must be scanned.
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const base = {
       base: "/",
       scanRoot: "tests/fixtures/scan-twoprefix",
@@ -98,9 +92,7 @@ describe("scanForServerFiles", () => {
     expect([...getFunctionsForPrefix("alpha").keys()]).toEqual(["plainFn"]);
     // A function that declares its own prefix is registered correctly by the
     // first scan, and must not be duplicated into the second prefix's map.
-    expect([...getFunctionsForPrefix("tagged:rpc").keys()]).toEqual([
-      "taggedFn",
-    ]);
+    expect([...getFunctionsForPrefix("tagged:rpc").keys()]).toEqual(["taggedFn"]);
 
     await scanForServerFiles({ ...base, rpcPrefix: "beta" });
     expect([...getFunctionsForPrefix("beta").keys()]).toEqual(["plainFn"]);
@@ -112,9 +104,7 @@ describe("scanForServerFiles", () => {
   it("should scan the same root again when only the mode differs", async () => {
     // scanRoot and serverFiles both feed the target key, so switching matching
     // mode is genuinely different work and must not be skipped.
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     await scanForServerFiles({
       base: "/",
       scanRoot: "tests/fixtures/scan-twoprefix",
@@ -136,9 +126,7 @@ describe("scanForServerFiles", () => {
   it("should use provided devServer instead of creating a new one", async () => {
     process.chdir("examples/express");
     try {
-      const { scanForServerFiles } = await import(
-        "../src/scanForServerFiles"
-      );
+      const { scanForServerFiles } = await import("../src/scanForServerFiles");
       const ssrLoadModule = vi.fn().mockResolvedValue({
         testFn: vi.fn(),
       });
@@ -147,10 +135,7 @@ describe("scanForServerFiles", () => {
         close: vi.fn(),
       } as unknown as ViteDevServer;
       serverFunctionsMap.clear();
-      await scanForServerFiles(
-        { base: "/" },
-        mockDevServer,
-      );
+      await scanForServerFiles({ base: "/" }, mockDevServer);
       // ssrLoadModule should have been called for each server file in examples/express/src/api
       expect(ssrLoadModule).toHaveBeenCalled();
       // The mock devServer should NOT be closed (only temp servers are closed)
@@ -163,9 +148,7 @@ describe("scanForServerFiles", () => {
   it("should handle ENOENT when src/api does not exist", async () => {
     // Change to a directory without src/api — the root project dir itself
     process.chdir(originalCwd);
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     // isScanned might be true from previous tests, but we can pass devServer
     // to bypass the isScanned check
     const mockDevServer = {
@@ -183,12 +166,8 @@ describe("scanForServerFiles", () => {
   it("should handle error loading a file gracefully", async () => {
     process.chdir("examples/express");
     try {
-      const { scanForServerFiles } = await import(
-        "../src/scanForServerFiles"
-      );
-      const ssrLoadModule = vi.fn().mockRejectedValue(
-        new Error("Failed to load module"),
-      );
+      const { scanForServerFiles } = await import("../src/scanForServerFiles");
+      const ssrLoadModule = vi.fn().mockRejectedValue(new Error("Failed to load module"));
       const mockDevServer = {
         ssrLoadModule,
         close: vi.fn(),
@@ -196,10 +175,7 @@ describe("scanForServerFiles", () => {
       const warnSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       // const origWarn = console.error;
       serverFunctionsMap.clear();
-      await scanForServerFiles(
-        { base: "/" },
-        mockDevServer,
-      );
+      await scanForServerFiles({ base: "/" }, mockDevServer);
       // The error should be caught and logged, not thrown
       expect(console.error).toHaveBeenCalled();
       warnSpy.mockRestore();
@@ -211,9 +187,7 @@ describe("scanForServerFiles", () => {
   it("should warn when module has no exports", async () => {
     process.chdir("examples/express");
     try {
-      const { scanForServerFiles } = await import(
-        "../src/scanForServerFiles"
-      );
+      const { scanForServerFiles } = await import("../src/scanForServerFiles");
       const ssrLoadModule = vi.fn().mockResolvedValue({});
       const mockDevServer = {
         ssrLoadModule,
@@ -221,10 +195,7 @@ describe("scanForServerFiles", () => {
       } as unknown as ViteDevServer;
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       serverFunctionsMap.clear();
-      await scanForServerFiles(
-        { base: "/" },
-        mockDevServer,
-      );
+      await scanForServerFiles({ base: "/" }, mockDevServer);
       expect(console.warn).toHaveBeenCalledWith("No server function found.");
       warnSpy.mockRestore();
     } finally {
@@ -233,9 +204,7 @@ describe("scanForServerFiles", () => {
   });
 
   it("should only load exact server file names (not server.tsx or my-server.ts)", async () => {
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const ssrLoadModule = vi.fn().mockResolvedValue({
       testFn: { name: "test-fn" },
     });
@@ -247,10 +216,7 @@ describe("scanForServerFiles", () => {
     // scanForServerFiles resolves the api dir from process.cwd()
     process.chdir("tests/fixtures/scan-api");
     try {
-      await scanForServerFiles(
-        { base: "/" },
-        mockDevServer,
-      );
+      await scanForServerFiles({ base: "/" }, mockDevServer);
       // Only server.ts should be loaded; server.tsx, my-server.ts,
       // and not-server.mjs must be ignored (no partial name matching)
       expect(ssrLoadModule).toHaveBeenCalledTimes(1);
@@ -264,9 +230,7 @@ describe("scanForServerFiles", () => {
     // An export-less module used to `return` out of the whole scan, so every
     // file after it was silently dropped. The fixture has two empty modules
     // and one populated, so this fails under any directory read order.
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const ssrLoadModule = vi.fn().mockImplementation(async (file: string) => {
       if (file.includes("b-loaded.server.ts")) {
         return { survivor: { name: "survivor" } };
@@ -297,9 +261,7 @@ describe("scanForServerFiles", () => {
   });
 
   it("should scan *.server.* files recursively in glob mode", async () => {
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const ssrLoadModule = vi.fn().mockImplementation(async (file: string) => {
       if (file.includes("users.server.ts")) {
         return { getUsers: { name: "get-users" } };
@@ -324,21 +286,15 @@ describe("scanForServerFiles", () => {
         mockDevServer,
       );
       expect(ssrLoadModule).toHaveBeenCalledTimes(2);
-      expect(serverFunctionsMap.get("get-users")?.exportName).toBe(
-        "getUsers",
-      );
-      expect(serverFunctionsMap.get("upload-file")?.exportName).toBe(
-        "uploadFile",
-      );
+      expect(serverFunctionsMap.get("get-users")?.exportName).toBe("getUsers");
+      expect(serverFunctionsMap.get("upload-file")?.exportName).toBe("uploadFile");
     } finally {
       process.chdir(originalCwd);
     }
   });
 
   it("should use explicit scanRoot in glob mode", async () => {
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const ssrLoadModule = vi.fn().mockImplementation(async (file: string) => {
       if (file.includes("users.server.ts")) {
         return { getUsers: { name: "get-users" } };
@@ -367,9 +323,7 @@ describe("scanForServerFiles", () => {
   });
 
   it("should register functions under their declared prefix without name collision", async () => {
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const ssrLoadModule = vi.fn().mockImplementation(async (file: string) => {
       if (file.includes("users.server.ts")) {
         return {
@@ -395,21 +349,15 @@ describe("scanForServerFiles", () => {
       );
       // Same registered name under different prefixes is not a duplicate
       expect(ssrLoadModule).toHaveBeenCalledTimes(2);
-      expect(getFunctionsForPrefix("v1:rpc").get("login")?.exportName).toBe(
-        "login",
-      );
-      expect(getFunctionsForPrefix("v2:rpc").get("login")?.exportName).toBe(
-        "login",
-      );
+      expect(getFunctionsForPrefix("v1:rpc").get("login")?.exportName).toBe("login");
+      expect(getFunctionsForPrefix("v2:rpc").get("login")?.exportName).toBe("login");
     } finally {
       process.chdir(originalCwd);
     }
   });
 
   it("should update exportName on an existing auto-registered function", async () => {
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     // createServerFunction auto-registers "login" under the default prefix
     const loginFn = createServerFunction("login", vi.fn());
     const ssrLoadModule = vi.fn().mockImplementation(async (file: string) => {
@@ -439,9 +387,7 @@ describe("scanForServerFiles", () => {
   });
 
   it("should throw on duplicate server function names in dev mode", async () => {
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const ssrLoadModule = vi.fn().mockResolvedValue({
       firstFn: { name: "dup-fn" },
       secondFn: { name: "dup-fn" },
@@ -454,12 +400,7 @@ describe("scanForServerFiles", () => {
     serverFunctionsMap.clear();
     process.chdir("tests/fixtures/scan-api");
     try {
-      await expect(
-        scanForServerFiles(
-          { base: "/" },
-          mockDevServer,
-        ),
-      ).rejects.toThrow(
+      await expect(scanForServerFiles({ base: "/" }, mockDevServer)).rejects.toThrow(
         'Duplicate server function "dup-fn" detected. Each server function must have a unique name. Remove or rename the duplicate.',
       );
       expect(serverFunctionsMap.size).toBe(1);
@@ -473,9 +414,7 @@ describe("scanForServerFiles", () => {
   it("should warn and keep the first on duplicates in production mode", async () => {
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
-    const { scanForServerFiles } = await import(
-      "../src/scanForServerFiles"
-    );
+    const { scanForServerFiles } = await import("../src/scanForServerFiles");
     const ssrLoadModule = vi.fn().mockResolvedValue({
       firstFn: { name: "dup-fn" },
       secondFn: { name: "dup-fn" },
@@ -488,10 +427,7 @@ describe("scanForServerFiles", () => {
     serverFunctionsMap.clear();
     process.chdir("tests/fixtures/scan-api");
     try {
-      await scanForServerFiles(
-        { base: "/" },
-        mockDevServer,
-      );
+      await scanForServerFiles({ base: "/" }, mockDevServer);
       expect(console.warn).toHaveBeenCalledWith(
         'Duplicate server function "dup-fn" detected. Each server function must have a unique name. Remove or rename the duplicate.',
       );

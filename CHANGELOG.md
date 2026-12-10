@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.3] - 2026-12-10
+
+Tooling and dependency maintenance release. **No runtime API changes** — handlers, wire protocol, and adapter behaviour are unchanged; the adapters are verified against the new framework majors below (517 adapter tests passing, 100% coverage kept).
+
+### Changed
+
+- **Toolchain migrated to Vite+.** Lint, format, test, and build now run through `vp` (Oxlint, Oxfmt, Vitest 5, tsdown under `vp pack`), with all configuration consolidated in `vite.config.ts`. `tsdown.config.ts`, `vitest.config.ts`, and the Deno task/format/lint setup are gone; CI runs `vp check`, `vp pack`, and `vp test` via `voidzero-dev/setup-vp`. The test suite imports from `vite-plus/test`.
+- **Dependencies updated to latest.** `vite` is now a **peer dependency** (`^8.4.2`) instead of a bundled dependency — you already have Vite to use this plugin, and package managers auto-install the peer. Locally the root aliases it to Vite+ core in `devDependencies` (that is what `vp pack` requires); the published range is upstream Vite. Also `express` `^5.3.0`, `fastify` `^5.12.8`, `koa` `^3.3.0`, and the two majors: **`hono` `^5.0.0`** (from `^4.13.12`) and **`h3` `2.0.8`** (from `2.0.1-rc.32`). Hono/h3 adapter users should move their own installs to match.
+- **`check:ts5` actually pins TypeScript 5.9.3 again.** The `typescript-5` alias had drifted to TypeScript 7, making the TS 5.x guardrail a duplicate of the root check.
+- **The `solid-query` example moved to Solid 2.** `solid-js` ^2 with `@solidjs/web` (the `solid-js/web` subpath is gone), `@solidjs/vite-plugin` ^3, and `@tanstack/solid-query` `^6.0.0-rc.6` (v5 peers Solid 1 and cannot be used). SSR renders synchronously with `renderToString` after prefetching (Solid 2 dropped `renderToStringAsync`) and the primitives are `useQuery`/`useMutation`. Example only — no library change. Copy-paste users on Solid 1 should stay on the 5.x example line.
+
+### Fixed
+
+- **`vp check` is warning-free.** The type-aware Oxlint pass over the new toolchain surfaced three issues in shipped code, all fixed with no behaviour change: a dead expression statement in the h3 dev-fallback `writeHead` shim (`src/h3/helpers.ts`), a redundant `|| {}` spread fallback in client-module generation whose cast now carries the type contract directly (`src/getClientModules.ts` — runtime-identical, since spreading `undefined` is a no-op), and a `String(body)` coercion on the client GET path replaced by a cast that states the serialized-string invariant `makeStub` guarantees (`src/client-helpers.ts`). Full suite still passes at 100% coverage.
+
+### Removed
+
+- **JSR publishing has ended** (last JSR version: 0.4.2, which remains on jsr.io). Deno users are not cut off: the npm package is unchanged, so `deno add npm:@thednp/rpc` continues to work — only the `jsr:` specifier stops receiving new versions. See [Migration — From 0.4.2](./wiki/migration.md#from-042).
+
 ## [0.4.2] - 2026-10-03
 
 ### ⚠️ Breaking: one input per function, never positional args

@@ -1,9 +1,6 @@
 // src/express/helpers.ts
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type {
-  Request as ExpressRequest,
-  Response as ExpressResponse,
-} from "express";
+import type { Request as ExpressRequest, Response as ExpressResponse } from "express";
 import type { BodyResult, JsonValue } from "@thednp/rpc";
 import type { ViteDevServer } from "vite";
 import type { Express } from "express";
@@ -63,9 +60,7 @@ export const readBody = (
  * @param req - A Node IncomingMessage or Express Request
  * @returns True if the request is an Express Request
  */
-export const isExpressRequest = (
-  req: IncomingMessage | ExpressRequest,
-): req is ExpressRequest => {
+export const isExpressRequest = (req: IncomingMessage | ExpressRequest): req is ExpressRequest => {
   return "originalUrl" in req;
 };
 
@@ -111,9 +106,7 @@ export const redirect = (
  * @param req - A Node IncomingMessage or Express Request
  * @returns True if the request has a body property
  */
-export const hasPreParsedBody = (
-  req: IncomingMessage | ExpressRequest,
-): req is ExpressRequest => {
+export const hasPreParsedBody = (req: IncomingMessage | ExpressRequest): req is ExpressRequest => {
   return "body" in req;
 };
 
@@ -123,12 +116,8 @@ export const hasPreParsedBody = (
  * @param request - Express or Node.js request object
  * @returns Normalized request details including URL, headers, and method
  */
-export const getRequestDetails = (
-  request: ExpressRequest | IncomingMessage,
-): RequestDetails => {
-  const rawUrl = (
-    isExpressRequest(request) ? request.originalUrl : request.url
-  ) as string;
+export const getRequestDetails = (request: ExpressRequest | IncomingMessage): RequestDetails => {
+  const rawUrl = (isExpressRequest(request) ? request.originalUrl : request.url) as string;
   const url = safeURL(rawUrl);
 
   return {
@@ -146,9 +135,7 @@ export const getRequestDetails = (
  * @param response - Express or Node.js server response object
  * @returns A ResponseDetails object with setHeader, setStatusCode, and sendResponse helpers
  */
-export const getResponseDetails = (
-  response: ExpressResponse | ServerResponse,
-): ResponseDetails => {
+export const getResponseDetails = (response: ExpressResponse | ServerResponse): ResponseDetails => {
   const isResponseSent = response.headersSent || response.writableEnded;
 
   const setHeader = (name: string, value: string | readonly string[]) => {

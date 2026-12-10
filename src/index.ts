@@ -11,18 +11,11 @@ import process from "node:process";
 import { existsSync } from "node:fs";
 import { defaultRPCOptions } from "./options.ts";
 import type { RpcPluginOptions, ScanConfig } from "./types.d.ts";
-import {
-  CONFIG_FILE_NOT_FOUND,
-  FAILED_LOAD_CONFIG,
-  NO_CONFIG_FOUND,
-} from "./constants.ts";
+import { CONFIG_FILE_NOT_FOUND, FAILED_LOAD_CONFIG, NO_CONFIG_FOUND } from "./constants.ts";
 
 import { getClientModules } from "./getClientModules.ts";
 // DEV server only
-import {
-  scanForServerFiles,
-  scannedServerFiles,
-} from "./scanForServerFiles.ts";
+import { scanForServerFiles, scannedServerFiles } from "./scanForServerFiles.ts";
 import { serverFunctionsMap } from "./functionsMap.ts";
 
 import { setGlobalPrefix } from "@thednp/rpc/server";
@@ -35,7 +28,7 @@ import { createRPCMiddleware } from "@thednp/rpc/express";
  * @returns The loaded config augmented with the configFile path, or null on failure
  */
 const loadConfigFile = async (env: ConfigEnv, file: string) => {
-  const result = await loadConfigFromFile(env, file) as {
+  const result = (await loadConfigFromFile(env, file)) as {
     path: string;
     config: Partial<RpcPluginOptions>;
     dependencies: string[];
@@ -114,9 +107,7 @@ const loadRPCConfig: (
       const result = await loadConfigFile(env, configFile);
       // istanbul ignore else
       if (result && typeof result === "object") {
-        setGlobalPrefix(
-          mergeLoaded(result.config, configFilePath).rpcPrefix,
-        );
+        setGlobalPrefix(mergeLoaded(result.config, configFilePath).rpcPrefix);
         return RPCConfig;
       }
       // istanbul ignore next - this is a necessary fallback here
@@ -145,9 +136,7 @@ const loadRPCConfig: (
         // case (an `rpc.config.ts` exists), so skipping it left functions
         // registering under the default while the middleware dispatched on
         // the configured prefix.
-        setGlobalPrefix(
-          mergeLoaded(result.config, configFilePath).rpcPrefix,
-        );
+        setGlobalPrefix(mergeLoaded(result.config, configFilePath).rpcPrefix);
         return RPCConfig;
       }
     }
@@ -175,9 +164,7 @@ const loadRPCConfig: (
  * @param devOptions - Development-only overrides (merged on top of config file values)
  * @returns A Vite plugin object
  */
-function rpcPlugin(
-  devOptions: Partial<RpcPluginOptions> = {},
-): Plugin {
+function rpcPlugin(devOptions: Partial<RpcPluginOptions> = {}): Plugin {
   // `rpcPrefix` is required on RpcPluginOptions but defaulted here, so the
   // resolved options always carry one for the scan and the client stubs.
   let options: RpcPluginOptions & { rpcPrefix: string } = mergeConfig(
@@ -284,4 +271,3 @@ function rpcPlugin(
 export { rpcPlugin as default };
 export { loadRPCConfig };
 export type * from "./types.d.ts";
-export {};

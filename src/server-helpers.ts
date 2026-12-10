@@ -36,7 +36,7 @@ export const walkGlobFiles = async (dir: string): Promise<string[]> => {
     let entries;
     try {
       entries = await readdir(current, { withFileTypes: true });
-    } catch (_e) {
+    } catch {
       continue;
     }
     for (const entry of entries) {
@@ -98,12 +98,7 @@ export class RPCError extends Error {
    * production. See {@link NotFoundError} and siblings for the typed forms.
    */
   hint?: string;
-  constructor(
-    message: string,
-    code = "INTERNAL",
-    data?: JsonValue,
-    hint?: string,
-  ) {
+  constructor(message: string, code = "INTERNAL", data?: JsonValue, hint?: string) {
     super(message);
     this.name = "RPCError";
     this.code = code;
@@ -175,12 +170,7 @@ export class ValidationError extends RPCError {
    *   {@link RPCError.hint} and dev-only like it.
    */
   constructor(issues: readonly ValidationIssue[], hint?: string) {
-    super(
-      "Validation failed",
-      "VALIDATION",
-      { issues } as unknown as JsonValue,
-      hint,
-    );
+    super("Validation failed", "VALIDATION", { issues } as unknown as JsonValue, hint);
     this.name = "ValidationError";
     this.issues = issues;
   }
@@ -225,13 +215,15 @@ export const validationErrorBody = (
     error: includeMessages ? err.message : clientErrorMessage(err.status),
     code: err.code as "VALIDATION",
     data: {
-      issues: includeMessages ? err.issues : err.issues.map(({ path, hint }) =>
-        // The `hint` is what replaces a message in production: it is the one
-        // part of an issue the author authored, so it is the only part safe to
-        // send. Without one the issue is just the path, which still tells the
-        // submitter which field to look at.
-        hint ? { path, hint } : { path }
-      ),
+      issues: includeMessages
+        ? err.issues
+        : err.issues.map(({ path, hint }) =>
+            // The `hint` is what replaces a message in production: it is the one
+            // part of an issue the author authored, so it is the only part safe to
+            // send. Without one the issue is just the path, which still tells the
+            // submitter which field to look at.
+            hint ? { path, hint } : { path },
+          ),
     },
     ...(err.hint ? { hint: err.hint } : {}),
   };
@@ -249,10 +241,7 @@ export const validationErrorBody = (
  * @param isProduction - Whether the response uses the production body contract
  * @returns The response body for the dispatch
  */
-export const formatError = (
-  err: unknown,
-  isProduction: boolean,
-): JsonObject => {
+export const formatError = (err: unknown, isProduction: boolean): JsonObject => {
   // A rejected input is a client error, not a server fault, so it keeps its
   // `422` in production. Answering `500` would both misreport the fault and turn
   // a trivial client mistake into a log entry.
@@ -362,9 +351,7 @@ const readClientStatus = (err: unknown): number | undefined => {
   // `status`, while the `http-errors` objects Express's `body-parser` throws
   // and Koa's `ctx.throw` use `statusCode`.
   const status = candidate?.status ?? candidate?.statusCode;
-  return typeof status === "number" && status >= 400 && status < 500
-    ? status
-    : undefined;
+  return typeof status === "number" && status >= 400 && status < 500 ? status : undefined;
 };
 
 /**
@@ -376,8 +363,7 @@ const readClientStatus = (err: unknown): number | undefined => {
  * @param err - The caught error
  * @returns True when the error denotes a client (4xx) fault
  */
-export const isClientHttpError = (err: unknown): boolean =>
-  readClientStatus(err) !== undefined;
+export const isClientHttpError = (err: unknown): boolean => readClientStatus(err) !== undefined;
 
 /**
  * Reads the status to answer for a client error. Defaults to `400` rather than
@@ -385,8 +371,7 @@ export const isClientHttpError = (err: unknown): boolean =>
  * @param err - The caught error
  * @returns The 4xx status to answer with
  */
-export const clientErrorStatus = (err: unknown): number =>
-  readClientStatus(err) ?? 400;
+export const clientErrorStatus = (err: unknown): number => readClientStatus(err) ?? 400;
 
 export const clientErrorMessage = (status: number): string => {
   if (status === 403) return REQUEST_FORBIDDEN;
@@ -405,8 +390,7 @@ export const clientErrorMessage = (status: number): string => {
  * submissions (urlencoded) keep working without JavaScript.
  */
 export const isFormContentType = (contentType: string): boolean =>
-  contentType === "multipart/form-data" ||
-  contentType === "application/x-www-form-urlencoded";
+  contentType === "multipart/form-data" || contentType === "application/x-www-form-urlencoded";
 
 /**
  * Detects whether an incoming request's `Content-Type` header conflicts
@@ -461,11 +445,7 @@ export interface OriginCheck {
  * distinction is the point: "allowed because the Origin matched" and "allowed
  * because nothing was sent" are very different facts about a request.
  */
-export type OriginTier =
-  | "origin"
-  | "sec-fetch-site"
-  | "headerless"
-  | "blocked";
+export type OriginTier = "origin" | "sec-fetch-site" | "headerless" | "blocked";
 
 /** The outcome of {@link describeOriginRequest}. */
 export interface OriginDecision {
@@ -653,9 +633,7 @@ export const isOriginAllowed = (
   requestOrigin: string | undefined,
 ): boolean => {
   if (!allowed || !requestOrigin) return true;
-  return Array.isArray(allowed)
-    ? allowed.includes(requestOrigin)
-    : requestOrigin === allowed;
+  return Array.isArray(allowed) ? allowed.includes(requestOrigin) : requestOrigin === allowed;
 };
 
 /**
@@ -683,9 +661,7 @@ const globalPrefixSymbol = Symbol.for("thednp.rpc.globalPrefix");
 
 /** Global rpcPrefix from the last loaded config / middleware — fallback for functions without explicit prefix. */
 export const getGlobalPrefix = (): string | undefined =>
-  (globalThis as unknown as Record<symbol, string | undefined>)[
-    globalPrefixSymbol
-  ];
+  (globalThis as unknown as Record<symbol, string | undefined>)[globalPrefixSymbol];
 
 /**
  * Publishes the global RPC prefix, consulted by `resolveRPCPrefix` whenever no
@@ -699,13 +675,9 @@ export const getGlobalPrefix = (): string | undefined =>
  */
 export const setGlobalPrefix = (prefix: string | undefined): void => {
   if (prefix) {
-    (globalThis as unknown as Record<symbol, string | undefined>)[
-      globalPrefixSymbol
-    ] = prefix;
+    (globalThis as unknown as Record<symbol, string | undefined>)[globalPrefixSymbol] = prefix;
   } else {
-    delete (globalThis as unknown as Record<symbol, string | undefined>)[
-      globalPrefixSymbol
-    ];
+    delete (globalThis as unknown as Record<symbol, string | undefined>)[globalPrefixSymbol];
   }
 };
 

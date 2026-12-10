@@ -1,4 +1,4 @@
-import { generateHydrationScript, renderToStringAsync } from "solid-js/web";
+import { generateHydrationScript, renderToString } from "@solidjs/web";
 import { QueryClient, QueryClientProvider } from "@tanstack/solid-query";
 import { App, fetchGreeting, greetingKey } from "./App";
 
@@ -12,13 +12,13 @@ export async function render(_url: string) {
 
   console.log(`SSR greeting "${queryClient.getQueryData(greetingKey)}"`);
 
-  const html = await renderToStringAsync(
-    () => (
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    ),
-  );
+  // The greeting was prefetched above, so the tree renders synchronously —
+  // Solid 2 dropped `renderToStringAsync`; `renderToString` is the sync API.
+  const html = renderToString(() => (
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
+  ));
 
   return { html, hydration: generateHydrationScript() };
 }

@@ -2,6 +2,9 @@
 
 Three guides, depending on where you are:
 
+- **[From 0.4.2](#from-042)** — 0.4.3 is a tooling/dependency release with no
+  API changes, but JSR publishing ended and the hono/h3 adapter dependencies
+  moved a major. Read it if you install from JSR or pin framework versions.
 - **[From 0.4.x](#from-04x)** — the 0.4.2 calling-convention change: one input
   per function instead of positional arguments.
 - **[From 0.3.x](#from-03x)** — an in-place upgrade. Nothing was removed, but
@@ -43,6 +46,30 @@ validation, the `{ data, cancel }` shape, status codes, the fallback, and
 `getClientStub`'s runtime behaviour. A stale old client sending `["a", "b"]`
 gets its first element as the input — no crash, but the second element is
 dropped, so upgrade both sides together.
+
+---
+
+## From 0.4.2
+
+0.4.3 changes no API, wire format, or default. Two things can still surface
+when you upgrade:
+
+1. **JSR installs stop at 0.4.2.** Publishing to JSR ended with this release;
+   `jsr:@thednp/rpc` remains installable at 0.4.2 forever but will not move.
+   Deno users keep working through the npm package, unchanged:
+   ```ts
+   import { createServerFunction } from "npm:@thednp/rpc/server";
+   ```
+   (i.e. `deno add npm:@thednp/rpc` instead of `deno add jsr:@thednp/rpc`.)
+2. **Adapter frameworks moved a major; `vite` became a peer.** rpc now depends on `hono` `^5` and
+   `h3` `2.0.8` (was `^4` and `2.0.1-rc.32`). If you pin
+   your own `hono`/`h3` versions, move them to match — the adapters are
+   verified against the new majors, and two copies of a framework (yours on
+   4.x, rpc's nested 5.x) type-check worse than one shared major. Separately,
+   `vite` `^8.4.2` moved from `dependencies` to `peerDependencies`: nothing
+   to do if Vite is already in your project (package managers auto-install
+   the peer), but a bare `npm i @thednp/rpc` outside a Vite project now
+   warns instead of silently bundling its own copy.
 
 ---
 

@@ -18,13 +18,7 @@
 import type { ValidatorName } from "./types.d.ts";
 
 /** The five validators the page can switch between. */
-export const VALIDATORS = [
-  "valibot",
-  "zod",
-  "arktype",
-  "effect",
-  "builder",
-] as const;
+export const VALIDATORS = ["valibot", "zod", "arktype", "effect", "builder"] as const;
 
 /**
  * What each library does differently, shown under the result so a difference
@@ -35,10 +29,8 @@ export const VALIDATORS = [
  * came back.
  */
 export const VALIDATOR_NOTES: Record<ValidatorName, string> = {
-  valibot:
-    "Value-first. Coerces a string age to a number through a pipe. Ignores unknown keys.",
-  zod:
-    "Builder chain. Coerces a string age through transform+pipe. Strips unknown keys.",
+  valibot: "Value-first. Coerces a string age to a number through a pipe. Ignores unknown keys.",
+  zod: "Builder chain. Coerces a string age through transform+pipe. Strips unknown keys.",
   arktype:
     "Type-first and the tersest of the four, but coercion takes a function pipe and needs a second pipe to restore the integer rule — the only one of the four that does not fold it into one expression.",
   effect:

@@ -32,11 +32,7 @@ export const setupForm = async (target: HTMLFormElement) => {
     ({ data, cancel } = add(payload));
     const result = await data;
 
-    if (
-      typeof result === "object" &&
-      "error" in result &&
-      isValiError(result.error)
-    ) {
+    if (typeof result === "object" && "error" in result && isValiError(result.error)) {
       output.textContent = "Result: Error";
       errorDivA.textContent = getError(result.error, "a");
       errorDivB.textContent = getError(result.error, "b");
@@ -59,11 +55,9 @@ export const setupGetTime = (target: HTMLFormElement) => {
     output.textContent = "Fetching…";
     const result = await data;
     output.textContent = `Time: ${result.time}`;
-    link.href = `/_server/get-server-time?args=${
-      encodeURIComponent(
-        JSON.stringify([locale.value]),
-      )
-    }`;
+    link.href = `/_server/get-server-time?args=${encodeURIComponent(
+      JSON.stringify([locale.value]),
+    )}`;
     link.target = "_blank";
   });
 };

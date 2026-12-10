@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 // Resolves to the `vi.mock("vite", ...)` factory below, so the two
 // transformer mocks can be asserted on directly.
 import * as vite from "vite";
@@ -30,10 +30,7 @@ import {
   mockPlugin7Context,
   mockPlugin8Context,
 } from "./fixtures/vite-mock.ts";
-import {
-  createMiddleware,
-  createRPCMiddleware,
-} from "../src/express/createMiddleware.ts";
+import { createMiddleware, createRPCMiddleware } from "../src/express/createMiddleware.ts";
 
 beforeEach(() => {
   for (const map of serverFunctionsByPrefix.values()) {
@@ -59,7 +56,7 @@ vi.mock("vite", async (importOriginal) => {
         code, // return original code (or transform it if needed)
         map: JSON.stringify([{ "createServerFunction()": "./file.ts" }]),
         // map: JSON.stringify([{ "createServerFunction()": "./file.ts" }]),
-      })
+      }),
     ),
 
     transformWithEsbuild: vi.fn().mockImplementation(async (code: string) => {
@@ -111,9 +108,7 @@ describe("loadRPCConfig", () => {
       vi.resetModules();
       const { loadRPCConfig: freshLoad } = await import("../src/index.ts");
       await freshLoad(undefined, { silent: true });
-      expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.stringContaining("No RPC config found"),
-      );
+      expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining("No RPC config found"));
     } finally {
       warnSpy.mockRestore();
     }
@@ -170,9 +165,7 @@ describe("loadRPCConfig", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       serverFunctionsMap.clear();
-      const { loadRPCConfig: loadRPCConfigFresh } = await import(
-        "../src"
-      );
+      const { loadRPCConfig: loadRPCConfigFresh } = await import("../src");
       const cfg = await loadRPCConfigFresh({ silent: true });
       expect(cfg.rpcPrefix).toBe("_sv");
       expect(warnSpy).not.toHaveBeenCalledWith(
@@ -191,9 +184,7 @@ describe("loadRPCConfig", () => {
     process.chdir("tests/fixtures");
     try {
       serverFunctionsMap.clear();
-      const { loadRPCConfig: loadRPCConfigFresh } = await import(
-        "../src"
-      );
+      const { loadRPCConfig: loadRPCConfigFresh } = await import("../src");
       const cfg = await loadRPCConfigFresh();
       expect(cfg.rpcPrefix).toBe("_sv");
     } finally {
@@ -234,10 +225,7 @@ describe("createServerFunction", () => {
   });
 
   it("should return { data, cancel } shape", () => {
-    const wrapped = createServerFunction(
-      "test",
-      vi.fn().mockResolvedValue("ok"),
-    );
+    const wrapped = createServerFunction("test", vi.fn().mockResolvedValue("ok"));
     const output = wrapped("arg");
     expect(output).toHaveProperty("data");
     expect(output).toHaveProperty("cancel");
@@ -310,10 +298,7 @@ describe("createServerFunction", () => {
 
   it("should call user fn with an AbortSignal and correct args", async () => {
     fn = vi.fn().mockResolvedValue("ok");
-    const wrapped = createServerFunction(
-      "test",
-      fn as unknown as ServerFunctionInit,
-    );
+    const wrapped = createServerFunction("test", fn as unknown as ServerFunctionInit);
     const { data } = wrapped("hello");
     await data;
     expect(fn).toHaveBeenCalledOnce();
@@ -325,28 +310,19 @@ describe("createServerFunction", () => {
     // `fn()` and a dispatch with an empty wire array observe identically.
     // The suite's wide `fn` binding needs the established cast to resolve to
     // the general overload; the intersection stub then covers both arities.
-    const wrapped = createServerFunction(
-      "no-input",
-      fn as unknown as ServerFunctionInit,
-    );
+    const wrapped = createServerFunction("no-input", fn as unknown as ServerFunctionInit);
     await wrapped().data;
     expect(fn).toHaveBeenCalledWith(expect.any(AbortSignal), undefined);
   });
 
   it("should resolve data with the fn result", async () => {
-    const wrapped = createServerFunction(
-      "test",
-      vi.fn().mockResolvedValue("my-result"),
-    );
+    const wrapped = createServerFunction("test", vi.fn().mockResolvedValue("my-result"));
     const { data } = wrapped();
     await expect(data).resolves.toBe("my-result");
   });
 
   it("should pass a non-aborted signal by default", async () => {
-    const wrapped = createServerFunction(
-      "test",
-      vi.fn().mockResolvedValue("ok"),
-    );
+    const wrapped = createServerFunction("test", vi.fn().mockResolvedValue("ok"));
     const { data } = wrapped("unique-cancel-a");
     await expect(data).resolves.toBe("ok");
   });
@@ -358,10 +334,7 @@ describe("createServerFunction", () => {
       await new Promise((r) => setTimeout(r, 30));
       return signal.aborted;
     });
-    const wrapped = createServerFunction(
-      "cancel-test",
-      fn as unknown as ServerFunctionInit,
-    );
+    const wrapped = createServerFunction("cancel-test", fn as unknown as ServerFunctionInit);
     const { data, cancel } = wrapped("unique-cancel-b");
     cancel("user cancelled");
     await expect(data).resolves.toBe(true);
@@ -370,10 +343,7 @@ describe("createServerFunction", () => {
 
   it("should work with no args", async () => {
     fn = vi.fn(async () => "no-args-result");
-    const wrapped = createServerFunction(
-      "no-args",
-      fn as unknown as ServerFunctionInit,
-    );
+    const wrapped = createServerFunction("no-args", fn as unknown as ServerFunctionInit);
     const { data } = wrapped();
     await expect(data).resolves.toBe("no-args-result");
     expect(fn).toHaveBeenCalledOnce();
@@ -381,10 +351,7 @@ describe("createServerFunction", () => {
 
   it("should accept non-JSON return types without casting", async () => {
     const dateResult = new Date("2026-01-15T00:00:00Z");
-    const wrapped = createServerFunction(
-      "date-fn",
-      vi.fn().mockResolvedValue(dateResult),
-    );
+    const wrapped = createServerFunction("date-fn", vi.fn().mockResolvedValue(dateResult));
     const { data } = wrapped();
     await expect(data).resolves.toBe(dateResult);
   });
@@ -393,21 +360,15 @@ describe("createServerFunction", () => {
     // Fire-and-forget mutations are the common void shape: the handler
     // awaits its work and returns nothing. This only compiles because the
     // factories constrain `TResult` to `JsonValue | void`.
-    const wrapped = createServerFunction(
-      "void-fn",
-      async (_s: AbortSignal, _input: string) => {
-        await Promise.resolve();
-      },
-    );
+    const wrapped = createServerFunction("void-fn", async (_s: AbortSignal, _input: string) => {
+      await Promise.resolve();
+    });
     await expect(wrapped("x").data).resolves.toBeUndefined();
   });
 
   it("should accept non-JSON argument types without casting", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    const wrapped = createServerFunction(
-      "obj-fn",
-      fn as unknown as ServerFunctionInit,
-    );
+    const wrapped = createServerFunction("obj-fn", fn as unknown as ServerFunctionInit);
     const input = { nested: { value: 42 } };
     const { data } = wrapped(input);
     await data;
@@ -606,11 +567,9 @@ describe("getClientModules", () => {
     (plugin.configResolved as any)({ mode: "development" } as any);
     scannedServerFiles.add("some-id.ts");
 
-    const result = await (plugin.transform as any)(
-      "createServerFunction()",
-      "some-id.ts",
-      { ssr: false },
-    );
+    const result = await (plugin.transform as any)("createServerFunction()", "some-id.ts", {
+      ssr: false,
+    });
 
     expect(result?.code.length).toBeGreaterThan(0);
     expect(result?.map).toBeDefined();
@@ -622,11 +581,9 @@ describe("getClientModules", () => {
     (plugin.configResolved as any)({ mode: "development" } as any);
     scannedServerFiles.add("some-id.ts");
 
-    const result = await (plugin.transform as any)(
-      "createServerFunction()",
-      "some-id.ts",
-      { ssr: false },
-    );
+    const result = await (plugin.transform as any)("createServerFunction()", "some-id.ts", {
+      ssr: false,
+    });
 
     expect(result?.code.length).toBeGreaterThan(0);
     expect(result?.map).toBeDefined();
@@ -634,31 +591,20 @@ describe("getClientModules", () => {
 
   it("should pick the esbuild transformer on vite 7 and oxc on vite 8", async () => {
     const oxc = vite.transformWithOxc as unknown as ReturnType<typeof vi.fn>;
-    const esbuild = vite.transformWithEsbuild as unknown as ReturnType<
-      typeof vi.fn
-    >;
+    const esbuild = vite.transformWithEsbuild as unknown as ReturnType<typeof vi.fn>;
 
-    for (
-      const [ctx, expected, other] of [
-        [mockPlugin7Context, esbuild, oxc],
-        [mockPlugin8Context, oxc, esbuild],
-      ] as const
-    ) {
+    for (const [ctx, expected, other] of [
+      [mockPlugin7Context, esbuild, oxc],
+      [mockPlugin8Context, oxc, esbuild],
+    ] as const) {
       oxc.mockClear();
       esbuild.mockClear();
       const plugin = rpcPlugin();
       (plugin.buildStart as any)?.call(ctx);
       (plugin.configResolved as any)({ mode: "development" } as any);
       scannedServerFiles.add("some-id.ts");
-      await (plugin.transform as any)(
-        "createServerFunction()",
-        "some-id.ts",
-        { ssr: false },
-      );
-      expect(
-        expected,
-        `vite ${(ctx as any).meta.viteVersion}`,
-      ).toHaveBeenCalled();
+      await (plugin.transform as any)("createServerFunction()", "some-id.ts", { ssr: false });
+      expect(expected, `vite ${(ctx as any).meta.viteVersion}`).toHaveBeenCalled();
       expect(other).not.toHaveBeenCalled();
     }
   });
@@ -667,9 +613,7 @@ describe("getClientModules", () => {
     // `Number(viteVersion[0]) >= 8` reads "1" from "10.4.2" and fell through
     // to esbuild, silently using the wrong transformer on Vite 10+.
     const oxc = vite.transformWithOxc as unknown as ReturnType<typeof vi.fn>;
-    const esbuild = vite.transformWithEsbuild as unknown as ReturnType<
-      typeof vi.fn
-    >;
+    const esbuild = vite.transformWithEsbuild as unknown as ReturnType<typeof vi.fn>;
     oxc.mockClear();
     esbuild.mockClear();
 
@@ -677,11 +621,7 @@ describe("getClientModules", () => {
     (plugin.buildStart as any)?.call(mockPlugin10Context);
     (plugin.configResolved as any)({ mode: "development" } as any);
     scannedServerFiles.add("some-id.ts");
-    await (plugin.transform as any)(
-      "createServerFunction()",
-      "some-id.ts",
-      { ssr: false },
-    );
+    await (plugin.transform as any)("createServerFunction()", "some-id.ts", { ssr: false });
 
     expect(oxc).toHaveBeenCalled();
     expect(esbuild).not.toHaveBeenCalled();
@@ -721,29 +661,28 @@ describe("validateIdentifier", () => {
   });
 
   it("should throw for identifiers starting with a digit", () => {
-    expect(() => validateIdentifier("1bad", "fn"))
-      .toThrow('Invalid fn: "1bad" must match /^[A-Za-z_$][A-Za-z0-9_$]*$/');
+    expect(() => validateIdentifier("1bad", "fn")).toThrow(
+      'Invalid fn: "1bad" must match /^[A-Za-z_$][A-Za-z0-9_$]*$/',
+    );
   });
 
   it("should throw for identifiers with special characters", () => {
-    expect(() => validateIdentifier("bad!", "fn"))
-      .toThrow('Invalid fn: "bad!" must match');
-    expect(() => validateIdentifier("a b", "fn"))
-      .toThrow('Invalid fn: "a b" must match');
-    expect(() => validateIdentifier("foo-bar", "fn"))
-      .toThrow('Invalid fn: "foo-bar" must match');
+    expect(() => validateIdentifier("bad!", "fn")).toThrow('Invalid fn: "bad!" must match');
+    expect(() => validateIdentifier("a b", "fn")).toThrow('Invalid fn: "a b" must match');
+    expect(() => validateIdentifier("foo-bar", "fn")).toThrow('Invalid fn: "foo-bar" must match');
   });
 
   it("should throw for empty string", () => {
-    expect(() => validateIdentifier("", "fn"))
-      .toThrow('Invalid fn: "" must match');
+    expect(() => validateIdentifier("", "fn")).toThrow('Invalid fn: "" must match');
   });
 
   it("should throw for code injection patterns", () => {
-    expect(() => validateIdentifier("${evil()}", "fn"))
-      .toThrow('Invalid fn: "${evil()}" must match');
-    expect(() => validateIdentifier("greet; drop table", "fn"))
-      .toThrow('Invalid fn: "greet; drop table" must match');
+    expect(() => validateIdentifier("${evil()}", "fn")).toThrow(
+      'Invalid fn: "${evil()}" must match',
+    );
+    expect(() => validateIdentifier("greet; drop table", "fn")).toThrow(
+      'Invalid fn: "greet; drop table" must match',
+    );
   });
 });
 
@@ -761,29 +700,28 @@ describe("validatePathSegment", () => {
   });
 
   it("should throw for segments starting with /", () => {
-    expect(() => validatePathSegment("/start", "fn"))
-      .toThrow('Invalid fn: "/start" must match');
+    expect(() => validatePathSegment("/start", "fn")).toThrow('Invalid fn: "/start" must match');
   });
 
   it("should throw for segments with special characters", () => {
-    expect(() => validatePathSegment("bad!", "fn"))
-      .toThrow('Invalid fn: "bad!" must match');
-    expect(() => validatePathSegment("a b", "fn"))
-      .toThrow('Invalid fn: "a b" must match');
-    expect(() => validatePathSegment("foo..bar", "fn"))
-      .toThrow('Invalid fn: "foo..bar" must match');
+    expect(() => validatePathSegment("bad!", "fn")).toThrow('Invalid fn: "bad!" must match');
+    expect(() => validatePathSegment("a b", "fn")).toThrow('Invalid fn: "a b" must match');
+    expect(() => validatePathSegment("foo..bar", "fn")).toThrow(
+      'Invalid fn: "foo..bar" must match',
+    );
   });
 
   it("should throw for empty string", () => {
-    expect(() => validatePathSegment("", "fn"))
-      .toThrow('Invalid fn: "" must match');
+    expect(() => validatePathSegment("", "fn")).toThrow('Invalid fn: "" must match');
   });
 
   it("should throw for code injection patterns in segments", () => {
-    expect(() => validatePathSegment("${evil()}", "fn"))
-      .toThrow('Invalid fn: "${evil()}" must match');
-    expect(() => validatePathSegment("foo/../bar", "fn"))
-      .toThrow('Invalid fn: "foo/../bar" must match');
+    expect(() => validatePathSegment("${evil()}", "fn")).toThrow(
+      'Invalid fn: "${evil()}" must match',
+    );
+    expect(() => validatePathSegment("foo/../bar", "fn")).toThrow(
+      'Invalid fn: "foo/../bar" must match',
+    );
   });
 });
 
@@ -802,10 +740,8 @@ describe("validateCredentials", () => {
   });
 
   it("should throw for invalid credentials values", () => {
-    expect(() => validateCredentials("same-site"))
-      .toThrow('Invalid credentials: "same-site"');
-    expect(() => validateCredentials("invalid"))
-      .toThrow('Invalid credentials: "invalid"');
+    expect(() => validateCredentials("same-site")).toThrow('Invalid credentials: "same-site"');
+    expect(() => validateCredentials("invalid")).toThrow('Invalid credentials: "invalid"');
   });
 });
 
@@ -825,10 +761,12 @@ describe("validateMethod", () => {
   });
 
   it("should throw for invalid methods", () => {
-    expect(() => validateMethod("PATCH"))
-      .toThrow('Invalid method: "PATCH" must be one of GET, POST');
-    expect(() => validateMethod("delete"))
-      .toThrow('Invalid method: "delete" must be one of GET, POST');
+    expect(() => validateMethod("PATCH")).toThrow(
+      'Invalid method: "PATCH" must be one of GET, POST',
+    );
+    expect(() => validateMethod("delete")).toThrow(
+      'Invalid method: "delete" must be one of GET, POST',
+    );
   });
 });
 
@@ -846,9 +784,7 @@ describe("Express middleware", () => {
   });
 
   it("should throw on duplicate middleware name", async () => {
-    expect(() => createMiddleware({ name: "dup-mw", handler: vi.fn() })).not
-      .toThrow();
-    expect(() => createMiddleware({ name: "dup-mw", handler: vi.fn() }))
-      .toThrow("dup-mw");
+    expect(() => createMiddleware({ name: "dup-mw", handler: vi.fn() })).not.toThrow();
+    expect(() => createMiddleware({ name: "dup-mw", handler: vi.fn() })).toThrow("dup-mw");
   });
 });

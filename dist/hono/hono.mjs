@@ -1,7 +1,7 @@
 import { createMiddleware as createMiddleware$1 } from "hono/factory";
-import { clientErrorStatus, describeOriginRequest, escapeRegExp, formatError, hasContentTypeMismatch, isClientHttpError, provideRequestContext, resolveRPCPrefix, runValidation, safeURL, scanForServerFiles } from "@thednp/rpc/server";
+import { clientErrorStatus, describeOriginRequest, escapeRegExp, formatError, hasContentTypeMismatch, isClientHttpError as isClientHttpError$1, provideRequestContext, resolveRPCPrefix, runValidation, safeURL, scanForServerFiles } from "@thednp/rpc/server";
 import { Buffer } from "node:buffer";
-//#region src/constants.ts
+// src/constants.ts
 /** Body of a 404. Deliberately does not name the requested function. */
 const FUNCTION_NOT_FOUND = "Function not found";
 /** Body of a 405, returned when the HTTP method does not match the function's declared method. */
@@ -26,8 +26,7 @@ const MIDDLEWARE_NAME_USED = (name) => `The middleware name "${name}" is already
 * one place to change the doc link.
 */
 const VALIDATION_HINT = "input did not match the function's schema; see wiki/server-functions.md#input-validation";
-//#endregion
-//#region src/options.ts
+// src/options.ts
 /**
 * Baseline middleware options. Note `rpcPrefix` is `undefined` rather than
 * `defaultPrefix` on purpose: leaving it unset lets `resolveRPCPrefix` fall
@@ -49,10 +48,9 @@ const defaultMiddlewareOptions = {
 	path: void 0,
 	origin: "self",
 	allowHeaderless: false,
-	bodyLimit: 10485760
+	bodyLimit: 0xa00000
 };
-//#endregion
-//#region src/server-helpers.ts
+// src/server-helpers.ts
 /** Registered brand carried by every {@link RPCError}, across bundle copies. */
 const RPC_ERROR_BRAND = Symbol.for("thednp.rpc.error");
 /**
@@ -143,9 +141,8 @@ const readClientStatus = (err) => {
 * @param err - The caught error
 * @returns True when the error denotes a client (4xx) fault
 */
-const isClientHttpError$1 = (err) => readClientStatus(err) !== void 0;
-//#endregion
-//#region src/execution-log.ts
+const isClientHttpError = (err) => readClientStatus(err) !== void 0;
+// src/execution-log.ts
 /** Bounds the shape renderer, so a pathological input cannot produce a huge string. */
 const MAX_DEPTH = 3;
 /** Keys described per object before the rest are summarised. */
@@ -350,8 +347,7 @@ const tagResponseId = async (result, id) => {
 * `createMiddleware` has already rejected by the time it is reached.
 */
 const responseStatus = (result) => result instanceof Response ? result.status : 200;
-//#endregion
-//#region src/functionsMap.ts
+// src/functionsMap.ts
 /**
 * Global symbol under which the shared `serverFunctionsByPrefix` map is stored
 * on `globalThis`. Keeping it on a `Symbol.for` key makes it instance-stable
@@ -376,8 +372,7 @@ const getFunctionsForPrefix = (prefix) => {
 	if (!serverFunctionsByPrefix.has(prefix)) serverFunctionsByPrefix.set(prefix, /* @__PURE__ */ new Map());
 	return serverFunctionsByPrefix.get(prefix);
 };
-//#endregion
-//#region src/body.ts
+// src/body.ts
 /**
 * Classifies a raw `Content-Type` header into one of the four parsing branches.
 *
@@ -521,7 +516,7 @@ const capIsActive = (limit) => limit > 0 && Number.isFinite(limit);
 * @throws An `httpError` with status `413` when the body exceeds the cap, or `400` when a declared JSON body does not parse
 */
 const readWebBody = async (request, declared, options = {}) => {
-	const limit = options.limit ?? 10485760;
+	const limit = options.limit ?? 0xa00000;
 	if (!request.body || request.bodyUsed) return parseRawBody(await request.text(), declared);
 	const reader = request.body.getReader();
 	const chunks = [];
@@ -540,7 +535,7 @@ const readWebBody = async (request, declared, options = {}) => {
 			chunks.push(value);
 		}
 	} catch (err) {
-		if (isClientHttpError$1(err)) throw err;
+		if (isClientHttpError(err)) throw err;
 		await reader.cancel().catch(() => {});
 		throw err;
 	} finally {
@@ -548,8 +543,7 @@ const readWebBody = async (request, declared, options = {}) => {
 	}
 	return parseRawBody(Buffer.concat(chunks).toString(), declared);
 };
-//#endregion
-//#region src/form-flash.ts
+// src/form-flash.ts
 /**
 * The query parameter the flash rides in.
 *
@@ -566,8 +560,7 @@ const encodeFormFlash = (flash) => {
 	const json = JSON.stringify(flash);
 	return new TextEncoder().encode(json).length > 4096 ? null : json;
 };
-//#endregion
-//#region src/form-fallback.ts
+// src/form-fallback.ts
 /**
 * @module The pieces of the no-JS form fallback that are mechanism rather than
 * application knowledge: detecting a native form navigation, and making a
@@ -867,8 +860,7 @@ const redirectFor = (resolved, outcome, submitted, base) => {
 	const payload = flash.errors !== void 0 || flash.message !== void 0 || hasValues ? flash : null;
 	return flashRedirectUrl(target, payload, base);
 };
-//#endregion
-//#region src/hono/helpers.ts
+// src/hono/helpers.ts
 /**
 * Convenience function to load RPC config and attach the RPC middleware to a Hono app.
 * Dynamically imports loadRPCConfig and registers the middleware.
@@ -894,7 +886,7 @@ const attachVite = (app, vite) => {
 * Supports both Node.js and Bun runtimes with separate polyfill paths.
 * @param vite - Running Vite dev server
 * @returns A Hono middleware function
-* @see https:github.com/honojs/hono/issues/3162#issuecomment-2331118049
+* @see https://github.com/honojs/hono/issues/3162#issuecomment-2331118049
 */
 const viteMiddleware = (vite) => {
 	return createMiddleware$1((c, next) => {
@@ -911,7 +903,7 @@ const viteMiddleware = (vite) => {
 				let sent = false;
 				const headers = new Headers();
 				vite.middlewares({
-					url: new URL(c.req.path, "http:localhost").pathname,
+					url: new URL(c.req.path, "http://localhost").pathname,
 					method: c.req.raw.method,
 					headers: Object.fromEntries(c.req.raw.headers)
 				}, {
@@ -964,8 +956,7 @@ const readBody = async (c, limit) => {
 const redirect = (c, location, status = 303) => {
 	return c.redirect(location, status);
 };
-//#endregion
-//#region src/hono/createMiddleware.ts
+// src/hono/createMiddleware.ts
 let middlewareCount = 0;
 const middlewareStack = /* @__PURE__ */ new Set();
 /**
@@ -1156,7 +1147,7 @@ const createRPCMiddleware = (initialOptions = {}) => {
 					}
 					seen.error = err;
 					const isProduction = process.env.NODE_ENV === "production";
-					if (isClientHttpError(err)) {
+					if (isClientHttpError$1(err)) {
 						const status = clientErrorStatus(err);
 						return c.json(formatError(err, isProduction), status);
 					}
@@ -1167,7 +1158,6 @@ const createRPCMiddleware = (initialOptions = {}) => {
 		})
 	});
 };
-//#endregion
 export { attachRPC, attachVite, createMiddleware, createRPCMiddleware, readBody, redirect, viteMiddleware };
 
 //# sourceMappingURL=hono.mjs.map

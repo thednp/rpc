@@ -2,8 +2,6 @@
 // of the prefix the scan was configured with.
 import { createServerFunction } from "../../../src/createFunction.ts";
 
-export const taggedFn = createServerFunction(
-  "taggedFn",
-  async () => ({ data: "tagged" }),
-  { rpcPrefix: "tagged:rpc" },
-);
+export const taggedFn = createServerFunction("taggedFn", async () => ({ data: "tagged" }), {
+  rpcPrefix: "tagged:rpc",
+});

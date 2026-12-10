@@ -1,7 +1,4 @@
-export const getError = (
-  error: Record<string, string | string[]>,
-  field: string,
-) => {
+export const getError = (error: Record<string, string | string[]>, field: string) => {
   return Object.entries(error)
     .filter(([key]) => key === field)
     .map((entry) => ` ➜ ${entry[1]}`)

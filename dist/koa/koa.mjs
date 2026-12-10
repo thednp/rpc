@@ -1,6 +1,6 @@
 import { clientErrorStatus, describeOriginRequest, escapeRegExp, formatError, hasContentTypeMismatch, isClientHttpError, provideRequestContext, resolveRPCPrefix, runValidation, safeURL, scanForServerFiles } from "@thednp/rpc/server";
 import { Buffer } from "node:buffer";
-//#region src/constants.ts
+// src/constants.ts
 /** Body of a 404. Deliberately does not name the requested function. */
 const FUNCTION_NOT_FOUND = "Function not found";
 /** Body of a 405, returned when the HTTP method does not match the function's declared method. */
@@ -25,8 +25,7 @@ const MIDDLEWARE_NAME_USED = (name) => `The middleware name "${name}" is already
 * one place to change the doc link.
 */
 const VALIDATION_HINT = "input did not match the function's schema; see wiki/server-functions.md#input-validation";
-//#endregion
-//#region src/options.ts
+// src/options.ts
 /**
 * Baseline middleware options. Note `rpcPrefix` is `undefined` rather than
 * `defaultPrefix` on purpose: leaving it unset lets `resolveRPCPrefix` fall
@@ -48,10 +47,9 @@ const defaultMiddlewareOptions = {
 	path: void 0,
 	origin: "self",
 	allowHeaderless: false,
-	bodyLimit: 10485760
+	bodyLimit: 0xa00000
 };
-//#endregion
-//#region src/server-helpers.ts
+// src/server-helpers.ts
 /** Registered brand carried by every {@link RPCError}, across bundle copies. */
 const RPC_ERROR_BRAND = Symbol.for("thednp.rpc.error");
 /**
@@ -118,8 +116,7 @@ const httpError = (status, message) => {
 	err.status = status;
 	return err;
 };
-//#endregion
-//#region src/execution-log.ts
+// src/execution-log.ts
 /** Bounds the shape renderer, so a pathological input cannot produce a huge string. */
 const MAX_DEPTH = 3;
 /** Keys described per object before the rest are summarised. */
@@ -303,8 +300,7 @@ const tagBodyId = (body, id) => body && typeof body === "object" && !Array.isArr
 	...body,
 	id
 } : body;
-//#endregion
-//#region src/functionsMap.ts
+// src/functionsMap.ts
 /**
 * Global symbol under which the shared `serverFunctionsByPrefix` map is stored
 * on `globalThis`. Keeping it on a `Symbol.for` key makes it instance-stable
@@ -329,8 +325,7 @@ const getFunctionsForPrefix = (prefix) => {
 	if (!serverFunctionsByPrefix.has(prefix)) serverFunctionsByPrefix.set(prefix, /* @__PURE__ */ new Map());
 	return serverFunctionsByPrefix.get(prefix);
 };
-//#endregion
-//#region src/body.ts
+// src/body.ts
 /**
 * Classifies a raw `Content-Type` header into one of the four parsing branches.
 *
@@ -476,8 +471,8 @@ const capIsActive = (limit) => limit > 0 && Number.isFinite(limit);
 * @throws An `httpError` with status `413` when the body exceeds the cap, or `400` when a declared JSON body does not parse
 */
 const readStream = (source, declared, options = {}) => {
-	const limit = options.limit ?? 10485760;
-	const drainLimit = options.drainLimit ?? (capIsActive(limit) ? limit * 32 : Infinity);
+	const limit = options.limit ?? 0xa00000;
+	const drainLimit = options.drainLimit ?? (capIsActive(limit) ? limit * 32 : 1e400);
 	return new Promise((resolve, reject) => {
 		const chunks = [];
 		let size = 0;
@@ -530,8 +525,7 @@ const readStream = (source, declared, options = {}) => {
 		source.on("error", onError);
 	});
 };
-//#endregion
-//#region src/form-flash.ts
+// src/form-flash.ts
 /**
 * The query parameter the flash rides in.
 *
@@ -548,8 +542,7 @@ const encodeFormFlash = (flash) => {
 	const json = JSON.stringify(flash);
 	return new TextEncoder().encode(json).length > 4096 ? null : json;
 };
-//#endregion
-//#region src/form-fallback.ts
+// src/form-fallback.ts
 /**
 * @module The pieces of the no-JS form fallback that are mechanism rather than
 * application knowledge: detecting a native form navigation, and making a
@@ -849,8 +842,7 @@ const redirectFor = (resolved, outcome, submitted, base) => {
 	const payload = flash.errors !== void 0 || flash.message !== void 0 || hasValues ? flash : null;
 	return flashRedirectUrl(target, payload, base);
 };
-//#endregion
-//#region src/koa/helpers.ts
+// src/koa/helpers.ts
 /**
 * Convenience function to load RPC config and attach the RPC middleware to a Koa app.
 * Dynamically imports loadRPCConfig and registers the middleware.
@@ -916,8 +908,7 @@ const redirect = (ctx, location, status = 303) => {
 	ctx.redirect(location);
 	ctx.status = status;
 };
-//#endregion
-//#region src/koa/createMiddleware.ts
+// src/koa/createMiddleware.ts
 let middlewareCount = 0;
 const middlewareStack = /* @__PURE__ */ new Set();
 /**
@@ -1145,7 +1136,6 @@ const createRPCMiddleware = (initialOptions = {}) => {
 		})
 	});
 };
-//#endregion
 export { attachRPC, attachVite, createMiddleware, createRPCMiddleware, readBody, redirect };
 
 //# sourceMappingURL=koa.mjs.map

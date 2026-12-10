@@ -1,17 +1,11 @@
 // @thednp/rpc/src/types.d.ts
 import type { ResolvedConfig } from "vite";
 
-import type {
-  ExpressMiddlewareFn,
-  ExpressMiddlewareHooks,
-} from "./express/index.ts";
+import type { ExpressMiddlewareFn, ExpressMiddlewareHooks } from "./express/index.ts";
 
 import type { HonoMiddlewareFn, HonoMiddlewareHooks } from "./hono/index.ts";
 
-import type {
-  FastifyMiddlewareFn,
-  FastifyMiddlewareHooks,
-} from "./fastify/index.ts";
+import type { FastifyMiddlewareFn, FastifyMiddlewareHooks } from "./fastify/index.ts";
 
 import type { KoaMiddlewareFn, KoaMiddlewareHooks } from "./koa/index.ts";
 
@@ -108,9 +102,7 @@ export interface StandardSchemaV1<Input = unknown, Output = Input> {
      * type-only, so rpc does not require it; the generics below are what it
      * infers from.
      */
-    readonly types?:
-      | { readonly input: Input; readonly output: Output }
-      | undefined;
+    readonly types?: { readonly input: Input; readonly output: Output } | undefined;
     /**
      * Validates unknown input.
      *
@@ -137,17 +129,13 @@ export interface StandardSchemaValidateOptions {
 /**
  * Extracts a schema's output type, so the type flows into the handler.
  */
-export type InferOutput<S> = S extends StandardSchemaV1<infer _I, infer O> ? O
-  : never;
+export type InferOutput<S> = S extends StandardSchemaV1<infer _I, infer O> ? O : never;
 
 /** Extracts a schema's declared input type. */
-export type InferInput<S> = S extends StandardSchemaV1<infer I, unknown> ? I
-  : never;
+export type InferInput<S> = S extends StandardSchemaV1<infer I, unknown> ? I : never;
 
 /** Extracts the object shape described by a schema built from a field map. */
-export type InferShape<
-  S extends Record<string, StandardSchemaV1<unknown, unknown>>,
-> = {
+export type InferShape<S extends Record<string, StandardSchemaV1<unknown, unknown>>> = {
   [K in keyof S]: InferOutput<S[K]>;
 };
 
@@ -201,6 +189,7 @@ export type Credentials = "same-origin" | "include" | "omit";
 
 /**
  * Origin policy for the RPC endpoint.
+ * @default "self"
  *
  * - `"self"` — only the server's own host and port, compared against `Host`
  *   with default ports normalised, so scheme-agnostic TLS termination needs no
@@ -209,7 +198,7 @@ export type Credentials = "same-origin" | "include" | "omit";
  *   **widens** `"self"` rather than replacing it, so the operator's own domain
  *   is never accidentally locked out.
  */
-export type OriginOption = "self" | string | string[];
+export type OriginOption = /*"self" */ string | string[];
 
 /**
  * Parsed request body result discriminated by content type.
@@ -218,9 +207,9 @@ export type BodyResult =
   | { contentType: "application/json"; data: JsonValue }
   | { contentType: "text/plain"; data: string }
   | {
-    contentType: "application/x-www-form-urlencoded";
-    data: Record<string, unknown>;
-  }
+      contentType: "application/x-www-form-urlencoded";
+      data: Record<string, unknown>;
+    }
   | { contentType: "multipart/form-data"; data: Record<string, unknown> };
 
 /**
@@ -424,10 +413,10 @@ export type ServerFnArgs = [...JsonArray];
  * Server-side handler signature: receives the `AbortSignal` first,
  * followed by a single serializable input.
  */
-export type ServerFunction<
-  TInput extends FormData | JsonValue = JsonValue,
-  TResult = JsonValue,
-> = (signal: AbortSignal, input: TInput) => Promise<TResult>;
+export type ServerFunction<TInput extends FormData | JsonValue = JsonValue, TResult = JsonValue> = (
+  signal: AbortSignal,
+  input: TInput,
+) => Promise<TResult>;
 
 /**
  * Server function initialization signature, identical to `ServerFunction`.
@@ -443,10 +432,9 @@ export type ServerFunctionInit<
  * Returns a promise-backed `data` handle plus a `cancel` function
  * that aborts the underlying fetch request.
  */
-export type ClientFunction<
-  TInput extends FormData | JsonValue = JsonValue,
-  TResult = JsonValue,
-> = (input: TInput) => {
+export type ClientFunction<TInput extends FormData | JsonValue = JsonValue, TResult = JsonValue> = (
+  input: TInput,
+) => {
   /** Promise resolving to the server response data */
   data: Promise<TResult>;
   /** Aborts the in-flight request with the given reason */
@@ -540,7 +528,7 @@ export interface RpcPluginOptions {
    * // Results in endpoints like: /api/rpc/myFunction
    * rpcPrefix: "api/rpc"
    */
-  rpcPrefix: "__rpc" | string;
+  rpcPrefix: string;
 
   /**
    * Root directory from which the plugin scans for server files.
@@ -677,9 +665,7 @@ export interface DispatchFacts {
 
 /** Emits one record. Returned by {@link createDispatcher}. */
 export type EmitDispatch = (facts: DispatchFacts) => void;
-export interface MiddlewareOptions<
-  A extends AdapterName = "express",
-> {
+export interface MiddlewareOptions<A extends AdapterName = "express"> {
   /**
    * Name for the middleware (used for identification in Express stack)
    */

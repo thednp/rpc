@@ -1,8 +1,4 @@
-import {
-  getRequestContext,
-  getRequestMeta,
-  sendResponse,
-} from "@thednp/rpc/server";
+import { getRequestContext, getRequestMeta, sendResponse } from "@thednp/rpc/server";
 
 // ─── Session store (in-memory, cross-bundle via Symbol.for) ───────
 type Session = {
@@ -12,10 +8,9 @@ type Session = {
   createdAt: number;
 };
 const sessionSymbol = Symbol.for("thednp.rpc.advanced.session");
-const sessions: Map<string, Session> =
-  ((globalThis as unknown as Record<symbol, Map<string, Session>>)[
-    sessionSymbol
-  ] ??= new Map<string, Session>());
+const sessions: Map<string, Session> = ((
+  globalThis as unknown as Record<symbol, Map<string, Session>>
+)[sessionSymbol] ??= new Map<string, Session>());
 
 const SESSION_COOKIE = "sid";
 const SESSION_MAX_AGE = 60 * 60 * 24; // 24h
@@ -33,8 +28,7 @@ const parseCookies = (header: string | undefined): Record<string, string> => {
 export const getSession = (): Session | null => {
   const event = getRequestContext();
   const { headers } = getRequestMeta(event);
-  const raw = ((headers["cookie"]) ??
-    (headers["Cookie"])) as string | undefined;
+  const raw = (headers["cookie"] ?? headers["Cookie"]) as string | undefined;
   const cookies = parseCookies(raw);
   const sid = cookies[SESSION_COOKIE];
   if (!sid) return null;
@@ -43,10 +37,7 @@ export const getSession = (): Session | null => {
   return sess;
 };
 
-export const createSession = (
-  username: string,
-  role: "admin" | "user",
-): Session => {
+export const createSession = (username: string, role: "admin" | "user"): Session => {
   const id = crypto.randomUUID();
   const sess: Session = { id, username, role, createdAt: Date.now() };
   sessions.set(id, sess);
@@ -55,9 +46,9 @@ export const createSession = (
     setHeader?: (k: string, v: string) => void;
     cookie?: (k: string, v: string, o: unknown) => void;
   };
-  const cookie = `${SESSION_COOKIE}=${
-    encodeURIComponent(id)
-  }; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE}`;
+  const cookie = `${SESSION_COOKIE}=${encodeURIComponent(
+    id,
+  )}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE}`;
   if (res?.setHeader) res.setHeader("Set-Cookie", cookie);
   // express `res.cookie` also sets header — call if available for compat
   if (res?.cookie) {
@@ -80,8 +71,7 @@ export const destroySession = (): void => {
     setHeader?: (k: string, v: string) => void;
     clearCookie?: (k: string, o: unknown) => void;
   };
-  const cookie =
-    `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+  const cookie = `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
   if (res?.setHeader) res.setHeader("Set-Cookie", cookie);
   if (res?.clearCookie) res.clearCookie(SESSION_COOKIE, { path: "/" });
 };
@@ -123,9 +113,13 @@ export const rateLimit = ({ max, windowMs }: RateLimitOptions) => {
     bucket.count += 1;
     if (bucket.count > max) {
       const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
-      sendResponse(429, { error: "Rate limit exceeded" }, {
-        "retry-after": String(retryAfter),
-      });
+      sendResponse(
+        429,
+        { error: "Rate limit exceeded" },
+        {
+          "retry-after": String(retryAfter),
+        },
+      );
       return false;
     }
     return true;
@@ -135,9 +129,7 @@ export const rateLimit = ({ max, windowMs }: RateLimitOptions) => {
 export const auditLog = () => {
   const event = getRequestContext();
   const { method, pathname, ip } = getRequestMeta(event);
-  const sess = (event.locals as Record<string, unknown>).session as
-    | Session
-    | undefined;
+  const sess = (event.locals as Record<string, unknown>).session as Session | undefined;
   console.log(
     `[audit] ${method} ${pathname} fn=${event.functionName} ip=${
       ip ?? "n/a"

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   fieldErrorHint,
   fieldErrors,
@@ -43,11 +43,13 @@ describe("handleResponse", () => {
       error: "Validation failed",
       code: "VALIDATION",
       data: {
-        issues: [{
-          path: "email",
-          message: "expected a string",
-          hint: "use .optional()",
-        }],
+        issues: [
+          {
+            path: "email",
+            message: "expected a string",
+            hint: "use .optional()",
+          },
+        ],
       },
       hint: "see the docs",
     };
@@ -55,7 +57,10 @@ describe("handleResponse", () => {
       status: 400,
       statusText: "Bad Request",
     });
-    const err = await handleResponse(response).then(() => null, (e) => e);
+    const err = await handleResponse(response).then(
+      () => null,
+      (e) => e,
+    );
     expect(err).toBeInstanceOf(RPCResponseError);
     expect(err.status).toBe(400);
     expect(err.body).toEqual(body);
@@ -68,9 +73,7 @@ describe("handleResponse", () => {
       status: 404,
       statusText: "Not Found",
     });
-    await expect(handleResponse(response)).rejects.toThrow(
-      "Fetch error: Not Found",
-    );
+    await expect(handleResponse(response)).rejects.toThrow("Fetch error: Not Found");
   });
 
   it("tolerates a non-JSON error body", async () => {
@@ -78,7 +81,10 @@ describe("handleResponse", () => {
       status: 502,
       statusText: "Bad Gateway",
     });
-    const err = await handleResponse(response).then(() => null, (e) => e);
+    const err = await handleResponse(response).then(
+      () => null,
+      (e) => e,
+    );
     expect(err).toBeInstanceOf(RPCResponseError);
     expect(err.body).toBeUndefined();
     expect(err.issues).toBeUndefined();
@@ -90,21 +96,18 @@ describe("handleResponse", () => {
       status: 400,
       statusText: "Bad Request",
     });
-    const err = await handleResponse(response).then(() => null, (e) => e);
+    const err = await handleResponse(response).then(
+      () => null,
+      (e) => e,
+    );
     expect(err.issues).toBeUndefined();
   });
 
   it("reports no hint when the body carries none", () => {
+    expect(new RPCResponseError(400, "Bad Request", { code: "VALIDATION" }).hint).toBeUndefined();
+    expect(new RPCResponseError(400, "Bad Request", { hint: 42 }).hint).toBeUndefined();
     expect(
-      new RPCResponseError(400, "Bad Request", { code: "VALIDATION" }).hint,
-    )
-      .toBeUndefined();
-    expect(
-      new RPCResponseError(400, "Bad Request", { hint: 42 }).hint,
-    ).toBeUndefined();
-    expect(
-      new RPCResponseError(400, "Bad Request", { code: "VALIDATION", data: {} })
-        .issues,
+      new RPCResponseError(400, "Bad Request", { code: "VALIDATION", data: {} }).issues,
     ).toBeUndefined();
   });
 
@@ -130,9 +133,7 @@ describe("handleResponse", () => {
       status: 404,
       statusText: "Not Found",
     });
-    await expect(handleResponse(response)).rejects.toThrow(
-      "Fetch error: Not Found",
-    );
+    await expect(handleResponse(response)).rejects.toThrow("Fetch error: Not Found");
   });
 
   it("should throw for 500 status", async () => {
@@ -140,9 +141,7 @@ describe("handleResponse", () => {
       status: 500,
       statusText: "Internal Server Error",
     });
-    await expect(handleResponse(response)).rejects.toThrow(
-      "Fetch error: Internal Server Error",
-    );
+    await expect(handleResponse(response)).rejects.toThrow("Fetch error: Internal Server Error");
   });
 });
 
@@ -174,9 +173,9 @@ describe("innerModule", () => {
   });
 
   it("should make fetch call with correct arguments", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: "ok" }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: "ok" }), { status: 200 }));
 
     const result = innerModule(
       '{"a":1}',
@@ -226,18 +225,11 @@ describe("innerModule", () => {
   });
 
   it("should make GET fetch call with args in query string", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: "ok" }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: "ok" }), { status: 200 }));
 
-    const result = innerModule(
-      '["a",1]',
-      {},
-      "same-origin",
-      "__rpc",
-      "public-fn",
-      "GET",
-    );
+    const result = innerModule('["a",1]', {}, "same-origin", "__rpc", "public-fn", "GET");
     await result.data;
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -261,11 +253,13 @@ describe("innerModule", () => {
           if (signal.aborted) {
             reject(new DOMException("The operation was aborted", "AbortError"));
           } else {
-            signal.addEventListener("abort", () => {
-              reject(
-                new DOMException("The operation was aborted", "AbortError"),
-              );
-            }, { once: true });
+            signal.addEventListener(
+              "abort",
+              () => {
+                reject(new DOMException("The operation was aborted", "AbortError"));
+              },
+              { once: true },
+            );
           }
         }),
     );
@@ -282,9 +276,9 @@ describe("getClientStub", () => {
   });
 
   it("should create stub via getClientStub and call admin prefix", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: "admin-ok" }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: "admin-ok" }), { status: 200 }));
     const adminGetUser = getClientStub("admin:rpc", "get-user");
     const { data } = adminGetUser("123");
     await expect(data).resolves.toBe("admin-ok");
@@ -295,9 +289,9 @@ describe("getClientStub", () => {
   });
 
   it("should support GET via getClientStub", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: "ok" }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: "ok" }), { status: 200 }));
     const fn = getClientStub("admin:rpc", "stats", { method: "GET" });
     // One input: several values travel as one array, nested inside the
     // wire's own array.
@@ -309,9 +303,9 @@ describe("getClientStub", () => {
   });
 
   it("should support text/plain via getClientStub", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: "ok" }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: "ok" }), { status: 200 }));
     const fn = getClientStub("__rpc", "echo", { contentType: "text/plain" });
     await fn("hello").data;
     expect(fetchMock).toHaveBeenCalledWith(
@@ -321,9 +315,9 @@ describe("getClientStub", () => {
   });
 
   it("should support urlencoded via getClientStub", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: "ok" }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: "ok" }), { status: 200 }));
     const fn = getClientStub("__rpc", "echo", {
       contentType: "application/x-www-form-urlencoded",
     });
@@ -337,9 +331,9 @@ describe("getClientStub", () => {
   });
 
   it("should support multipart via getClientStub", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: "ok" }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: "ok" }), { status: 200 }));
     const fd = new FormData();
     fd.append("file", new Blob(["hi"]));
     // `FormData` is not JSON, so a multipart stub declares it explicitly —
@@ -414,15 +408,11 @@ describe("unwrapEnvelope", () => {
   });
 
   it("should throw on a top-level error body", () => {
-    expect(() => unwrapEnvelope({ error: "Function not found" })).toThrow(
-      "Function not found",
-    );
+    expect(() => unwrapEnvelope({ error: "Function not found" })).toThrow("Function not found");
   });
 
   it("should stringify a non-string top-level error", () => {
-    expect(() => unwrapEnvelope({ error: { code: 401 } })).toThrow(
-      "[object Object]",
-    );
+    expect(() => unwrapEnvelope({ error: { code: 401 } })).toThrow("[object Object]");
   });
 
   it("should NOT throw for validation-as-data ({ data: { error } })", () => {
@@ -471,9 +461,7 @@ describe("fieldErrors", () => {
     const err = new RPCResponseError(
       400,
       "Bad Request",
-      body([
-        { path: "address.city", message: "required" },
-      ]),
+      body([{ path: "address.city", message: "required" }]),
     );
     expect(fieldErrors(err)).toEqual({ "address.city": ["required"] });
   });
@@ -482,9 +470,7 @@ describe("fieldErrors", () => {
     const err = new RPCResponseError(
       400,
       "Bad Request",
-      body([
-        { path: "", message: "not a number" },
-      ]),
+      body([{ path: "", message: "not a number" }]),
     );
     expect(fieldErrors(err)).toEqual({ "": ["not a number"] });
   });
@@ -492,50 +478,36 @@ describe("fieldErrors", () => {
   it("is validator-agnostic: it reads the normalised shape, not a library's", () => {
     // Four libraries, four message wordings, one shape. The examples render all
     // four through this function and none of them knows which produced the body.
-    for (
-      const message of [
-        "Invalid type: Expected number but received NaN",
-        "Invalid input: expected int, received number",
-        "age must be an integer (was 3.7)",
-        "Expected an integer, actual 3.7",
-      ]
-    ) {
-      const err = new RPCResponseError(
-        400,
-        "Bad Request",
-        body([
-          { path: "age", message },
-        ]),
-      );
+    for (const message of [
+      "Invalid type: Expected number but received NaN",
+      "Invalid input: expected int, received number",
+      "age must be an integer (was 3.7)",
+      "Expected an integer, actual 3.7",
+    ]) {
+      const err = new RPCResponseError(400, "Bad Request", body([{ path: "age", message }]));
       expect(fieldErrors(err)).toEqual({ age: [message] });
     }
   });
 
   it("treats a missing path as the root, since the spec makes it optional", () => {
-    const err = new RPCResponseError(
-      400,
-      "Bad Request",
-      body([
-        { message: "no path at all" },
-      ]),
-    );
+    const err = new RPCResponseError(400, "Bad Request", body([{ message: "no path at all" }]));
     expect(fieldErrors(err)).toEqual({ "": ["no path at all"] });
   });
 
   it("returns an empty object for a production rejection, which is stripped", () => {
-    expect(fieldErrors(
-      new RPCResponseError(400, "Bad Request", {
-        error: "Bad Request",
-      }),
-    )).toEqual({});
+    expect(
+      fieldErrors(
+        new RPCResponseError(400, "Bad Request", {
+          error: "Bad Request",
+        }),
+      ),
+    ).toEqual({});
   });
 
   it("returns an empty object for anything that is not a validation failure", () => {
     expect(fieldErrors(new Error("boom"))).toEqual({});
     expect(fieldErrors(null)).toEqual({});
-    expect(fieldErrors(new RPCResponseError(500, "Server Error", {}))).toEqual(
-      {},
-    );
+    expect(fieldErrors(new RPCResponseError(500, "Server Error", {}))).toEqual({});
   });
 });
 
@@ -544,7 +516,10 @@ describe("fieldErrorText", () => {
     error: "Validation failed",
     code: "VALIDATION",
     data: {
-      issues: [{ path: "a", message: "one" }, { path: "a", message: "two" }],
+      issues: [
+        { path: "a", message: "one" },
+        { path: "a", message: "two" },
+      ],
     },
   });
 
@@ -662,10 +637,7 @@ describe("fieldErrors with a production body", () => {
   });
 
   it("still surfaces the function-wide hint in production", () => {
-    const err = withIssues(
-      [{ path: "a" }],
-      "check the highlighted fields",
-    );
+    const err = withIssues([{ path: "a" }], "check the highlighted fields");
     expect(fieldErrorHint(err, "a")).toBe("check the highlighted fields");
   });
 

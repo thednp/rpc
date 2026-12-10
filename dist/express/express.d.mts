@@ -1,3 +1,4 @@
+/** @module Express adapter. Re-exports middleware factories, helpers, and types for integrating RPC with Express or Connect-compatible servers. */
 import { Connect, ViteDevServer } from "vite";
 import { AdapterName, BodyResult, MiddlewareOptions } from "@thednp/rpc";
 import { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "node:http";
@@ -10,7 +11,6 @@ import "fastify";
 import "fastify-plugin";
 import "koa";
 import "h3";
-//#region src/types.d.ts
 // primitives and their compositions
 /**
  * Primitive JSON values, including `undefined` for optional parameters.
@@ -30,8 +30,6 @@ type JsonArray = (FormData | JsonValue)[];
  * Any JSON-serializable value: primitive, array, or object.
  */
 type JsonValue = JsonPrimitive | JsonArray | JsonObject;
-//#endregion
-//#region src/adapter-types.d.ts
 /**
  * Wraps a server response to normalize status, header, and send operations
  * across Node `ServerResponse` and framework response objects.
@@ -69,8 +67,6 @@ type RequestDetails = {
   /** HTTP method (GET, POST, etc.) */
   method: string | undefined;
 };
-//#endregion
-//#region src/express/types.d.ts
 /**
  * Express-specific middleware options, constrained to the `"express"` adapter.
  */
@@ -92,8 +88,6 @@ interface ExpressMiddlewareHooks {
    */
   handler: (req: IncomingMessage | Request, res: ServerResponse | Response$1, next: Connect.NextFunction | NextFunction) => Promise<void>;
 }
-//#endregion
-//#region src/express/createMiddleware.d.ts
 /**
  * Creates an Express middleware with optional path and rpcPrefix filtering.
  * Middleware names are deduplicated — reusing a name throws an error.
@@ -112,8 +106,6 @@ export declare const createMiddleware: ExpressMiddlewareFn;
  * @returns An Express middleware function
  */
 export declare const createRPCMiddleware: ExpressMiddlewareFn;
-//#endregion
-//#region src/express/helpers.d.ts
 /**
  * Convenience function to load RPC config and attach the RPC middleware to an Express app.
  * Dynamically imports loadRPCConfig and creates the middleware with loaded options.
@@ -180,6 +172,5 @@ export declare const getRequestDetails: (request: Request | IncomingMessage) => 
  * @returns A ResponseDetails object with setHeader, setStatusCode, and sendResponse helpers
  */
 export declare const getResponseDetails: (response: Response$1 | ServerResponse) => ResponseDetails;
-//#endregion
 export type { Express, ExpressApp, ExpressMiddlewareFn, ExpressMiddlewareHooks, ExpressMiddlewareOptions, ExpressNext, ExpressRequest, ExpressResponse, RequestDetails, ResponseDetails };
 //# sourceMappingURL=express.d.mts.map

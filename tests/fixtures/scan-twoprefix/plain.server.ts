@@ -3,7 +3,4 @@
 // be scanned after the first.
 import { createServerFunction } from "../../../src/createFunction.ts";
 
-export const plainFn = createServerFunction(
-  "plainFn",
-  async () => ({ data: "plain" }),
-);
+export const plainFn = createServerFunction("plainFn", async () => ({ data: "plain" }));

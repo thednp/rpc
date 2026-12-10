@@ -1,15 +1,10 @@
 import { hydrateRoot } from "react-dom/client";
-import {
-  HydrationBoundary,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { HydrationBoundary, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { DehydratedState } from "@tanstack/react-query";
 import { App } from "./App";
 
-const state = (
-  window as Window & { __REACT_QUERY_STATE__?: DehydratedState }
-).__REACT_QUERY_STATE__;
+const state = (window as Window & { __REACT_QUERY_STATE__?: DehydratedState })
+  .__REACT_QUERY_STATE__;
 
 const queryClient = new QueryClient({
   defaultOptions: {

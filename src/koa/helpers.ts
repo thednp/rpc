@@ -10,10 +10,7 @@ import { createRPCMiddleware } from "./createMiddleware.ts";
  * Dynamically imports loadRPCConfig and registers the middleware.
  * @param app - Koa application instance
  */
-export async function attachRPC(
-  app: Koa,
-  overrides?: MiddlewareOptions<"koa">,
-) {
+export async function attachRPC(app: Koa, overrides?: MiddlewareOptions<"koa">) {
   // The main plugin entry statically imports Vite, so loadRPCConfig is
   // imported lazily: function bundles that never call attachRPC (e.g.
   // serverless functions) keep Vite out of the bundle (or externalized).
@@ -71,10 +68,7 @@ export function attachVite(app: Koa, vite: ViteDevServer): void {
  * @param ctx - Koa context
  * @returns A promise resolving to the parsed body with its content type
  */
-export const readBody = (
-  ctx: KoaContext,
-  limit?: number,
-): Promise<BodyResult> => {
+export const readBody = (ctx: KoaContext, limit?: number): Promise<BodyResult> => {
   const declared = ctx.request.headers["content-type"];
 
   // koa-bodyparser (or any equivalent) has already decoded the body.
@@ -95,11 +89,7 @@ export const readBody = (
  * @param location - The URL to redirect to
  * @param status - HTTP status code, defaults to 303
  */
-export const redirect = (
-  ctx: KoaContext,
-  location: string,
-  status = 303,
-): void => {
+export const redirect = (ctx: KoaContext, location: string, status = 303): void => {
   ctx.redirect(location);
   ctx.status = status;
 };

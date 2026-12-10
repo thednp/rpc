@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { field, schema } from "../src/schema.ts";
 import { decodeFormFlash, FLASH_PARAM } from "../src/form-fallback.ts";
@@ -12,24 +12,11 @@ import {
   redirect as serverRedirect,
   // sendResponse,
 } from "../src/context.ts";
-import {
-  attachRPC,
-  attachVite,
-  readBody,
-  redirect,
-  viteMiddleware,
-} from "../src/hono/helpers.ts";
-import {
-  createMiddleware,
-  createRPCMiddleware,
-} from "../src/hono/createMiddleware.ts";
+import { attachRPC, attachVite, readBody, redirect, viteMiddleware } from "../src/hono/helpers.ts";
+import { createMiddleware, createRPCMiddleware } from "../src/hono/createMiddleware.ts";
 import { createServerFunction } from "../src/createFunction.ts";
 import { ValidationError } from "../src/server-helpers.ts";
-import {
-  makeHonoContext,
-  makeHonoNext,
-  seedServerMap,
-} from "./fixtures/hono.ts";
+import { makeHonoContext, makeHonoNext, seedServerMap } from "./fixtures/hono.ts";
 
 beforeEach(() => {
   serverFunctionsMap.clear();
@@ -220,11 +207,7 @@ describe("Hono helpers", () => {
       const next = makeHonoNext();
       const result = mw(c, next);
       // In Node.js (typeof Bun === "undefined"), the Node path is taken
-      expect(vite.middlewares).toHaveBeenCalledWith(
-        ee,
-        c.env.outgoing,
-        expect.any(Function),
-      );
+      expect(vite.middlewares).toHaveBeenCalledWith(ee, c.env.outgoing, expect.any(Function));
       await expect(result).resolves.toBeUndefined();
     });
   });
@@ -260,8 +243,7 @@ describe("Hono createMiddleware", () => {
 
   it("should throw on duplicate name", async () => {
     createMiddleware({ name: "hono-dup", handler: vi.fn() });
-    expect(() => createMiddleware({ name: "hono-dup", handler: vi.fn() }))
-      .toThrow("hono-dup");
+    expect(() => createMiddleware({ name: "hono-dup", handler: vi.fn() })).toThrow("hono-dup");
   });
 
   it("should call next() when no handler provided", async () => {
@@ -377,11 +359,7 @@ describe("Hono createRPCMiddleware", () => {
 
     it("dispatches a well-formed JSON body", async () => {
       createServerFunction("hono-env", vi.fn().mockResolvedValue("ok"));
-      const res = await call(
-        "/__rpc/hono-env",
-        ["hi"],
-        "application/json",
-      );
+      const res = await call("/__rpc/hono-env", ["hi"], "application/json");
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ data: "ok" });
     });
@@ -446,10 +424,7 @@ describe("Hono createRPCMiddleware", () => {
       // parsed object: `c.req.json()` caches the text and parses it itself
       // afterwards, so handing that straight to a pre-parsed path would return
       // the caller a string and silently lose the object.
-      createServerFunction(
-        "hono-precached",
-        vi.fn().mockResolvedValue("ok"),
-      );
+      createServerFunction("hono-precached", vi.fn().mockResolvedValue("ok"));
       const app = new Hono();
       app.use("*", async (c, next) => {
         await c.req.json();
@@ -478,10 +453,9 @@ describe("Hono createRPCMiddleware", () => {
       const app = new Hono();
       app.use(createRPCMiddleware({ origin: "http://localhost" }));
       const res = await app.fetch(
-        new Request(
-          "http://localhost/__rpc/hono-malformed-args?args=not%20json",
-          { headers: { origin: "http://localhost" } },
-        ),
+        new Request("http://localhost/__rpc/hono-malformed-args?args=not%20json", {
+          headers: { origin: "http://localhost" },
+        }),
       );
       expect(fn).not.toHaveBeenCalled();
       expect(res.status).toBe(400);
@@ -495,17 +469,11 @@ describe("Hono createRPCMiddleware", () => {
     const c = makeHonoContext({ path: "/__rpc/noSuchFn" });
     const next = makeHonoNext();
     await mw(c, next);
-    expect(c.json).toHaveBeenCalledWith(
-      { error: "Function not found" },
-      404,
-    );
+    expect(c.json).toHaveBeenCalledWith({ error: "Function not found" }, 404);
   });
 
   it("should return 200 with result for known function", async () => {
-    createServerFunction(
-      "hono-hello",
-      vi.fn().mockResolvedValue("hello hono"),
-    );
+    createServerFunction("hono-hello", vi.fn().mockResolvedValue("hello hono"));
     const mw = createRPCMiddleware();
     const c = makeHonoContext({
       path: "/__rpc/hono-hello",
@@ -518,10 +486,7 @@ describe("Hono createRPCMiddleware", () => {
   });
 
   it("should use default prefix when rpcPrefix is undefined", async () => {
-    createServerFunction(
-      "hono-hello",
-      vi.fn().mockResolvedValue("hello hono"),
-    );
+    createServerFunction("hono-hello", vi.fn().mockResolvedValue("hello hono"));
     const mw = createRPCMiddleware({ rpcPrefix: undefined });
     const c = makeHonoContext({
       path: "/__rpc/hono-hello",
@@ -583,9 +548,13 @@ describe("Hono createRPCMiddleware", () => {
     createServerFunction(
       "hono-send",
       vi.fn().mockImplementation(async () => {
-        getRequestContext().send?.(429, { error: "Rate limit exceeded" }, {
-          "retry-after": "30",
-        });
+        getRequestContext().send?.(
+          429,
+          { error: "Rate limit exceeded" },
+          {
+            "retry-after": "30",
+          },
+        );
         return "ignored";
       }),
     );
@@ -598,11 +567,10 @@ describe("Hono createRPCMiddleware", () => {
     c.body = vi.fn(() => new Response());
     const next = makeHonoNext();
     const result = await mw(c, next);
-    expect(c.body).toHaveBeenCalledWith(
-      JSON.stringify({ error: "Rate limit exceeded" }),
-      429,
-      { "content-type": "application/json", "retry-after": "30" },
-    );
+    expect(c.body).toHaveBeenCalledWith(JSON.stringify({ error: "Rate limit exceeded" }), 429, {
+      "content-type": "application/json",
+      "retry-after": "30",
+    });
     expect(result).toBeInstanceOf(Response);
     expect(c.json).not.toHaveBeenCalled();
   });
@@ -681,18 +649,11 @@ describe("Hono createRPCMiddleware", () => {
     });
     const next = makeHonoNext();
     await mw(c, next);
-    expect(c.json).toHaveBeenCalledWith(
-      { error: "Unsupported Media Type" },
-      415,
-    );
+    expect(c.json).toHaveBeenCalledWith({ error: "Unsupported Media Type" }, 415);
   });
 
   it("should return 415 when text-declared function gets json body", async () => {
-    createServerFunction(
-      "textFn",
-      vi.fn().mockResolvedValue("ok"),
-      { contentType: "text/plain" },
-    );
+    createServerFunction("textFn", vi.fn().mockResolvedValue("ok"), { contentType: "text/plain" });
     const mw = createRPCMiddleware();
     const c = makeHonoContext({
       method: "POST",
@@ -702,19 +663,12 @@ describe("Hono createRPCMiddleware", () => {
     });
     const next = makeHonoNext();
     await mw(c, next);
-    expect(c.json).toHaveBeenCalledWith(
-      { error: "Unsupported Media Type" },
-      415,
-    );
+    expect(c.json).toHaveBeenCalledWith({ error: "Unsupported Media Type" }, 415);
   });
 
   it("should accept urlencoded body for multipart-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "mpFn",
-      fn,
-      { contentType: "multipart/form-data" },
-    );
+    createServerFunction("mpFn", fn, { contentType: "multipart/form-data" });
     const mw = createRPCMiddleware();
     const c = makeHonoContext({
       method: "POST",
@@ -732,18 +686,13 @@ describe("Hono createRPCMiddleware", () => {
 
   it("should accept multipart body for urlencoded-declared function (lenient forms)", async () => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction(
-      "urlFn",
-      fn,
-      { contentType: "application/x-www-form-urlencoded" },
-    );
+    createServerFunction("urlFn", fn, { contentType: "application/x-www-form-urlencoded" });
     const mw = createRPCMiddleware();
     const c = makeHonoContext({
       method: "POST",
       path: "/__rpc/urlFn",
       headers: { "content-type": "multipart/form-data; boundary=xyz" },
-      body:
-        '--xyz\r\nContent-Disposition: form-data; name="a"\r\n\r\n1\r\n--xyz--\r\n',
+      body: '--xyz\r\nContent-Disposition: form-data; name="a"\r\n\r\n1\r\n--xyz--\r\n',
     });
     const next = makeHonoNext();
     await mw(c, next);
@@ -808,18 +757,12 @@ describe("Hono createRPCMiddleware", () => {
   it("should return 500 on handler error", async () => {
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
-    createServerFunction(
-      "errFn",
-      vi.fn().mockRejectedValue(new Error("hono oops")),
-    );
+    createServerFunction("errFn", vi.fn().mockRejectedValue(new Error("hono oops")));
     const mw = createRPCMiddleware();
     const c = makeHonoContext({ path: "/__rpc/errFn", method: "POST" });
     const next = makeHonoNext();
     await mw(c, next);
-    expect(c.json).toHaveBeenCalledWith(
-      { error: "Internal Server Error" },
-      500,
-    );
+    expect(c.json).toHaveBeenCalledWith({ error: "Internal Server Error" }, 500);
     process.env.NODE_ENV = prevEnv;
   });
 
@@ -838,10 +781,7 @@ describe("Hono createRPCMiddleware", () => {
     const c = makeHonoContext({ path: "/__rpc/hono-get-only", method: "GET" });
     const next = makeHonoNext();
     await mw(c, next);
-    expect(c.json).toHaveBeenCalledWith(
-      { error: "Method Not Allowed" },
-      405,
-    );
+    expect(c.json).toHaveBeenCalledWith({ error: "Method Not Allowed" }, 405);
   });
 
   it("should dispatch GET functions with ?args= query params", async () => {
@@ -849,11 +789,7 @@ describe("Hono createRPCMiddleware", () => {
     createServerFunction("hono-public", fn, { method: "GET" });
     const mw = createRPCMiddleware();
     const c = makeHonoContext({
-      path: `/__rpc/hono-public?args=${
-        encodeURIComponent(
-          JSON.stringify(["news"]),
-        )
-      }`,
+      path: `/__rpc/hono-public?args=${encodeURIComponent(JSON.stringify(["news"]))}`,
       method: "GET",
     });
     const next = makeHonoNext();
@@ -1160,9 +1096,7 @@ describe("Hono createRPCMiddleware", () => {
       body: JSON.stringify({ email: 5 }),
     });
     await mw(plain, makeHonoNext());
-    expect(
-      (plain.json.mock.calls.at(-1)?.[0] as { hint?: string }).hint,
-    ).toBe(
+    expect((plain.json.mock.calls.at(-1)?.[0] as { hint?: string }).hint).toBe(
       "input did not match the function's schema; see wiki/server-functions.md#input-validation",
     );
   });
@@ -1195,11 +1129,7 @@ describe("hono onDispatch", () => {
   const HOST = "http://localhost";
   const seen: DispatchContext[] = [];
 
-  const go = async (
-    path: string,
-    body: unknown = [],
-    headers: Record<string, string> = {},
-  ) => {
+  const go = async (path: string, body: unknown = [], headers: Record<string, string> = {}) => {
     const app = new Hono();
     app.use(
       createRPCMiddleware({
@@ -1267,12 +1197,14 @@ describe("hono onDispatch", () => {
   it("records the origin rejection", async () => {
     createServerFunction("hono-forbidden", vi.fn().mockResolvedValue("ok"));
     const app = new Hono();
-    app.use(createRPCMiddleware({
-      origin: HOST,
-      onDispatch: (ctx: DispatchContext) => {
-        seen.push(ctx);
-      },
-    }));
+    app.use(
+      createRPCMiddleware({
+        origin: HOST,
+        onDispatch: (ctx: DispatchContext) => {
+          seen.push(ctx);
+        },
+      }),
+    );
     const res = await app.fetch(
       new Request(`${HOST}/__rpc/hono-forbidden`, {
         headers: { origin: "https://evil.test" },
@@ -1283,10 +1215,7 @@ describe("hono onDispatch", () => {
   });
 
   it("records a thrown handler as a server error", async () => {
-    createServerFunction(
-      "hono-boom",
-      vi.fn().mockRejectedValue(new Error("b")),
-    );
+    createServerFunction("hono-boom", vi.fn().mockRejectedValue(new Error("b")));
     const { status } = await go("/__rpc/hono-boom");
     expect(status).toBe(500);
     expect(seen[0]).toMatchObject({
@@ -1317,12 +1246,14 @@ describe("hono onDispatch", () => {
       contentType: "text/plain",
     });
     const app = new Hono();
-    app.use(createRPCMiddleware({
-      origin: HOST,
-      onDispatch: (ctx: DispatchContext) => {
-        seen.push(ctx);
-      },
-    }));
+    app.use(
+      createRPCMiddleware({
+        origin: HOST,
+        onDispatch: (ctx: DispatchContext) => {
+          seen.push(ctx);
+        },
+      }),
+    );
     const res = await app.fetch(
       new Request(`${HOST}/__rpc/hono-text`, {
         method: "POST",
@@ -1342,12 +1273,14 @@ describe("hono onDispatch", () => {
     const handler = vi.fn().mockResolvedValue("ok");
     createServerFunction("hono-noargs", handler, { method: "GET" });
     const app = new Hono();
-    app.use(createRPCMiddleware({
-      origin: HOST,
-      onDispatch: (ctx: DispatchContext) => {
-        seen.push(ctx);
-      },
-    }));
+    app.use(
+      createRPCMiddleware({
+        origin: HOST,
+        onDispatch: (ctx: DispatchContext) => {
+          seen.push(ctx);
+        },
+      }),
+    );
     const res = await app.fetch(
       new Request(`${HOST}/__rpc/hono-noargs`, { headers: { origin: HOST } }),
     );
@@ -1364,12 +1297,14 @@ describe("hono onDispatch", () => {
       handler: (async () => "bare") as never,
     } as never);
     const app = new Hono();
-    app.use(createRPCMiddleware({
-      origin: HOST,
-      onDispatch: (ctx: DispatchContext) => {
-        seen.push(ctx);
-      },
-    }));
+    app.use(
+      createRPCMiddleware({
+        origin: HOST,
+        onDispatch: (ctx: DispatchContext) => {
+          seen.push(ctx);
+        },
+      }),
+    );
     const res = await app.fetch(
       new Request(`${HOST}/__rpc/no-options`, {
         method: "POST",
@@ -1384,12 +1319,14 @@ describe("hono onDispatch", () => {
   it("does not take down the request when the hook throws", async () => {
     createServerFunction("hono-throw", vi.fn().mockResolvedValue("ok"));
     const app = new Hono();
-    app.use(createRPCMiddleware({
-      origin: HOST,
-      onDispatch: () => {
-        throw new Error("log exploded");
-      },
-    }));
+    app.use(
+      createRPCMiddleware({
+        origin: HOST,
+        onDispatch: () => {
+          throw new Error("log exploded");
+        },
+      }),
+    );
     const res = await app.fetch(
       new Request(`${HOST}/__rpc/hono-throw`, {
         method: "POST",
@@ -1492,11 +1429,7 @@ describe("Hono bodyLimit", () => {
     app.use(createRPCMiddleware({ origin: HOST, bodyLimit: 64 }));
 
     const res = await app.fetch(
-      post(
-        "x".repeat(4096),
-        { "content-type": "text/plain" },
-        "hono-limit-text",
-      ),
+      post("x".repeat(4096), { "content-type": "text/plain" }, "hono-limit-text"),
     );
     expect(res.status).toBe(413);
   });
@@ -1522,15 +1455,16 @@ describe("Hono body cache", () => {
     fnContentType: "json" | "text" = "json",
   ) => {
     const fn = vi.fn().mockResolvedValue("ok");
-    createServerFunction("hono-cache", fn, {
-      ...(fnContentType === "text" ? { contentType: "text/plain" } : {}),
-    });
+    createServerFunction(
+      "hono-cache",
+      fn,
+      fnContentType === "text" ? { contentType: "text/plain" } : {},
+    );
     const app = new Hono();
     app.use("*", async (c, next) => {
       // Hono types the cache as `Partial<Body>`, so a dynamic key needs the cast
       // the production code also needs.
-      (c.req.bodyCache as Record<string, Promise<unknown>>)[key] = Promise
-        .resolve(value);
+      (c.req.bodyCache as Record<string, Promise<unknown>>)[key] = Promise.resolve(value);
       await next();
     });
     app.use(createRPCMiddleware({ origin: HOST }));
@@ -1545,11 +1479,7 @@ describe("Hono body cache", () => {
   };
 
   it("parses a cached raw text body, which is what c.req.json() leaves", async () => {
-    const { res, fn } = await withCache(
-      "text",
-      '{"n":7}',
-      "application/json",
-    );
+    const { res, fn } = await withCache("text", '{"n":7}', "application/json");
     expect(res.status).toBe(200);
     // The text must be parsed, not handed through as a string.
     expect(fn).toHaveBeenCalledWith(expect.anything(), { n: 7 });
@@ -1635,12 +1565,11 @@ describe("Hono no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("bad");
     await mw(ctx as never, makeHonoNext());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toContain(
-      "/contact",
-    );
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toContain("/contact");
     const flash = decodeFormFlash(
-      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost")
-        .searchParams.get(FLASH_PARAM)!,
+      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost").searchParams.get(
+        FLASH_PARAM,
+      )!,
     );
     expect(flash!.errors?.age).toBeDefined();
     expect(handler).not.toHaveBeenCalled();
@@ -1659,7 +1588,7 @@ describe("Hono no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("bad", "application/json");
     await mw(ctx as never, makeHonoNext());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toBe(null);
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toBe(null);
   });
 
   it("redirects a successful navigation to the author's target", async () => {
@@ -1671,31 +1600,26 @@ describe("Hono no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("ok");
     await mw(ctx as never, makeHonoNext());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toContain(
-      "/thanks",
-    );
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toContain("/thanks");
     // A success carries no failure to report, so no flash at all.
     expect(
-      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost")
-        .searchParams.get(FLASH_PARAM),
+      new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost").searchParams.get(
+        FLASH_PARAM,
+      ),
     ).toBeNull();
   });
 
   // A real fault must not be laundered into a friendly redirect.
   it("keeps an unexpected throw a 500 even on a navigation", async () => {
-    createServerFunction(
-      "contact",
-      vi.fn().mockRejectedValue(new Error("boom")),
-      {
-        method: "POST",
-        contentType: "application/x-www-form-urlencoded",
-        fallback: "/contact",
-      },
-    );
+    createServerFunction("contact", vi.fn().mockRejectedValue(new Error("boom")), {
+      method: "POST",
+      contentType: "application/x-www-form-urlencoded",
+      fallback: "/contact",
+    });
     const mw = createRPCMiddleware();
     const ctx = formCtx("ok");
     await mw(ctx as never, makeHonoNext());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toBe(null);
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toBe(null);
   });
 
   it("replays only the fields the author named", async () => {
@@ -1708,10 +1632,7 @@ describe("Hono no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("replay");
     await mw(ctx as never, makeHonoNext());
-    const url = new URL(
-      ctx.redirect.mock.calls[0]?.[0] as string,
-      "http://localhost",
-    );
+    const url = new URL(ctx.redirect.mock.calls[0]?.[0] as string, "http://localhost");
     const flash = decodeFormFlash(url.searchParams.get(FLASH_PARAM)!);
     expect(flash!.values).toEqual({ note: "hello" });
     expect(url.search).not.toContain("nope");
@@ -1726,7 +1647,7 @@ describe("Hono no-JS form fallback (dispatch)", () => {
     const mw = createRPCMiddleware();
     const ctx = formCtx("bad");
     await mw(ctx as never, makeHonoNext());
-    expect(ctx.redirect.mock.calls[0]?.[0] as string ?? null).toBe(null);
+    expect((ctx.redirect.mock.calls[0]?.[0] as string) ?? null).toBe(null);
   });
 });
 

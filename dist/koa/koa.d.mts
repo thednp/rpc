@@ -1,5 +1,6 @@
+/** @module Koa adapter. Re-exports middleware factories, helpers, and types for integrating RPC with Koa. */
 import Koa, { Context, Context as KoaRequest, Next, Next as KoaNext } from "koa";
-import { AdapterName, BodyResult, JsonValue, MiddlewareOptions } from "@thednp/rpc";
+import { AdapterName, BodyResult, JsonValue as JsonValue$1, MiddlewareOptions } from "@thednp/rpc";
 import { IncomingHttpHeaders, ServerResponse as KoaResponse } from "node:http";
 import { ViteDevServer } from "vite";
 import "express";
@@ -10,7 +11,6 @@ import "hono/factory";
 import "fastify";
 import "fastify-plugin";
 import "h3";
-//#region src/types.d.ts
 // primitives and their compositions
 /**
  * Primitive JSON values, including `undefined` for optional parameters.
@@ -20,18 +20,16 @@ type JsonPrimitive = string | number | boolean | null | undefined;
  * A JSON object whose values are JSON values or arrays.
  */
 type JsonObject = {
-  [key: string]: JsonValue$1 | JsonArray;
+  [key: string]: JsonValue | JsonArray;
 };
 /**
  * A JSON array of JSON values.
  */
-type JsonArray = (FormData | JsonValue$1)[];
+type JsonArray = (FormData | JsonValue)[];
 /**
  * Any JSON-serializable value: primitive, array, or object.
  */
-type JsonValue$1 = JsonPrimitive | JsonArray | JsonObject;
-//#endregion
-//#region src/adapter-types.d.ts
+type JsonValue = JsonPrimitive | JsonArray | JsonObject;
 /**
  * Wraps a server response to normalize status, header, and send operations
  * across Node `ServerResponse` and framework response objects.
@@ -50,7 +48,7 @@ type ResponseDetails = {
   /** Sets the response status code */
   setStatusCode: (code: number) => void;
   /** Sends a JSON response with the given status code and output */
-  sendResponse: (code: number, output: JsonValue$1) => void;
+  sendResponse: (code: number, output: JsonValue) => void;
 };
 /**
  * Normalized view of an incoming request: URL parts, headers, and method.
@@ -69,8 +67,6 @@ type RequestDetails = {
   /** HTTP method (GET, POST, etc.) */
   method: string | undefined;
 };
-//#endregion
-//#region src/koa/types.d.ts
 /**
  * Koa-specific middleware options, constrained to the `"koa"` adapter.
  */
@@ -81,7 +77,7 @@ type KoaMiddlewareOptions = MiddlewareOptions<"koa">;
 interface KoaContext extends Context {
   /** Koa request with an optional parsed JSON/plain-text body */
   request: Context["request"] & {
-    body?: string | JsonValue;
+    body?: string | JsonValue$1;
   };
 }
 /**
@@ -100,8 +96,6 @@ interface KoaMiddlewareHooks {
  * the Koa-compatible handler.
  */
 type KoaMiddlewareFn = <A extends AdapterName = "koa">(initialOptions?: Partial<KoaMiddlewareOptions>) => KoaMiddlewareHooks["handler"];
-//#endregion
-//#region src/koa/createMiddleware.d.ts
 /**
  * Creates a Koa middleware with optional path and rpcPrefix filtering.
  * Middleware names are deduplicated. Prefix and path regexes are compiled once at creation time.
@@ -118,8 +112,6 @@ export declare const createMiddleware: KoaMiddlewareFn;
  * @returns A Koa middleware function
  */
 export declare const createRPCMiddleware: KoaMiddlewareFn;
-//#endregion
-//#region src/koa/helpers.d.ts
 /**
  * Convenience function to load RPC config and attach the RPC middleware to a Koa app.
  * Dynamically imports loadRPCConfig and registers the middleware.
@@ -153,6 +145,5 @@ export declare const readBody: (ctx: KoaContext, limit?: number) => Promise<Body
  * @param status - HTTP status code, defaults to 303
  */
 export declare const redirect: (ctx: KoaContext, location: string, status?: number) => void;
-//#endregion
 export type { Koa, Koa as KoaApp, KoaContext, KoaMiddlewareFn, KoaMiddlewareHooks, KoaMiddlewareOptions, KoaNext, KoaRequest, KoaResponse, RequestDetails, ResponseDetails };
 //# sourceMappingURL=koa.d.mts.map

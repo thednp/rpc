@@ -13,27 +13,26 @@ pnpm dev:koa # Run examples/koa dev server
 pnpm dev:react-query # Run examples/react-query dev server
 pnpm dev:solid-query # Run examples/solid-query dev server
 pnpm dev:ssr # Run examples/ssr dev server
-pnpm lint # Lint + typecheck (deno lint + tsc src + tsc tests)
-pnpm test # Run tests once with coverage (vitest run --coverage)
+pnpm lint # Lint + typecheck (vp lint src + tsc src + tsc tests)
+pnpm test # Run tests once with coverage (vp test)
 pnpm test:watch # Run tests in watch mode with coverage
 pnpm test:ui # Run tests with UI
 pnpm test:dev # Run examples in dev mode (scripts/dev-test)
 pnpm test:prod # Run examples in prod preview (scripts/dev-test --mode=preview)
-pnpm lint:ts # deno lint src
-pnpm fix:ts # deno lint src --fix
+pnpm lint:ts # vp lint src
+pnpm fix:ts # vp lint src --fix
 pnpm check:ts # tsc -noEmit
-pnpm format # deno fmt src tests examples/**/src
-pnpm format:check # deno fmt --check (what CI runs — never rewrites)
+pnpm format # vp fmt (oxfmt)
+pnpm format:check # vp fmt --check (never rewrites)
 pnpm clean # Remove build artifacts and caches
-pnpm build # tsdown (outputs to dist/)
+pnpm build # vp pack (tsdown under Vite+, outputs to dist/)
 pnpm up:examples # Update all example deps (to latest published @thednp/rpc + latest example deps)
 pnpm up:examples:lib # Sync examples to the latest published @thednp/rpc version
-pnpm up:root # Update root deps
-pnpm up:deno # deno update + sync deno.json deps
+pnpm up:root # Update root deps + catalog (vp up --latest)
 pnpm upd # Update all deps (up:examples + up:examples:lib + up:root)
 pnpm audit:src # Audit src deps
-pnpm prepareOnly # upd + up:deno + lint + format + audit:src + build
-pnpm release # Publish npm + jsr (scripts/release.js)
+pnpm prepareOnly # upd + lint + format + audit:src + build
+pnpm release # Publish to npm (scripts/release.js)
 ```
 
 ## Build Order
@@ -69,20 +68,20 @@ Each example follows the same structure:
 
 > Note: the `react-query` example is SSR with React 19 + `@tanstack/react-query` (Express adapter). It prefetches queries in `entry-server.tsx`, dehydrates them into `window.__REACT_QUERY_STATE__`, and hydrates on the client via `HydrationBoundary`.
 >
-> Note: the `solid-query` example is SSR with Solid + `@tanstack/solid-query` (Express adapter). The greeting is prefetched and serialized with `renderToStringAsync`; the GET form mirrors the `react-query` example (disabled `createQuery` + `refetch()` on submit). That pattern used to hang SSR on `@tanstack/solid-query` ≤ 5.101.x — a never-settling `promise` in the observer result under the forced `experimental_prefetchInRender` (see `wiki/client-usage.md`) — and the example carried a `queryClient.fetchQuery()` workaround for it; upstream removed the mechanism in 5.102.0 (TanStack/query#11221), the example requires `^5.104.0`, so the workaround is gone. Do not reintroduce it.
+> Note: the `solid-query` example is SSR with **Solid 2** + `@tanstack/solid-query` v6 (Express adapter): `solid-js` ^2 with `@solidjs/web` (the `solid-js/web` subpath is gone), `@solidjs/vite-plugin` ^3 (`jsxImportSource: "@solidjs/web"`), and `@tanstack/solid-query` `^6.0.0-rc.6` (v5 peers `solid-js ^1` and cannot be used). The greeting is prefetched and rendered synchronously with `renderToString` (Solid 2 dropped `renderToStringAsync` — prefetch first, then render); primitives are `useQuery`/`useMutation` (v6 dropped the `create*` names, accessor options unchanged). The GET form mirrors the `react-query` example (disabled query + `refetch()` on submit). That pattern used to hang SSR on `@tanstack/solid-query` ≤ 5.101.x — a never-settling `promise` in the observer result under the forced `experimental_prefetchInRender` (see `wiki/client-usage.md`) — and the example carried a `queryClient.fetchQuery()` workaround for it; upstream removed the mechanism in 5.102.0 (TanStack/query#11221). Do not reintroduce the workaround.
 
 ## Key Directories
 
 - `src/` — source for all packages (vite plugin, server, express, fastify, h3, hono, koa adapters)
-- `dist/` — tracked build output (tsdown generates it, and it is committed)
+- `dist/` — tracked build output (`vp pack` generates it, and it is committed)
 - `tests/` — test files (one per adapter + plugin + helpers)
 - `tests/fixtures/` — test fixtures (config files, vite-mock.ts)
 - `examples/` — example apps (spa, express, fastify, h3, hono, koa, react-query, solid-query, ssr, advanced)
 - `demo/` — separate product showcase wired to the built-in no-JS fallback; not one of the 10 `examples/` apps
 
-## Build Output (tsdown)
+## Build Output (vp pack)
 
-The tsdown.config.ts produces multiple entries:
+The `pack` array in `vite.config.ts` produces multiple entries:
 
 - `dist/index.mjs` — main Vite plugin
 - `dist/config/config.mjs` — vite-free `defineConfig` (safe for serverless bundles)
@@ -122,11 +121,10 @@ Run `pnpm build` before `pnpm test` — `tests/adapter-exports.test.ts` reads th
 ## Important Notes
 
 - In dev mode, **only** the Vite dev server ([Connect](https://github.com/senchalabs/connect) powered) and Express middleware are available, which means adapters don't work in DEV mode
-- Uses `deno` for linting and formatting (not eslint/prettier)
-- Uses `tsdown` for bundling (not rollup/vite directly)
-- Uses `vitest` for testing with `istanbul` coverage
+- Uses **Vite+** (`vp`) for linting, formatting, testing, and bundling — Oxlint + Oxfmt under `vp lint`/`vp fmt`, Vitest under `vp test`, tsdown under `vp pack`; all configuration lives in `vite.config.ts` (not eslint/prettier)
 - The `scannedTargets` memo in `scanForServerFiles.ts` persists across tests — reset modules to bypass, or vary the `(scanRoot, serverFiles, rpcPrefix)` triple. It is keyed per target rather than being one process-wide boolean, which is what lets a second prefix be scanned after the first; do not collapse it back to a single flag
-- **`pnpm check:ts5` type-checks the examples under a pinned TypeScript 5.9.3** (`typescript-5` npm alias, invoked by path so it cannot collide with the root `tsc`). It exists because the project's own TS 7 passes code that an editor bundling TS 5.x rejects, and it is **not** part of `pnpm lint`: the examples resolve `@thednp/rpc` through their installed `node_modules`, so the check only works while they point at the repo. Run it **before** reverting `examples/*` off `link:../..`, and in CI before publish. Verified to catch the failure it exists for — deleting `schema.from` from the arktype profile yields `TS2589: Type instantiation is excessively deep and possibly infinite` at the **`createServerFunction` call site** in `public.server.ts`, not in the file declaring the schema. Note that a `as never` on the schema masks it entirely (the cast collapses the inference), so a "clean" result after adding a cast is not evidence
+- **`pnpm check:ts5` type-checks the examples under a pinned TypeScript 5.9.3** (`typescript-5` npm alias, invoked by path so it cannot collide with the root `tsc`). It exists because the project's own TS 7 passes code that an editor bundling TS 5.x rejects, and it is **not** part of `pnpm lint`: the examples resolve `@thednp/rpc` through their installed `node_modules`, so the check only works while they point at the repo. Run it **before** reverting `examples/*` off `link:../..`, and in CI before publish. Verified to catch the failure it exists for — deleting `schema.from` from the arktype profile yields `TS2589: Type instantiation is excessively deep and possibly infinite` at the **`createServerFunction` call site** in `public.server.ts`, not in the file declaring the schema. Note that a `as never` on the schema masks it entirely (the cast collapses the inference), so a "clean" result after adding a cast is not evidence. **Re-pin after every `vp up`/`pnpm up`:** both happily rewrite the alias to the latest TypeScript (`npm:typescript@7.0.2`), which silently turns the check into a duplicate of the root TS 7 run — that drift happened twice and was only caught because the script started failing for the wrong reason. The alias must read exactly `npm:typescript@5.9.3`
+- **Examples stay plain upstream-Vite apps.** They keep `from "vite"` imports and `vite` scripts (they are copy-paste starters for users who do not have Vite+), are excluded from root lint (type-checked by their own tsconfigs, as under the old `deno lint src` scope), and still get formatted by root `vp fmt`. There are deliberately **no workspace-wide `vite`/`vitest` catalog overrides**: `@voidzero-dev/vite-plus-core` ships no `vite` binary, so overriding would break the examples' `vite` scripts (spa's `dev` is the canary). Instead `vite` is a **peer dependency** (`^8.4.2`) publicly, aliased to Vite+ core only in the root's own `devDependencies` — `vp pack` requires that local resolution, and it is the one place the fork is used. One pin `pnpm up -r --latest` will happily break and must be put back by hand: `examples/hono` must not re-add `@hono/vite-dev-server` (its 0.26.x pulls `@hono/node-server` 1.x, which wants hono ^4; the example never used it). The `solid-query` example **requires** the `@tanstack/solid-query` v6 release candidate — plain `--latest` resolves v5 (Solid 1 peers), so bump that one by hand until v6 ships stable
 - **Coverage measures line execution, not feature correctness.** Two bugs shipped at 100% coverage because every fixture in `tests/fixtures/*.ts` calls `setGlobalPrefix(undefined)`, so the only state the global-prefix path cares about was never exercised. When adding a test, assert *which* code path ran — not just that output is non-empty (the vite 7/8 transform tests did the latter, which is why the `Number(viteVersion[0])` bug hid)
 - `setGlobalPrefix` is stored on `globalThis[Symbol.for("thednp.rpc.globalPrefix")]`, so probes can read it without importing the module
 - **A heavy vendor schema type can blow `createServerFunction`'s inference budget on TS 5.x.** The handler input is derived via `InferOutput<TSchema>` / `InferInput<TSchema>`, which are *structural* matches against the schema's own type. arktype's `.narrow()` returns a morph-bearing `Type` whose graph exceeds the 100-instantiation budget, so the call fails with TS2589 ("Type instantiation is excessively deep and possibly infinite") on TS 5.9 while passing on the project's own TS 7.0.2 — **a green `pnpm lint` does not mean an editor bundling TS 5.x is clean.** Measured: arktype `.narrow()` fails, arktype `type("string")` passes, valibot and zod pass. Fix by annotating the schema as the spec interface it already satisfies (`const s: StandardSchemaV1<string, string> = type(...)`), which collapses the walk to one cheap comparison and is type-only — runtime behaviour is identical. Do not "fix" this by dropping a validation rule. Reproduce with `node <ts5>/node_modules/typescript/bin/tsc --noEmit -p examples/advanced/tsconfig.json`, and note the probe needs `paths`, not `baseUrl` (removed in TS7)
@@ -207,14 +205,14 @@ The framework's security boundary is the **RPC prefix-gated HTTP endpoint**. Inp
 ## Release mechanics
 
 - **`dist/` is tracked and must be committed with the source.** `tsc` has no `paths` mapping for `@thednp/rpc/server`, so it type-checks against `dist/` — a stale bundle silently validates the wrong types. `tests/adapter-exports.test.ts` parses the emitted `.d.mts`, so a source change that adds or renames a type export needs `pnpm build` before `pnpm lint` will accept it
-- **`scripts/release.js` guards on the tag matching `package.json`**, so the version in `package.json` and `deno.json` must agree with the tag or the release refuses rather than misbehaving. Both files carry the version
+- **`scripts/release.js` guards on the tag matching `package.json`** — the version there must agree with the tag or the release refuses rather than misbehaving. `package.json` is the only version carrier since the Deno/JSR removal in 0.4.3
 - **`wiki/migration.md` is a release artifact, not a one-off.** It documents the two 0.4.0 default changes as symptoms a reader will actually hit (`403` for headerless clients, `413` for oversized bodies) plus the Hono JSON cap change, which nobody asked for and everybody on Hono will see. When a release changes a default, that guide is where the symptom-to-cause table goes — a `CHANGELOG` entry describes the change, the migration guide describes the *experience* of it. Keep the two from drifting
 - **The wiki and `llms.txt` carry security claims that must stay true.** `wiki/security.md` documents a per-adapter cap table asserting measured behaviour, and it was wrong for Hono — it claimed a "real cap" the code did not provide. Treat a table like that as a test, not prose: if the code changes, re-measure and update the number
 - **The example `link:../..` dependencies are reverted by hand before publishing.** They point the examples at this repo so `pnpm check:ts5` resolves `@thednp/rpc`; a published `0.4.0` must not
 
 ## Workflow notes (important!)
 
-- **Harness folders**: when scaffolding a minimal repro/harness to debug the Vite plugin or an adapter, create it inside the repo (e.g. `TEMP/`) — **never** in the root or in OS temp dirs. Root-level harness files break `tsdown`/`vitest` path resolution, and temp dirs outside the project get swept by OS cleaners and leave stale `node_modules`/`.vite` state that corrupts the next run.
+- **Harness folders**: when scaffolding a minimal repro/harness to debug the Vite plugin or an adapter, create it inside the repo (e.g. `TEMP/`) — **never** in the root or in OS temp dirs. Root-level harness files break `vp pack`/`vp test` path resolution, and temp dirs outside the project get swept by OS cleaners and leave stale `node_modules`/`.vite` state that corrupts the next run.
 - **Never delete files**: do not `rm` source/test files. If a file must be removed from the tree, **rename it to `<name>-bak.<ext>`** (e.g. `foo.ts` → `foo-bak.ts`) and leave it in place. The `-bak` suffix is the only sanctioned way to retire a file; the repo may be scanned for history or references later.
 
 

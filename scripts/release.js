@@ -4,14 +4,13 @@
  *
  * Flow (for CI / manual):
  *   1. guard: arg/tag must match package.json version
- *   2. already-published guard (npm + jsr) → skip
- *   3. build (pnpm build → tsdown)
+ *   2. already-published guard (npm) → skip
+ *   3. build (pnpm build → vp pack)
  *   4. publish:
  *      a. standard npm publish (vite-style, NO --provenance) over OIDC
  *      b. retry with auth-type=legacy
  *      c. break-glass: raw well-formed registry PUT with the OIDC-minted
  *         token (proven to work; does not attach sigstore provenance)
- *   5. publish to jsr (deno publish)
  */
 
 import { execFileSync, execSync } from "node:child_process";
@@ -43,8 +42,7 @@ function run(cmd, args, opts = {}) {
 }
 
 const isOidcEnv = Boolean(
-  process.env.ACTIONS_ID_TOKEN_REQUEST_URL &&
-    process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
+  process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
 );
 
 function alreadyOnNpm() {
@@ -55,18 +53,6 @@ function alreadyOnNpm() {
       stdio: ["ignore", "pipe", "ignore"],
     });
     return out.includes(`"${VERSION}"`);
-  } catch {
-    return false;
-  }
-}
-
-async function alreadyOnJsr() {
-  const [scope, name] = NAME.replace(/^@/, "").split("/");
-  try {
-    const res = await fetch(`https://jsr.io/@${scope}/${name}/meta.json`);
-    if (!res.ok) return false;
-    const meta = await res.json();
-    return Boolean(meta.versions && meta.versions[VERSION]);
   } catch {
     return false;
   }
@@ -166,22 +152,8 @@ async function rawPutPublish(token) {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(doc),
   });
-  if (!res.ok)
-    throw new Error(`raw PUT rejected: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`raw PUT rejected: ${res.status} ${await res.text()}`);
   console.log(`raw publish OK: ${res.status}`);
-}
-
-async function jsrPublish() {
-  if (await alreadyOnJsr()) {
-    console.log(`skipping jsr (${NAME}@${VERSION} already published)`);
-    return;
-  }
-  step("publishing to jsr");
-  try {
-    run("deno", ["publish"]);
-  } catch (e) {
-    console.warn("[warn] jsr publish failed:", String(e?.message));
-  }
 }
 
 async function main() {
@@ -213,9 +185,6 @@ async function main() {
     const token = await mintNpmToken();
     await rawPutPublish(token);
   }
-
-  // 5) jsr
-  await jsrPublish();
 }
 
 main().catch((e) => {

@@ -8,8 +8,7 @@ const defaultRPCOptions = {
 	serverFiles: "exact",
 	scanRoot: void 0
 };
-//#endregion
-//#region src/config.ts
+// src/config.ts
 /**
 * Type-safe helper to create an RPC configuration object.
 * Merges the provided partial config over the built-in defaults,
@@ -22,7 +21,6 @@ const defineConfig = (uniConfig) => {
 	for (const [key, value] of Object.entries(uniConfig)) if (value !== void 0) merged[key] = value;
 	return merged;
 };
-//#endregion
 export { defineConfig };
 
 //# sourceMappingURL=config.mjs.map

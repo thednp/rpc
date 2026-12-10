@@ -2,15 +2,27 @@ packages:
   - "."
   - "examples/*"
 minimumReleaseAgeExclude:
-  - '@thednp/rpc@0.0.13 || 0.1.0 || 0.1.1 || 0.2.0 || 0.3.0 || 0.3.1 || 0.3.4 || 0.3.5 || 0.3.6 || 0.3.7 || 0.4.0 || 0.4.1 || 0.4.2'
-  - '@types/node@26.3.0 || 26.6.3 || 26.6.4'
-  - '@vitest/coverage-istanbul@5.0.1 || 5.0.3'
-  - '@vitest/mocker@5.0.1 || 5.0.3'
-  - '@vitest/pretty-format@5.0.1 || 5.0.3'
-  - '@vitest/spy@5.0.1 || 5.0.3'
-  - '@vitest/ui@5.0.1 || 5.0.3'
-  - '@vitest/utils@5.0.1 || 5.0.3'
+  - "@thednp/rpc@0.0.13 || 0.1.0 || 0.1.1 || 0.2.0 || 0.3.0 || 0.3.1 || 0.3.4 ||
+    0.3.5 || 0.3.6 || 0.3.7 || 0.4.0 || 0.4.1 || 0.4.2"
+  - "@types/node@26.3.0 || 26.6.3 || 26.6.4"
+  - "@vitest/coverage-istanbul@5.0.1 || 5.0.3"
+  - "@vitest/mocker@5.0.1 || 5.0.3"
+  - "@vitest/pretty-format@5.0.1 || 5.0.3"
+  - "@vitest/spy@5.0.1 || 5.0.3"
+  - "@vitest/ui@5.0.1 || 5.0.3"
+  - "@vitest/utils@5.0.1 || 5.0.3"
   - hono@4.13.8 || 4.13.10 || 4.13.11 || 4.13.12
   - vitest@5.0.1 || 5.0.3
-  - '@hono/node-server@2.1.3'
+  - "@hono/node-server@2.1.3"
   - vite@8.3.2
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vitest: 5.1.2
+  vite-plus: 1.10.0
+  "@vitest/coverage-istanbul": 5.1.2
+  "@vitest/ui": 5.1.2
+# No workspace-wide `vite`/`vitest` overrides: examples resolve upstream
+# Vite (and its `vite` binary, which `@voidzero-dev/vite-plus-core` does not
+# ship). Only the root package aliases `vite` to core, and only in
+# devDependencies — `vp pack` requires that resolution locally, while the
+# published peer range (`^8.4.2`) is what consumers install.

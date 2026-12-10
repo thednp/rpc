@@ -71,10 +71,7 @@ export function viteMiddleware(
  * @param req - Fastify request object
  * @returns A promise resolving to the parsed body with its content type
  */
-export const readBody = (
-  req: FastifyRequest,
-  limit?: number,
-): Promise<BodyResult> => {
+export const readBody = (req: FastifyRequest, limit?: number): Promise<BodyResult> => {
   const declared = req.headers["content-type"];
 
   // Fastify's own content-type parser has already decoded the body.
@@ -94,10 +91,6 @@ export const readBody = (
  * @param location - The URL to redirect to
  * @param status - HTTP status code, defaults to 303
  */
-export const redirect = (
-  reply: FastifyReply,
-  location: string,
-  status = 303,
-): void => {
+export const redirect = (reply: FastifyReply, location: string, status = 303): void => {
   reply.redirect(location, status);
 };

@@ -1,7 +1,17 @@
-import { createServer, type IncomingMessage, type ServerResponse, type Server, type RequestListener } from 'node:http';
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+  type Server,
+  type RequestListener,
+} from "node:http";
 
 type SimpleHandler = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>;
-type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void | Promise<void>;
+type Middleware = (
+  req: IncomingMessage,
+  res: ServerResponse,
+  next: () => void,
+) => void | Promise<void>;
 
 interface Route {
   method: string;
@@ -24,27 +34,27 @@ export function H() {
     },
 
     get(path: string, handler: SimpleHandler) {
-      routes.push({ method: 'GET', path, handler });
+      routes.push({ method: "GET", path, handler });
       return app;
     },
 
     post(path: string, handler: SimpleHandler) {
-      routes.push({ method: 'POST', path, handler });
+      routes.push({ method: "POST", path, handler });
       return app;
     },
 
     put(path: string, handler: SimpleHandler) {
-      routes.push({ method: 'PUT', path, handler });
+      routes.push({ method: "PUT", path, handler });
       return app;
     },
 
     delete(path: string, handler: SimpleHandler) {
-      routes.push({ method: 'DELETE', path, handler });
+      routes.push({ method: "DELETE", path, handler });
       return app;
     },
 
     all(path: string, handler: SimpleHandler) {
-      routes.push({ method: '*', path, handler });
+      routes.push({ method: "*", path, handler });
       return app;
     },
 
@@ -52,9 +62,9 @@ export function H() {
       const handler: RequestListener = async (req, res) => {
         let i = 0;
 
-        const send = (statusCode: number, body: string, contentType = 'text/plain') => {
+        const send = (statusCode: number, body: string, contentType = "text/plain") => {
           res.statusCode = statusCode;
-          res.setHeader('Content-Type', contentType);
+          res.setHeader("Content-Type", contentType);
           res.end(body);
         };
 
@@ -63,7 +73,7 @@ export function H() {
           if (res.headersSent || res.writableEnded) {
             return;
           }
-          
+
           if (i < middlewares.length) {
             const middleware = middlewares[i++];
             try {
@@ -71,11 +81,11 @@ export function H() {
               if (res.headersSent || res.writableEnded) {
                 return;
               }
-              
+
               // Check if handler has 3 params (req, res, next) - traditional middleware
               // or 2 params - simple handler
               const fn = middleware as (...args: unknown[]) => unknown;
-              
+
               if (fn.length >= 3) {
                 // Traditional middleware - callback-based, wrap in promise
                 await new Promise<void>((resolve) => {
@@ -98,24 +108,23 @@ export function H() {
               // Auto-next only if response still not handled
               await next();
             } catch (err) {
-              console.error('Middleware error:', err);
-              send(500, 'Internal Server Error');
+              console.error("Middleware error:", err);
+              send(500, "Internal Server Error");
             }
           } else {
             // Try matching routes
             const route = routes.find(
-              r => (r.method === '*' || r.method === req.method) &&
-                   r.path === req.url
+              (r) => (r.method === "*" || r.method === req.method) && r.path === req.url,
             );
             if (route) {
               try {
                 await route.handler(req, res);
               } catch (err) {
-                console.error('Route error:', err);
-                send(500, 'Internal Server Error');
+                console.error("Route error:", err);
+                send(500, "Internal Server Error");
               }
             } else {
-              send(404, 'Not Found');
+              send(404, "Not Found");
             }
           }
         };

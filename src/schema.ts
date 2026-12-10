@@ -84,10 +84,10 @@ const renderPath = (path: StandardSchemaIssue["path"]): string => {
   let out = "";
   for (const segment of path) {
     // The spec allows a bare key or a `{ key }` wrapper; both occur in the wild.
-    const key = typeof segment === "object" && segment !== null &&
-        "key" in segment
-      ? segment.key
-      : segment as PropertyKey;
+    const key =
+      typeof segment === "object" && segment !== null && "key" in segment
+        ? segment.key
+        : (segment as PropertyKey);
     if (typeof key === "number") {
       out += `[${key}]`;
       continue;
@@ -135,7 +135,7 @@ const withPrefix = <T>(
   for (const [key, hint] of Object.entries(child.hints ?? {})) {
     hints[joinPath(prefix, key)] = hint;
   }
-  const valueHints: Record<string, string> = { ...(child.valueHints ?? {}) };
+  const valueHints: Record<string, string> = { ...child.valueHints };
 
   return {
     kind,
@@ -145,18 +145,15 @@ const withPrefix = <T>(
       version: 1,
       vendor: VENDOR,
       validate: (value: unknown) =>
-        mapResults(
-          [inner["~standard"].validate(value)],
-          ([result]) => {
-            if (!result.issues) return { value: result.value };
-            return {
-              issues: result.issues.map((issue) => ({
-                ...issue,
-                path: [prefix, ...(issue.path ?? [])].filter((p) => p !== ""),
-              })),
-            };
-          },
-        ),
+        mapResults([inner["~standard"].validate(value)], ([result]) => {
+          if (!result.issues) return { value: result.value };
+          return {
+            issues: result.issues.map((issue) => ({
+              ...issue,
+              path: [prefix, ...(issue.path ?? [])].filter((p) => p !== ""),
+            })),
+          };
+        }),
     },
   } as BuilderSchema<T>;
 };
@@ -181,10 +178,7 @@ const mapResults = <A, B>(
 ): MaybePromise<B> =>
   results.some(isThenable) ? Promise.all(results).then(fn) : fn(results as A[]);
 
-const fail = (
-  message: string,
-  path: unknown[] = [],
-): StandardSchemaResult<never> => ({
+const fail = (message: string, path: unknown[] = []): StandardSchemaResult<never> => ({
   issues: [{ message, path: path as StandardSchemaIssue["path"] }],
 });
 
@@ -203,10 +197,7 @@ export interface FieldHelpers {
    * zod schema, a valibot schema, or a predicate, and it composes inside our
    * structure unchanged. Its own issue paths are rebased like any other child.
    */
-  custom<Output>(
-    inner: StandardSchemaV1<unknown, Output>,
-    opts?: BuildOptions,
-  ): AnySchema;
+  custom<Output>(inner: StandardSchemaV1<unknown, Output>, opts?: BuildOptions): AnySchema;
 }
 
 /** A leaf validator: one of the primitive checks, or a validator you supply. */
@@ -218,8 +209,7 @@ export const field: FieldHelpers = {
       "~standard": {
         version: 1,
         vendor: VENDOR,
-        validate: (value) =>
-          typeof value === "string" ? { value } : fail("expected a string"),
+        validate: (value) => (typeof value === "string" ? { value } : fail("expected a string")),
       },
     } as BuilderSchema<string>;
   },
@@ -246,8 +236,7 @@ export const field: FieldHelpers = {
       "~standard": {
         version: 1,
         vendor: VENDOR,
-        validate: (value) =>
-          typeof value === "boolean" ? { value } : fail("expected a boolean"),
+        validate: (value) => (typeof value === "boolean" ? { value } : fail("expected a boolean")),
       },
     } as BuilderSchema<boolean>;
   },
@@ -257,7 +246,7 @@ export const field: FieldHelpers = {
     opts: BuildOptions = {},
   ): BuilderSchema<Output> {
     const source = inner as AnySchema;
-    const hints: Record<string, string> = { ...(source.hints ?? {}) };
+    const hints: Record<string, string> = { ...source.hints };
     if (opts.hint) hints[""] = opts.hint;
     return {
       kind: "custom",
@@ -268,18 +257,14 @@ export const field: FieldHelpers = {
 };
 
 /** Allows `undefined`; `null` is still rejected. */
-export const optional = <T>(
-  inner: StandardSchemaV1<unknown, T>,
-): BuilderSchema<T | undefined> =>
+export const optional = <T>(inner: StandardSchemaV1<unknown, T>): BuilderSchema<T | undefined> =>
   withPrefix(
     {
       "~standard": {
         version: 1,
         vendor: VENDOR,
         validate: (value: unknown) =>
-          value === undefined
-            ? { value: undefined }
-            : inner["~standard"].validate(value),
+          value === undefined ? { value: undefined } : inner["~standard"].validate(value),
       },
     } as StandardSchemaV1<unknown, T | undefined>,
     "",
@@ -288,9 +273,7 @@ export const optional = <T>(
   );
 
 /** Allows `null`; `undefined` is still rejected. */
-export const nullable = <T>(
-  inner: StandardSchemaV1<unknown, T>,
-): BuilderSchema<T | null> =>
+export const nullable = <T>(inner: StandardSchemaV1<unknown, T>): BuilderSchema<T | null> =>
   withPrefix(
     {
       "~standard": {
@@ -312,45 +295,44 @@ export const nullable = <T>(
  * applies to every element, and the lookup strips `[n]` before matching, so
  * `array(field.string({ hint }))` teaches the right thing for `tags[7]`.
  */
-export const array = <T>(
-  inner: StandardSchemaV1<unknown, T>,
-): BuilderSchema<T[]> => ({
-  kind: "array",
-  // The inner's *own* hint describes an element, so it moves to `elementHints`.
-  // Its nested hints (e.g. `{"a.b": ...}`) stay field hints, because those paths
-  // only exist on an element.
-  hints: undefined,
-  valueHints: {
-    ...(inner as AnySchema).valueHints,
-    ...(inner as AnySchema).hints,
-  },
-  "~standard": {
-    version: 1,
-    vendor: VENDOR,
-    validate: (value: unknown) => {
-      if (!Array.isArray(value)) return fail("expected an array");
-      return mapResults(
-        value.map((item) => inner["~standard"].validate(item)),
-        (results) => {
-          const out: T[] = [];
-          for (let i = 0; i < results.length; i++) {
-            const result = results[i];
-            if (result.issues) {
-              return {
-                issues: result.issues.map((issue) => ({
-                  ...issue,
-                  path: [i, ...(issue.path ?? [])],
-                })),
-              };
-            }
-            out.push(result.value);
-          }
-          return { value: out };
-        },
-      );
+export const array = <T>(inner: StandardSchemaV1<unknown, T>): BuilderSchema<T[]> =>
+  ({
+    kind: "array",
+    // The inner's *own* hint describes an element, so it moves to `elementHints`.
+    // Its nested hints (e.g. `{"a.b": ...}`) stay field hints, because those paths
+    // only exist on an element.
+    hints: undefined,
+    valueHints: {
+      ...(inner as AnySchema).valueHints,
+      ...(inner as AnySchema).hints,
     },
-  },
-} as BuilderSchema<T[]>);
+    "~standard": {
+      version: 1,
+      vendor: VENDOR,
+      validate: (value: unknown) => {
+        if (!Array.isArray(value)) return fail("expected an array");
+        return mapResults(
+          value.map((item) => inner["~standard"].validate(item)),
+          (results) => {
+            const out: T[] = [];
+            for (let i = 0; i < results.length; i++) {
+              const result = results[i];
+              if (result.issues) {
+                return {
+                  issues: result.issues.map((issue) => ({
+                    ...issue,
+                    path: [i, ...(issue.path ?? [])],
+                  })),
+                };
+              }
+              out.push(result.value);
+            }
+            return { value: out };
+          },
+        );
+      },
+    },
+  }) as BuilderSchema<T[]>;
 
 /** An object with arbitrary keys whose values all match `inner`. */
 export const record = <T>(
@@ -365,9 +347,7 @@ export const record = <T>(
       version: 1,
       vendor: VENDOR,
       validate: (value: unknown) => {
-        if (
-          typeof value !== "object" || value === null || Array.isArray(value)
-        ) {
+        if (typeof value !== "object" || value === null || Array.isArray(value)) {
           return fail("expected an object");
         }
         const entries = Object.entries(value);
@@ -407,9 +387,7 @@ export const record = <T>(
  * @param opts - Schema-wide options
  * @returns A Standard Schema whose output type is the inferred shape
  */
-const buildSchema = <
-  S extends Record<string, StandardSchemaV1<unknown, unknown>>,
->(
+const buildSchema = <S extends Record<string, StandardSchemaV1<unknown, unknown>>>(
   shape: S,
   opts: BuildOptions = {},
 ): HintedSchema<StandardSchemaV1<unknown, InferShape<S>>> => {
@@ -424,23 +402,19 @@ const buildSchema = <
     }
     // Grouped by field, because a container's keys are unknown at declaration
     // time and the lookup needs to know which field a path belongs to.
-    const childValues = { ...(child.valueHints ?? {}), ...(child.hints ?? {}) };
+    const childValues = { ...child.valueHints, ...child.hints };
     if (Object.keys(childValues).length > 0) valueHints[key] = childValues;
   }
   if (opts.hint) hints[""] = opts.hint;
 
   return {
     hints,
-    ...(Object.keys(valueHints).length > 0
-      ? { valueHintsByField: valueHints }
-      : {}),
+    ...(Object.keys(valueHints).length > 0 ? { valueHintsByField: valueHints } : {}),
     "~standard": {
       version: 1,
       vendor: VENDOR,
       validate: (value: unknown) => {
-        if (
-          typeof value !== "object" || value === null || Array.isArray(value)
-        ) {
+        if (typeof value !== "object" || value === null || Array.isArray(value)) {
           return fail("expected an object");
         }
         const input = value as Record<string, unknown>;
@@ -517,8 +491,7 @@ const buildSchema = <
  * @param vendor - Any Standard Schema — zod, valibot, arktype, effect, or ours
  * @returns The same object, typed as the plain spec interface
  */
-const from = <I, O>(vendor: StandardSchemaV1<I, O>): StandardSchemaV1<I, O> =>
-  vendor;
+const from = <I, O>(vendor: StandardSchemaV1<I, O>): StandardSchemaV1<I, O> => vendor;
 
 /**
  * Build a schema from rpc's own primitives, or normalise a vendor one with
@@ -535,22 +508,18 @@ const from = <I, O>(vendor: StandardSchemaV1<I, O>): StandardSchemaV1<I, O> =>
  * @param opts - Schema-wide options
  * @returns A Standard Schema whose output type is the inferred shape
  */
-export const schema:
-  & (<
-    S extends Record<string, StandardSchemaV1<unknown, unknown>>,
-  >(
-    shape: S,
-    opts?: BuildOptions,
-  ) => HintedSchema<StandardSchemaV1<unknown, InferShape<S>>>)
-  & {
-    /**
-     * Normalise a vendor schema across an inference boundary. See the
-     * documentation on this function — it is transparent, and exists purely so
-     * TypeScript does not have to walk a heavy vendor type at the
-     * `createServerFunction` call.
-     */
-    from: typeof from;
-  } = Object.assign(buildSchema, { from });
+export const schema: (<S extends Record<string, StandardSchemaV1<unknown, unknown>>>(
+  shape: S,
+  opts?: BuildOptions,
+) => HintedSchema<StandardSchemaV1<unknown, InferShape<S>>>) & {
+  /**
+   * Normalise a vendor schema across an inference boundary. See the
+   * documentation on this function — it is transparent, and exists purely so
+   * TypeScript does not have to walk a heavy vendor type at the
+   * `createServerFunction` call.
+   */
+  from: typeof from;
+} = Object.assign(buildSchema, { from });
 
 /** Options for {@link runValidation}. */
 export interface RunValidationOptions {
@@ -585,9 +554,7 @@ export const runValidation = async <Input, Output>(
   schema: StandardSchemaV1<Input, Output>,
   value: unknown,
   options: RunValidationOptions = {},
-): Promise<
-  { ok: true; value: Output } | { ok: false; error: ValidationError }
-> => {
+): Promise<{ ok: true; value: Output } | { ok: false; error: ValidationError }> => {
   // **A validated payload must be an object, not an array.** `schema` validates
   // `args[0]` and nothing else, so a tuple-root schema is never given the tuple
   // it describes: `add(1, 2)` hands the tuple schema the number `1`, and it
@@ -612,16 +579,12 @@ export const runValidation = async <Input, Output>(
 
   const impl = schema?.["~standard"];
   if (!impl || typeof impl.validate !== "function") {
-    throw new TypeError(
-      "schema must implement the Standard Schema interface (~standard.validate)",
-    );
+    throw new TypeError("schema must implement the Standard Schema interface (~standard.validate)");
   }
   // Version-pin rather than guess. Honouring an interface we do not understand
   // is precisely what would make "bring any Standard Schema validator" false.
   if (impl.version !== 1) {
-    throw new TypeError(
-      `Unsupported Standard Schema version ${String(impl.version)}; expected 1`,
-    );
+    throw new TypeError(`Unsupported Standard Schema version ${String(impl.version)}; expected 1`);
   }
 
   // The spec permits a Promise here and rpc **must** await it. Treating the
@@ -630,9 +593,7 @@ export const runValidation = async <Input, Output>(
   // skipping validation for every async validator.
   const result = await impl.validate(
     value,
-    options.libraryOptions !== undefined
-      ? { libraryOptions: options.libraryOptions }
-      : undefined,
+    options.libraryOptions !== undefined ? { libraryOptions: options.libraryOptions } : undefined,
   );
   // The spec calls `issues` falsy the success signal, so test falsiness rather
   // than strict undefined.
@@ -672,8 +633,7 @@ export const runValidation = async <Input, Output>(
     if (!schemaValues) return undefined;
     const field = parts[0];
     const group: Record<string, string> | undefined =
-      options.valueHints?.[field] ??
-        schemaValues[field];
+      options.valueHints?.[field] ?? schemaValues[field];
     if (!group) return undefined;
     const tail = parts.slice(1);
     const tailCandidates: string[] = [""];
@@ -690,9 +650,7 @@ export const runValidation = async <Input, Output>(
   const issues: ValidationIssue[] = result.issues.map((issue) => {
     const path = renderPath(issue.path);
     const hint = lookup(path);
-    return hint
-      ? { path, message: issue.message, hint }
-      : { path, message: issue.message };
+    return hint ? { path, message: issue.message, hint } : { path, message: issue.message };
   });
 
   return { ok: false, error: new ValidationError(issues, options.hint) };

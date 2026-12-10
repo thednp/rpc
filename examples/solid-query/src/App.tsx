@@ -1,5 +1,5 @@
 import { createMemo, createSignal } from "solid-js";
-import { createMutation, createQuery } from "@tanstack/solid-query";
+import { useMutation, useQuery } from "@tanstack/solid-query";
 import { add, getServerTime, sayHi } from "./api";
 import { getError, isValiError, type ValiError } from "./util/helpers";
 
@@ -16,34 +16,23 @@ function isAddError(
   result: Awaited<ReturnType<typeof add>["data"]> | undefined,
 ): result is { error: ValiError } {
   return (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    isValiError(result.error)
+    typeof result === "object" && result !== null && "error" in result && isValiError(result.error)
   );
 }
 
 function Greeting() {
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: greetingKey,
     queryFn: fetchGreeting,
   }));
 
-  return (
-    <h1>
-      {query.isPending
-        ? "Hello World!"
-        : query.isError
-        ? "Hello Error!"
-        : query.data}
-    </h1>
-  );
+  return <h1>{query.isPending ? "Hello World!" : query.isError ? "Hello Error!" : query.data}</h1>;
 }
 
 function AddForm() {
   let cancel: ((reason: string) => void) | null = null;
 
-  const mutation = createMutation(() => ({
+  const mutation = useMutation(() => ({
     mutationFn: async (payload: string) => {
       const { data, cancel: cancelFn } = add(payload);
       cancel = cancelFn;
@@ -60,10 +49,10 @@ function AddForm() {
     const value = result();
     return isAddError(value)
       ? {
-        has: true,
-        a: getError(value.error, "a"),
-        b: getError(value.error, "b"),
-      }
+          has: true,
+          a: getError(value.error, "a"),
+          b: getError(value.error, "b"),
+        }
       : { has: false, a: "", b: "" };
   });
 
@@ -109,12 +98,7 @@ function AddForm() {
         <button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? "Adding…" : "Add"}
         </button>
-        <button
-          id="cancelBtn"
-          type="button"
-          onClick={onCancel}
-          disabled={!mutation.isPending}
-        >
+        <button id="cancelBtn" type="button" onClick={onCancel} disabled={!mutation.isPending}>
           Cancel
         </button>
       </div>
@@ -125,7 +109,7 @@ function AddForm() {
 function TimeForm() {
   const [locale, setLocale] = createSignal("en-US");
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: ["getServerTime", locale()],
     queryFn: () => {
       const { data } = getServerTime(locale());
@@ -135,9 +119,7 @@ function TimeForm() {
   }));
 
   const link = () =>
-    `/${RPC_PREFIX}/get-server-time?args=${
-      encodeURIComponent(JSON.stringify([locale()]))
-    }`;
+    `/${RPC_PREFIX}/get-server-time?args=${encodeURIComponent(JSON.stringify([locale()]))}`;
 
   const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -163,11 +145,7 @@ function TimeForm() {
       <div style={{ display: "flex", "align-items": "center", gap: "10px" }}>
         <label for="time-output">&gt;</label>
         <output id="time-output">
-          {query.isFetching
-            ? "Fetching…"
-            : query.data
-            ? `Time: ${query.data.time}`
-            : "Time: —"}
+          {query.isFetching ? "Fetching…" : query.data ? `Time: ${query.data.time}` : "Time: —"}
         </output>
         <button type="submit" disabled={query.isFetching}>
           {query.isFetching ? "Fetching…" : "Get time"}
@@ -185,8 +163,7 @@ export function App() {
     <>
       <Greeting />
       <p class="read-the-docs">
-        SSR Example using <code>@thednp/rpc</code> with{" "}
-        <code>@tanstack/solid-query</code>
+        SSR Example using <code>@thednp/rpc</code> with <code>@tanstack/solid-query</code>
       </p>
       <AddForm />
       <TimeForm />

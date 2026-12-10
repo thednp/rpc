@@ -18,11 +18,17 @@ import path from "node:path";
 
 const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
 const PKG_FIELDS = ["dependencies", "devDependencies", "packageManager"];
-const WORKSPACE = `packages:
-  - "."
-overrides:
-  '@hono/node-server': '^2.1.0'
-`;
+
+// The temp project must resolve the same specs as the root, `catalog:`
+// references included — so its workspace file carries the root catalog and
+// overrides verbatim, narrowed to the root package only. The examples'
+// `packages` entry and the supply-chain age exclusions (a property of this
+// repo's lockfile history, not of the dependency graph) stay behind.
+const rootWorkspace = fs.readFileSync(path.join(ROOT, "pnpm-workspace.yaml"), "utf-8");
+const WORKSPACE =
+  rootWorkspace
+    .replace(/packages:\s*\n(?:\s+-.*\n)+/, 'packages:\n  - "."\n')
+    .replace(/minimumReleaseAgeExclude:[\s\S]*?(?=^\S)/m, "") + "  '@hono/node-server': '^2.1.0'\n";
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf-8"));
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "rpc-audit-"));
@@ -32,14 +38,9 @@ try {
     name: "rpc-audit",
     version: "0.0.0",
     private: true,
-    ...Object.fromEntries(
-      PKG_FIELDS.map((f) => [f, pkg[f]]).filter(([, v]) => v !== undefined),
-    ),
+    ...Object.fromEntries(PKG_FIELDS.map((f) => [f, pkg[f]]).filter(([, v]) => v !== undefined)),
   };
-  fs.writeFileSync(
-    path.join(tempDir, "package.json"),
-    JSON.stringify(scoped, null, 2) + "\n",
-  );
+  fs.writeFileSync(path.join(tempDir, "package.json"), JSON.stringify(scoped, null, 2) + "\n");
   fs.writeFileSync(path.join(tempDir, "pnpm-workspace.yaml"), WORKSPACE);
 
   const run = (cmd, args) => {
@@ -74,9 +75,7 @@ try {
     );
     process.exit(1);
   }
-  console.log(
-    `[audit:src] Clean — no vulnerabilities in ${totalDependencies} audited deps`,
-  );
+  console.log(`[audit:src] Clean — no vulnerabilities in ${totalDependencies} audited deps`);
 } finally {
   fs.rmSync(tempDir, { recursive: true, force: true });
 }

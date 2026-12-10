@@ -20,9 +20,7 @@ export type ExpressMiddlewareOptions = MiddlewareOptions<"express">;
  * Express middleware factory: takes optional initial options and returns
  * the Express/Connect-compatible handler.
  */
-export type ExpressMiddlewareFn = <
-  A extends AdapterName = "express",
->(
+export type ExpressMiddlewareFn = <A extends AdapterName = "express">(
   initialOptions?: Partial<ExpressMiddlewareOptions>,
 ) => ExpressMiddlewareHooks["handler"];
 

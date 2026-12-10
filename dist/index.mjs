@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { setGlobalPrefix } from "@thednp/rpc/server";
 import { createRPCMiddleware } from "@thednp/rpc/express";
-//#region src/constants.ts
+// src/constants.ts
 /** Warning logged when a scanned server module exports nothing. */
 const NO_SERVER_FUNCTION_FOUND = "No server function found.";
 /** Error logged when a server function file cannot be loaded by Vite's SSR loader. */
@@ -42,8 +42,7 @@ const EXACT_NAMES = [
 ];
 /** Matches the `*.server.{ts,js,mjs,mts}` basename the `glob` scan mode uses. */
 const GLOB_REGEX = /^.+\.server\.(ts|js|mjs|mts)$/;
-//#endregion
-//#region src/options.ts
+// src/options.ts
 /**
 * The built-in RPC endpoint prefix, used when neither an explicit prefix nor a
 * global one (`getGlobalPrefix`) is supplied. Kept for backward compatibility
@@ -60,8 +59,7 @@ const defaultRPCOptions = {
 	serverFiles: "exact",
 	scanRoot: void 0
 };
-//#endregion
-//#region src/functionsMap.ts
+// src/functionsMap.ts
 /**
 * Global symbol under which the shared `serverFunctionsByPrefix` map is stored
 * on `globalThis`. Keeping it on a `Symbol.for` key makes it instance-stable
@@ -105,8 +103,7 @@ const serverFunctionsMap = {
 	forEach: (callback) => getFunctionsForPrefix(defaultPrefix).forEach(callback),
 	[Symbol.iterator]: () => getFunctionsForPrefix(defaultPrefix)[Symbol.iterator]()
 };
-//#endregion
-//#region src/validate.ts
+// src/validate.ts
 /**
 * Validates that a string is a safe JavaScript identifier.
 * Used to prevent code injection when interpolating export names into generated client code.
@@ -156,8 +153,7 @@ function validateMethod(value) {
 	if (method !== "GET" && method !== "POST") throw new Error(`Invalid method: "${value}" must be one of GET, POST`);
 	return method;
 }
-//#endregion
-//#region src/getClientModules.ts
+// src/getClientModules.ts
 /**
 * Generates a JavaScript client module string for a single server function.
 * All interpolated values are validated to prevent code injection.
@@ -193,16 +189,16 @@ const getModule = (fnName, fnEntry, options) => {
 const getClientModules = (initialOptions) => {
 	validatePathSegment(initialOptions.rpcPrefix, "rpcPrefix");
 	const prefixMap = getFunctionsForPrefix(initialOptions.rpcPrefix);
-	return `
-
-import { getClientStub } from "@thednp/rpc/helpers";
-${Array.from(prefixMap.entries()).filter(([, entry]) => entry.exportName).map(([registeredName, entry]) => getModule(registeredName, entry.exportName, {
+	const entries = Array.from(prefixMap.entries()).filter(([, entry]) => entry.exportName).map(([registeredName, entry]) => getModule(registeredName, entry.exportName, {
 		...initialOptions,
-		...entry.options || {}
-	})).join("\n")}`.trim();
+		...entry.options
+	})).join("\n");
+	return `
+// Client-side RPC modules for prefix: ${initialOptions.rpcPrefix}
+import { getClientStub } from "@thednp/rpc/helpers";
+${entries}`.trim();
 };
-//#endregion
-//#region src/server-helpers.ts
+// src/server-helpers.ts
 /**
 * Recursively walks `dir` and collects absolute paths to files whose
 * basename matches the `*.server.{ts,js,mjs,mts}` glob pattern.
@@ -215,7 +211,7 @@ const walkGlobFiles = async (dir) => {
 		let entries;
 		try {
 			entries = await readdir(current, { withFileTypes: true });
-		} catch (_e) {
+		} catch {
 			continue;
 		}
 		for (const entry of entries) {
@@ -226,8 +222,7 @@ const walkGlobFiles = async (dir) => {
 	}
 	return results;
 };
-//#endregion
-//#region src/scanForServerFiles.ts
+// src/scanForServerFiles.ts
 /**
 * Scan targets already performed, so a lazy re-scan is not repeated.
 *
@@ -288,7 +283,7 @@ const scanForServerFiles = async (initialCfg, devServer) => {
 	try {
 		if (serverFiles === "glob") files = await walkGlobFiles(resolvedScanRoot);
 		else files = (await readdir(resolvedScanRoot, { withFileTypes: true })).filter((f) => EXACT_NAMES.includes(f.name)).map((f) => join(resolvedScanRoot, f.name));
-	} catch (_e) {
+	} catch {
 		files = [];
 	}
 	try {
@@ -332,8 +327,7 @@ const scanForServerFiles = async (initialCfg, devServer) => {
 		scannedTargets.add(target);
 	}
 };
-//#endregion
-//#region src/index.ts
+// src/index.ts
 /**
 * Loads and transforms a single RPC config file using Vite's config loader.
 * @param env - Vite config environment
@@ -502,7 +496,6 @@ function rpcPlugin(devOptions = {}) {
 		}
 	};
 }
-//#endregion
 export { rpcPlugin as default, loadRPCConfig };
 
 //# sourceMappingURL=index.mjs.map

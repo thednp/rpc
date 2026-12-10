@@ -90,9 +90,7 @@ async function switchExamplesToLink(examples) {
     if (original !== null) {
       pkg.dependencies[RPC_DEP_NAME] = RPC_LINK;
       await writeExamplePkg(file, pkg);
-      console.log(
-        `[${example}] Switched ${RPC_DEP_NAME} ${original} -> ${RPC_LINK}`,
-      );
+      console.log(`[${example}] Switched ${RPC_DEP_NAME} ${original} -> ${RPC_LINK}`);
     }
   }
   return saved;
@@ -131,22 +129,14 @@ async function run(cmd, args, options = {}, timeoutMs = 120_000) {
 
     const timer = setTimeout(() => {
       proc.kill("SIGTERM");
-      reject(
-        new Error(
-          `Command timed out after ${timeoutMs}ms: ${cmd} ${args.join(" ")}`,
-        ),
-      );
+      reject(new Error(`Command timed out after ${timeoutMs}ms: ${cmd} ${args.join(" ")}`));
     }, timeoutMs);
 
     proc.on("close", (code) => {
       clearTimeout(timer);
       if (code === 0) resolve(stdout);
       else {
-        reject(
-          new Error(
-            `Command failed with code ${code}: ${cmd} ${args.join(" ")}\n${stderr}`,
-          ),
-        );
+        reject(new Error(`Command failed with code ${code}: ${cmd} ${args.join(" ")}\n${stderr}`));
       }
     });
     proc.on("error", (err) => {
@@ -168,11 +158,10 @@ async function killPort(port) {
   } catch {
     // no node processes
   }
-  try {
-    await run("pkill", ["-f", "vite"], {}, RPC_KILL_TIMEOUT);
-  } catch {
-    // no vite processes
-  }
+  // No broad `pkill -f vite` here: under Vite+ the node binary itself lives
+  // under a `vite-plus` path, so that pattern kills this harness. The
+  // port-based `fuser` above is the precise cleanup; `assertPortFree`
+  // below catches anything it missed, loudly.
 }
 
 // A stale server on the port (the fuser/pkill cleanup above missed it, or
@@ -185,9 +174,7 @@ async function assertPortFree(port) {
   } catch {
     return;
   }
-  throw new Error(
-    `Port ${port} is occupied — stop whatever serves there before verifying`,
-  );
+  throw new Error(`Port ${port} is occupied — stop whatever serves there before verifying`);
 }
 
 async function waitForPort(port, timeoutMs = RPC_MAX_TIMEOUT) {
@@ -195,12 +182,7 @@ async function waitForPort(port, timeoutMs = RPC_MAX_TIMEOUT) {
   while (Date.now() - start < timeoutMs) {
     try {
       const res = await fetch(`http://localhost:${port}`);
-      if (
-        res.ok ||
-        res.status === 301 ||
-        res.status === 302 ||
-        res.status === 404
-      ) {
+      if (res.ok || res.status === 301 || res.status === 302 || res.status === 404) {
         return true;
       }
     } catch {
@@ -214,10 +196,7 @@ async function waitForPort(port, timeoutMs = RPC_MAX_TIMEOUT) {
 async function verifyRPC(example, prefix) {
   const endpoint = `http://localhost:${ROOT_PORT}/${prefix}/add-numbers`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(
-    () => controller.abort(),
-    RPC_TIMEOUT,
-  );
+  const timeoutId = setTimeout(() => controller.abort(), RPC_TIMEOUT);
 
   // Since 0.4.0 the origin check defaults to `"self"`, so a headerless probe
   // is rejected with 403 before any RPC logic runs. Sending our own origin
@@ -229,9 +208,7 @@ async function verifyRPC(example, prefix) {
   // inside the handler. One body cannot fit both — and the wrong one is a
   // legitimate 422, not a pass.
   const objectInput = example === "express" || example === "advanced";
-  const body = objectInput
-    ? JSON.stringify([{ a: 2, b: 3 }])
-    : JSON.stringify(['{"a":2,"b":3}']);
+  const body = objectInput ? JSON.stringify([{ a: 2, b: 3 }]) : JSON.stringify(['{"a":2,"b":3}']);
 
   try {
     const res = await fetch(endpoint, {
@@ -319,18 +296,14 @@ async function verifyHTML(name) {
     }
     if (name !== "spa") {
       if (text.includes("<!--app-html-->")) {
-        throw new Error(
-          "SSR placeholder was not replaced in HTML response",
-        );
+        throw new Error("SSR placeholder was not replaced in HTML response");
       }
       if (
         !text.includes("Hello World") &&
         !text.includes("Hello Jane") &&
         !text.includes('id="addForm"')
       ) {
-        throw new Error(
-          "HTML body missing expected SSR content",
-        );
+        throw new Error("HTML body missing expected SSR content");
       }
     }
     const contentType = res.headers.get("content-type") || "";
@@ -351,10 +324,15 @@ async function rootSetup() {
   const distDir = path.join(cwd, "dist");
 
   console.log("[setup] Installing root dependencies...");
-  await run("pnpm", ["install", "--no-frozen-lockfile"], {
-    cwd,
-    env: { ...process.env, CI: "true" },
-  }, 180_000);
+  await run(
+    "pnpm",
+    ["install", "--no-frozen-lockfile"],
+    {
+      cwd,
+      env: { ...process.env, CI: "true" },
+    },
+    180_000,
+  );
 
   const distExists = await fs
     .stat(distDir)
@@ -363,10 +341,15 @@ async function rootSetup() {
 
   if (!distExists) {
     console.log("[setup] dist/ not found — building @thednp/rpc package...");
-    await run("pnpm", ["build"], {
-      cwd,
-      env: { ...process.env, CI: "true" },
-    }, 120_000);
+    await run(
+      "pnpm",
+      ["build"],
+      {
+        cwd,
+        env: { ...process.env, CI: "true" },
+      },
+      120_000,
+    );
   }
 }
 
@@ -415,10 +398,15 @@ await killPort(ROOT_PORT);
     // Point examples at the local source so tests exercise this checkout
     savedDeps = await switchExamplesToLink(examples);
     if (savedDeps.length > 0) {
-      await run("pnpm", ["install", "--no-frozen-lockfile"], {
-        cwd,
-        env: { ...process.env, CI: "true" },
-      }, 180_000);
+      await run(
+        "pnpm",
+        ["install", "--no-frozen-lockfile"],
+        {
+          cwd,
+          env: { ...process.env, CI: "true" },
+        },
+        180_000,
+      );
       switched = true;
     }
 
@@ -451,9 +439,7 @@ await killPort(ROOT_PORT);
         await new Promise((r) => setTimeout(r, WARMUP_DELAY));
 
         if (testProc.exitCode !== null) {
-          throw new Error(
-            `Dev server exited early with code ${testProc.exitCode}\n${stderr}`,
-          );
+          throw new Error(`Dev server exited early with code ${testProc.exitCode}\n${stderr}`);
         }
 
         console.log(`[${example}] Verifying RPC endpoint /${prefix}/add-numbers ...`);
@@ -464,7 +450,7 @@ await killPort(ROOT_PORT);
         await verifyHTML(example);
 
         killProcessTree(testProc);
-        await exited.catch(() => { });
+        await exited.catch(() => {});
 
         const duration = `${Date.now() - start}ms`;
         console.log(`[${example}] Passed (${duration})`);
@@ -484,10 +470,15 @@ await killPort(ROOT_PORT);
     // Always restore the published version, even when tests fail
     if (switched) {
       await restoreDeps(savedDeps);
-      await run("pnpm", ["install", "--no-frozen-lockfile"], {
-        cwd,
-        env: { ...process.env, CI: "true" },
-      }, 180_000);
+      await run(
+        "pnpm",
+        ["install", "--no-frozen-lockfile"],
+        {
+          cwd,
+          env: { ...process.env, CI: "true" },
+        },
+        180_000,
+      );
     }
     await killPort(ROOT_PORT);
   }

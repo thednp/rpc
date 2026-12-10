@@ -31,15 +31,13 @@ export const adminGetUser = createServerFunction(
     auditLog();
     if (!requireAdminSession()) return;
     adminUserLimit();
-    return await Promise.resolve(
-      {
-        id,
-        name: `User ${id}`,
-        email: `user${id}@example.com`,
-        role: "admin",
-        ssn: "123-45-6789",
-      } satisfies UserFull,
-    );
+    return await Promise.resolve({
+      id,
+      name: `User ${id}`,
+      email: `user${id}@example.com`,
+      role: "admin",
+      ssn: "123-45-6789",
+    } satisfies UserFull);
   },
   {
     rpcPrefix: "admin:rpc",
