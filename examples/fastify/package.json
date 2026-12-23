@@ -14,7 +14,7 @@
   "dependencies": {
     "@fastify/compress": "^9.4.2",
     "@fastify/static": "^11.0.0",
-    "@thednp/rpc": "^0.4.3",
+    "@thednp/rpc": "^0.5.0",
     "fastify": "^5.12.10",
     "vite": "catalog:"
   },

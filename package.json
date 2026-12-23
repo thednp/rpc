@@ -79,11 +79,11 @@
     "dev:solid-query": "cd examples/solid-query && vpr up && vpr dev",
     "dev:ssr": "cd examples/ssr && vpr up && vpr dev",
     "up:examples": "pnpm up -r --latest --filter \"./examples/*\"",
-    "up:examples:lib": "node scripts/update-examples.js",
+    "up:examples:lib": "vpx scripts/update-examples.js",
     "up:root": "vp up --latest",
-    "release": "node scripts/release.js",
+    "release": "vpx scripts/release.js",
     "upd": "vpr up:examples && vpr up:root && vpr up:examples:lib",
-    "audit:src": "node scripts/audit-src.js",
+    "audit:src": "vpx scripts/audit-src.js",
     "prepareOnly": "vpr upd && vp pack && vp check --fix && vpr audit:src"
   },
   "devDependencies": {

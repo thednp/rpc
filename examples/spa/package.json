@@ -10,7 +10,7 @@
     "start": "vp preview"
   },
   "dependencies": {
-    "@thednp/rpc": "^0.4.3",
+    "@thednp/rpc": "^0.5.0",
     "vite": "catalog:"
   },
   "devDependencies": {

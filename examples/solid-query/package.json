@@ -14,7 +14,7 @@
   "dependencies": {
     "@solidjs/web": "^2.0.6",
     "@tanstack/solid-query": "^6.0.0-rc.7",
-    "@thednp/rpc": "^0.4.3",
+    "@thednp/rpc": "^0.5.0",
     "compression": "^1.8.2",
     "express": "^5.3.0",
     "sirv": "^3.0.2",

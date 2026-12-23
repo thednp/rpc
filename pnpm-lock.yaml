@@ -43,8 +43,8 @@ importers:
   examples/advanced:
     dependencies:
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       arktype:
         specifier: ^3.0.11
         version: 3.0.11
@@ -83,8 +83,8 @@ importers:
   examples/express:
     dependencies:
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       compression:
         specifier: ^1.8.2
         version: 1.8.2
@@ -120,8 +120,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
@@ -145,8 +145,8 @@ importers:
   examples/h3:
     dependencies:
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       h3:
         specifier: 2.1.2
         version: 2.1.2
@@ -168,13 +168,13 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.13
-        version: 2.1.13(hono@5.0.4)
+        version: 2.1.13(hono@5.0.5)
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       hono:
-        specifier: ^5.0.4
-        version: 5.0.4
+        specifier: ^5.0.5
+        version: 5.0.5
       vite:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2)'
@@ -192,8 +192,8 @@ importers:
   examples/koa:
     dependencies:
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       compression:
         specifier: ^1.8.2
         version: 1.8.2
@@ -238,8 +238,8 @@ importers:
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       compression:
         specifier: ^1.8.2
         version: 1.8.2
@@ -290,8 +290,8 @@ importers:
         specifier: ^6.0.0-rc.7
         version: 6.0.0-rc.7(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       compression:
         specifier: ^1.8.2
         version: 1.8.2
@@ -327,8 +327,8 @@ importers:
   examples/spa:
     dependencies:
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       vite:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2)'
@@ -346,8 +346,8 @@ importers:
   examples/ssr:
     dependencies:
       '@thednp/rpc':
-        specifier: ^0.4.3
-        version: 0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
+        specifier: ^0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))
       vite:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2)'
@@ -403,11 +403,11 @@ importers:
         version: link:../..
       hono:
         specifier: ^5.0.4
-        version: 5.0.4
+        version: 5.0.5
     devDependencies:
       '@hono/node-server':
         specifier: ^2.1.13
-        version: 2.1.13(hono@5.0.4)
+        version: 2.1.13(hono@5.0.5)
 
   src/koa:
     dependencies:
@@ -1009,8 +1009,8 @@ packages:
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
 
-  '@thednp/rpc@0.4.3':
-    resolution: {integrity: sha512-zqJ3MQoksRlFP7jHdIVxtetgLyyJU3F0fgv976sYHi1ykPZTmbzUAIxo9rMLBN5TfXeioVnNUFp5tIhIqOP7Hg==}
+  '@thednp/rpc@0.5.0':
+    resolution: {integrity: sha512-ILxOzFpox2TpbtqbWUuV4UaOWSX/su0V6oj7DpYFsv/JLonisUSrdYd2k0BhuuYQqQruM8S2cJHdiFRn2WHTHA==}
     peerDependencies:
       vite: ^8.0.0
 
@@ -1819,19 +1819,6 @@ packages:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
 
-  h3@2.0.8:
-    resolution: {integrity: sha512-ENuKlF9kC6E6PrvY1PUyE0qkrnnPTIt2/v48uyEEfTVfgoiqBCE0uwwf++2XrWwT1gxjQBDLQ8PAsmZVniKvTw==}
-    engines: {node: '>=20.19.0'}
-    hasBin: true
-    peerDependencies:
-      crossws: ^0.4.12
-      ocache: '>=0.3.0'
-    peerDependenciesMeta:
-      crossws:
-        optional: true
-      ocache:
-        optional: true
-
   h3@2.1.2:
     resolution: {integrity: sha512-dg3f8qE/v9U5KORmzTo8uTpp9HdjnQkEfRrEow0V5t4gxzrLJEA1jR2A+XP4CwaVrVsYN36d02JaS/gezHttTA==}
     engines: {node: '>=20.19.0'}
@@ -1853,8 +1840,8 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@5.0.4:
-    resolution: {integrity: sha512-W/f29eDpgufXaNC7fciTRv5kWzK8clsJ5a6iK2qqqFA/z+t+Px7XkzV57TTwwOPLZEi2eCzYBEePyJ/vHQQ4nQ==}
+  hono@5.0.5:
+    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
     engines: {node: '>=22.12.0'}
 
   http-assert@1.5.0:
@@ -2675,9 +2662,9 @@ snapshots:
 
   '@hapi/bourne@3.0.0': {}
 
-  '@hono/node-server@2.1.13(hono@5.0.4)':
+  '@hono/node-server@2.1.13(hono@5.0.5)':
     dependencies:
-      hono: 5.0.4
+      hono: 5.0.5
 
   '@isaacs/nonrecursive-glob-match@1.1.9': {}
 
@@ -2976,19 +2963,9 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.2
 
-  '@thednp/rpc@0.4.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))':
+  '@thednp/rpc@0.5.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2))':
     dependencies:
-      express: 5.3.0
-      fastify: 5.12.10
-      fastify-plugin: 6.0.1
-      h3: 2.0.8
-      hono: 5.0.4
-      koa: 3.3.1
       vite: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@7.1.2)'
-    transitivePeerDependencies:
-      - crossws
-      - ocache
-      - supports-color
 
   '@tsrs/darwin-arm64@7.1.0-rc.5':
     optional: true
@@ -3689,11 +3666,6 @@ snapshots:
 
   gopd@1.2.0: {}
 
-  h3@2.0.8:
-    dependencies:
-      rou3: 1.0.0
-      srvx: 1.0.11
-
   h3@2.1.2:
     dependencies:
       rou3: 1.0.0
@@ -3705,7 +3677,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@5.0.4: {}
+  hono@5.0.5: {}
 
   http-assert@1.5.0:
     dependencies:
