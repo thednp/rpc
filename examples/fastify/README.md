@@ -4,12 +4,12 @@ Server-Side Rendering (SSR) application using Fastify with `@thednp/rpc` for aut
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start development server with Vite HMR |
-| `pnpm build` | Build client and server for production |
-| `pnpm preview` | Build and start production server |
-| `pnpm start` | Start production server |
+| Command        | Description                            |
+| -------------- | -------------------------------------- |
+| `pnpm dev`     | Start development server with Vite HMR |
+| `pnpm build`   | Build client and server for production |
+| `pnpm preview` | Build and start production server      |
+| `pnpm start`   | Start production server                |
 
 ## Dependencies
 

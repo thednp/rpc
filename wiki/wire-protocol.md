@@ -18,10 +18,10 @@ Every server function is reachable at:
 
 ## HTTP Methods
 
-| Method | When                          | Arguments location                                                                              |
-|---------|--------------------------------|--------------------------------------------------------------------------------------------------|
-| `POST`  | Default for all functions.      | JSON array in the request body.<br/>`text/plain` functions send the single first argument as raw text.<br/>`application/x-www-form-urlencoded` functions send the single object argument as `key=value&...`. |
-| `GET`   | Only when `{ method: 'GET' }`.  | `?args=<url-encoded JSON array>` query parameter (no body allowed on `GET`).                        |
+| Method | When                           | Arguments location                                                                                                                                                                                           |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST` | Default for all functions.     | JSON array in the request body.<br/>`text/plain` functions send the single first argument as raw text.<br/>`application/x-www-form-urlencoded` functions send the single object argument as `key=value&...`. |
+| `GET`  | Only when `{ method: 'GET' }`. | `?args=<url-encoded JSON array>` query parameter (no body allowed on `GET`).                                                                                                                                 |
 
 Requests whose method doesn't match the function's configured method are rejected with `405 Method Not Allowed`.
 
@@ -107,14 +107,14 @@ Server-side, the body must be parsed into fields before your handler sees them (
 
 **1. Framework parser middleware (recommended)** — register it **before** the RPC middleware, and the adapter forwards the parser's output as the function argument.
 
-> **Know where your parser puts the file.** The adapter forwards `req.body` only. `multer` writes uploads to `req.file` / `req.files`, **not** `req.body`, so `args[0]` contains your *text fields* and no file — read `req.file` off the request yourself (via the request context) rather than expecting it in the argument. Parsers that put everything in one object (Koa's `koa-body`, Hono's `formData()`, Fastify's `@fastify/multipart` with an injected fields object) do arrive intact.
+> **Know where your parser puts the file.** The adapter forwards `req.body` only. `multer` writes uploads to `req.file` / `req.files`, **not** `req.body`, so `args[0]` contains your _text fields_ and no file — read `req.file` off the request yourself (via the request context) rather than expecting it in the argument. Parsers that put everything in one object (Koa's `koa-body`, Hono's `formData()`, Fastify's `@fastify/multipart` with an injected fields object) do arrive intact.
 
 ```ts
 // Express + multer: the file is on req.file, the text fields in args[0]
 import multer from "multer";
 import { getRequestContext } from "@thednp/rpc/server";
 
-app.use(multer().single("file"));            // before the RPC middleware
+app.use(multer().single("file")); // before the RPC middleware
 app.use(createRPCMiddleware({}));
 
 export const uploadFile = createServerFunction("upload-file", async (signal, fields) => {
@@ -145,7 +145,9 @@ export const uploadFile = createServerFunction(
       headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
     });
     const fields: Record<string, string> = {};
-    bb.on("field", (name, val) => { fields[name] = val; }); // file parts → bb.on("file", ...)
+    bb.on("field", (name, val) => {
+      fields[name] = val;
+    }); // file parts → bb.on("file", ...)
     bb.end(payload.raw);
     await new Promise((res) => bb.on("close", res));
     return fields;
@@ -178,10 +180,10 @@ The generated client unwraps it — `await data` resolves to `<result>`.
 For native HTTP clients (Deno, Bun, curl-equivalent), use the `unwrapEnvelope<T>` helper from `@thednp/rpc/helpers` to parse the response:
 
 ```ts
-import { unwrapEnvelope } from '@thednp/rpc/helpers';
+import { unwrapEnvelope } from "@thednp/rpc/helpers";
 
 const json = await res.json();
-if (!res.ok) throw new Error(json.error);  // transport-level failure
+if (!res.ok) throw new Error(json.error); // transport-level failure
 const result = unwrapEnvelope<string>(json);
 ```
 
@@ -193,25 +195,25 @@ See [Client Usage — Native HTTP Clients](./client-usage.md#native-http-clients
 
 A body that arrives with `Content-Type: application/json` but does not parse is a **client error**: every adapter answers `400 Bad Request` with `{ error: "Bad Request" }`.
 
-The distinction that matters is *declared* versus *undeclared*:
+The distinction that matters is _declared_ versus _undeclared_:
 
 - **Declared JSON** — parsed strictly. Invalid JSON is a `400`, never a silent success. This is what every supported host does: Express `body-parser` (`entity.parse.failed`), Fastify (`FST_ERR_CTP_INVALID_JSON_BODY`), koa-bodyparser, and h3's own `readBody`. Hono has no opinion (see [honojs/hono#578](https://github.com/honojs/hono/pull/578)), so rpc answers `400` on its behalf when it does the parsing.
 - **No `Content-Type` header, or a non-JSON one** — sniffed leniently: the body is parsed if it happens to be valid JSON, and otherwise passed through as text. This is deliberate, so `curl` and the nojs `<form>` fallback keep working when they send JSON without declaring it.
 
 ## Error Responses
 
-| Status | Meaning                                    | Body                              |
-|---------|---------------------------------------------|------------------------------------|
-| `200`   | Success (with `{ data }`), **or** a function that returned `{ error: ... }` as its result. | `{ data: ... }` / `{ data: { error: ... } }` |
-| `403`   | The `origin` allowlist rejected the request (see [Security — Origin Validation](./security.md#origin-validation)). **Checked before the function lookup**, so it also answers for unknown function names. On by default (`origin: "self"`). | `{ error: "Forbidden" }` |
-| `404`   | Function not registered.                    | `{ error: "Function not found" }` |
-| `405`   | Method doesn't match (`POST` vs `GET`).     | `{ error: "Method Not Allowed" }` |
-| `415`   | Request `Content-Type` doesn't match the function's declared `contentType` (json/text functions). | `{ error: "Unsupported Media Type" }` |
-| `400`   | The request is malformed — a declared-JSON body that does not parse, or a GET `?args=` that is not valid JSON or not an array. Since 0.4.0 this is **only** a malformed request; a rejected `schema` is a `422`. | `{ error: "Bad Request" }` |
-| `422`   | The function's `schema` rejected the input, validated in the middleware before the handler runs. Unchanged in production — a bad input is a client mistake, not a server fault. | `{ error: "Unprocessable Content", code: "VALIDATION", data: { issues: [{ path, hint? }] }, hint? }` — each issue carries `message` in development only |
-| `303`   | A native `<form>` submission for a function that set `fallback`. See [No-JS Form Fallback](#no-js-form-fallback) below. |
-| `413`   | Request body exceeded rpc's own streaming size limit (`bodyLimit`, 10 MiB by default). It does not require a separately registered host parser; Fastify is effectively host-limited because its parser answers first. | `{ error: "Payload Too Large" }` |
-| `500`   | Handler threw.                              | `{ error: "Internal Server Error" }` — always, even in development, for unexpected exceptions; in development `RPCError` payloads include `code`/`data` |
+| Status | Meaning                                                                                                                                                                                                                                     | Body                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200`  | Success (with `{ data }`), **or** a function that returned `{ error: ... }` as its result.                                                                                                                                                  | `{ data: ... }` / `{ data: { error: ... } }`                                                                                                            |
+| `403`  | The `origin` allowlist rejected the request (see [Security — Origin Validation](./security.md#origin-validation)). **Checked before the function lookup**, so it also answers for unknown function names. On by default (`origin: "self"`). | `{ error: "Forbidden" }`                                                                                                                                |
+| `404`  | Function not registered.                                                                                                                                                                                                                    | `{ error: "Function not found" }`                                                                                                                       |
+| `405`  | Method doesn't match (`POST` vs `GET`).                                                                                                                                                                                                     | `{ error: "Method Not Allowed" }`                                                                                                                       |
+| `415`  | Request `Content-Type` doesn't match the function's declared `contentType` (json/text functions).                                                                                                                                           | `{ error: "Unsupported Media Type" }`                                                                                                                   |
+| `400`  | The request is malformed — a declared-JSON body that does not parse, or a GET `?args=` that is not valid JSON or not an array. Since 0.4.0 this is **only** a malformed request; a rejected `schema` is a `422`.                            | `{ error: "Bad Request" }`                                                                                                                              |
+| `422`  | The function's `schema` rejected the input, validated in the middleware before the handler runs. Unchanged in production — a bad input is a client mistake, not a server fault.                                                             | `{ error: "Unprocessable Content", code: "VALIDATION", data: { issues: [{ path, hint? }] }, hint? }` — each issue carries `message` in development only |
+| `303`  | A native `<form>` submission for a function that set `fallback`. See [No-JS Form Fallback](#no-js-form-fallback) below.                                                                                                                     |
+| `413`  | Request body exceeded rpc's own streaming size limit (`bodyLimit`, 10 MiB by default). It does not require a separately registered host parser; Fastify is effectively host-limited because its parser answers first.                       | `{ error: "Payload Too Large" }`                                                                                                                        |
+| `500`  | Handler threw.                                                                                                                                                                                                                              | `{ error: "Internal Server Error" }` — always, even in development, for unexpected exceptions; in development `RPCError` payloads include `code`/`data` |
 
 ### Two ways to report a bad input
 
@@ -239,7 +241,7 @@ curl -s -X POST http://localhost:5173/__rpc/add-numbers \
 # {"data":{"error":{"a":["Invalid type: Expected number but received \"x\""]}}}
 ```
 
-The client's `handleResponse` returns this as the resolved `data` — you inspect `result.error` in your code. A `schema` rejection is *not* in that category: it is a transport failure, so the `data` promise rejects with an `RPCResponseError` carrying `status`, `body`, `issues`, and `hint` in both development and production (production drops only the validator library's `message`). Only **transport failures** (for example `400`/`403`/`404`/`405`/`409`/`413`/`415`/`422`/`500`, or a network error) reject the `data` promise.
+The client's `handleResponse` returns this as the resolved `data` — you inspect `result.error` in your code. A `schema` rejection is _not_ in that category: it is a transport failure, so the `data` promise rejects with an `RPCResponseError` carrying `status`, `body`, `issues`, and `hint` in both development and production (production drops only the validator library's `message`). Only **transport failures** (for example `400`/`403`/`404`/`405`/`409`/`413`/`415`/`422`/`500`, or a network error) reject the `data` promise.
 
 ## No-JS Form Fallback
 
@@ -251,7 +253,7 @@ lands back on a page that can render the failure.
 createServerFunction("contact", handler, {
   contentType: "application/x-www-form-urlencoded",
   schema: schema({ email: field.string() }),
-  fallback: "/contact",                  // or { to, replay }
+  fallback: "/contact", // or { to, replay }
 });
 ```
 
@@ -295,9 +297,11 @@ and nginx's default `large_client_header_buffers 4 8k` would otherwise answer a
 happens and the form re-renders empty.
 
 ```json
-{ "status": "error",
+{
+  "status": "error",
   "errors": { "email": ["expected a string"] },
-  "message": "input did not match the function's schema" }
+  "message": "input did not match the function's schema"
+}
 ```
 
 A **success** carries no `__flash` at all. Decoded with
@@ -338,7 +342,7 @@ Client-side and server-side cancellation are the same signal object, connected o
 
 ```ts
 const { data, cancel } = longTask("node-1");
-cancel("user aborted");  // aborts the fetch; server sees signal.aborted = true
+cancel("user aborted"); // aborts the fetch; server sees signal.aborted = true
 ```
 
 On a client disconnect (tab closed, request torn down), the middleware calls `cancel(CLIENT_DISCONNECTED)` server-side so long-running handlers stop promptly instead of grinding on.

@@ -1,5 +1,14 @@
 # @thednp/rpc
 
+## Install
+
+```sh
+npm install @thednp/rpc
+pnpm add @thednp/rpc
+bun add @thednp/rpc
+vp add @thednp/rpc
+```
+
 [![Coverage Status](https://coveralls.io/repos/github/thednp/rpc/badge.svg)](https://coveralls.io/github/thednp/rpc)
 [![ci](https://github.com/thednp/rpc/actions/workflows/ci.yml/badge.svg)](https://github.com/thednp/rpc/actions/workflows/ci.yml)
 [![NPM Version](https://img.shields.io/npm/v/@thednp/rpc.svg)](https://www.npmjs.com/package/@thednp/rpc)
@@ -31,23 +40,24 @@ You define them in a file, import and call them where you need them. The plugin 
 <details>
 <summary><b>The architecture is clean and minimal</b></summary>
 
-* `createFunction.ts` — server-side definition (wrapped handler with `AbortController`)
-* `getClientModules.ts` — build-time code generation (string template with validation)
-* `client-helpers.ts` — client-side runtime (thin `fetch` based modules)
-* `schema.ts` — the `schema` option: any Standard Schema, plus the dependency-free builder
-* `body.ts` — body parsing policy and the size cap, shared by all five adapters
-* `execution-log.ts` — the `onDispatch` hook and the dispatch record
-* `server-helpers.ts` — server-only utilities (`RPCError`, error formatting, `redirect`, glob file walking)
-* `validate.ts` — the content-type gate shared by the adapters
-* `scanForServerFiles.ts` — file discovery
-* **Adapters** — thin middleware wrappers
+- `createFunction.ts` — server-side definition (wrapped handler with `AbortController`)
+- `getClientModules.ts` — build-time code generation (string template with validation)
+- `client-helpers.ts` — client-side runtime (thin `fetch` based modules)
+- `schema.ts` — the `schema` option: any Standard Schema, plus the dependency-free builder
+- `body.ts` — body parsing policy and the size cap, shared by all five adapters
+- `execution-log.ts` — the `onDispatch` hook and the dispatch record
+- `server-helpers.ts` — server-only utilities (`RPCError`, error formatting, `redirect`, glob file walking)
+- `validate.ts` — the content-type gate shared by the adapters
+- `scanForServerFiles.ts` — file discovery
+- **Adapters** — thin middleware wrappers
+
 </details>
 
 ### Sound mental model
 
-* **Query Engine** — The Brain (something like `@tanstack/react-query` that handles caching, lifecycles, deduplication).
-* **@thednp/rpc** — The Nervous System (isomorphic transport, serialization, client/server bridge, request cancellation).
-* **UI Framework** — The Muscle (Reactive DOM updates).
+- **Query Engine** — The Brain (something like `@tanstack/react-query` that handles caching, lifecycles, deduplication).
+- **@thednp/rpc** — The Nervous System (isomorphic transport, serialization, client/server bridge, request cancellation).
+- **UI Framework** — The Muscle (Reactive DOM updates).
 
 ## What you get
 
@@ -64,7 +74,6 @@ The plugin options live in `rpc.config.ts` at your project root. Adapter choice,
 
 You can access config system wide by calling `loadRPCConfig()` within your project server-side code.
 </details>
-
 
 <details>
 <summary><b>Typed client modules, generated at build time</b></summary>
@@ -95,7 +104,7 @@ Scan `src/api/` for classic `server.ts|js|mjs|mts` files, or switch to glob mode
 
 Since 0.4.0 the `origin` check is **not opt-in**. With no configuration, a foreign
 `Origin` is rejected, and a request carrying no browser provenance at all is
-`403` too — a check nobody turns on protects nobody. An allowlist *widens*
+`403` too — a check nobody turns on protects nobody. An allowlist _widens_
 `"self"` rather than replacing it, so naming an extra origin can never lock you
 out of your own site.
 
@@ -113,7 +122,7 @@ Actions, TanStack Start, SvelteKit, tRPC and Vike.
 
 Set `fallback` on a server function and a native `<form action>` pointing at it gets a
 Post/Redirect/Get `303` with the failure as a flash, instead of a `422` JSON body
-rendered as raw text. It runs *inside* the dispatch, so it is subject to the
+rendered as raw text. It runs _inside_ the dispatch, so it is subject to the
 origin check above — unlike an app-layer middleware mounted before it, which
 answers a form post from any origin and is a CSRF hole.
 
@@ -122,7 +131,6 @@ defaults to empty, because a URL reaches history, `Referer` and access logs.
 
 See [Native Form Fallback](./wiki/nojs-fallback.md).
 </details>
-
 
 <details>
 <summary><b>Typed errors, safe by default</b></summary>
@@ -161,13 +169,13 @@ Register `onDispatch` and every dispatch is reported with a bounded, redacted re
 
 Pass a `schema` to any server function and the input is validated **before the handler is entered** — a bad input is a `422`, and your function is never called with it. Any [Standard Schema](https://standardschema.dev) works: zod, valibot, arktype, effect. There's no adapter and no per-library branch in the library, and if you don't want a dependency, `schema()` / `field` build one from rpc's own primitives.
 
-The client stub is typed from the schema's **input** and the handler from its **output**, so a coercing schema lets the browser send `"2"` while your function receives `2` — no cast. A rejection names the failing path and any hints you attached — **in production as well as development**. The only thing production drops is the validator library's own message, because some libraries interpolate the value that failed into it (valibot does; zod and arktype report the type only). A `path` is safe because the caller supplied the field, and a `hint` is safe because you wrote it, so both are sent — and an author who attaches no hints still learns *which* field to fix.
+The client stub is typed from the schema's **input** and the handler from its **output**, so a coercing schema lets the browser send `"2"` while your function receives `2` — no cast. A rejection names the failing path and any hints you attached — **in production as well as development**. The only thing production drops is the validator library's own message, because some libraries interpolate the value that failed into it (valibot does; zod and arktype report the type only). A `path` is safe because the caller supplied the field, and a `hint` is safe because you wrote it, so both are sent — and an author who attaches no hints still learns _which_ field to fix.
 </details>
 
 ## Examples
 
 | Source                                                                                 | Demo                                                                                         | Clone                                                   |
-| ----------------------------------------------------------------------------------------| ----------------------------------------------------------------------------------------------| ---------------------------------------------------------|
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | [examples/spa](https://github.com/thednp/rpc/tree/master/examples/spa)                 | [StackBlitz](https://stackblitz.com/fork/github/thednp/rpc/tree/master/examples/spa)         | `pnpm dlx degit thednp/rpc/examples/spa my-app`         |
 | [examples/ssr](https://github.com/thednp/rpc/tree/master/examples/ssr)                 | [StackBlitz](https://stackblitz.com/fork/github/thednp/rpc/tree/master/examples/ssr)         | `pnpm dlx degit thednp/rpc/examples/ssr my-app`         |
 | [examples/express](https://github.com/thednp/rpc/tree/master/examples/express)         | [StackBlitz](https://stackblitz.com/fork/github/thednp/rpc/tree/master/examples/express)     | `pnpm dlx degit thednp/rpc/examples/express my-app`     |
@@ -225,13 +233,12 @@ export default defineConfig({
 Update `vite.config.ts` at your project root:
 
 ```ts
-import { defineConfig } from 'vite';
-import rpc from '@thednp/rpc';
+import { defineConfig } from "vite";
+import rpc from "@thednp/rpc";
 
 export default defineConfig({
-  plugins: [rpc(/* development options */)]
+  plugins: [rpc(/* development options */)],
 });
-
 ```
 
 Check [Configuration Guide](wiki/configuration.md) for details.
@@ -273,9 +280,9 @@ const GreetSchema = z.object({ name: z.string().min(1) });
 
 A rejected input is a **`422`** in both environments — not `400`, which now means only "this request could not be understood". A client can therefore tell a malformed request from a rejected one by status alone.
 
-In production the body still names **which field** failed, plus any `hint` you wrote. The one thing it drops is the validator library's own `message`, and that is deliberate rather than merely cautious: going through the same `~standard.validate` call rpc makes, valibot answers `"Expected string but received 12345"` for a failed `name: 12345`, where zod and arktype report the type only. Whether a message is safe to send depends on which library you picked — and depending on one also ties your error copy to that library's releases. A `path` is safe because the caller supplied the field; a `hint` is safe because you wrote it. So an author who writes `hints` gets them in production for free, and one who writes none still learns *which* field to fix.
+In production the body still names **which field** failed, plus any `hint` you wrote. The one thing it drops is the validator library's own `message`, and that is deliberate rather than merely cautious: going through the same `~standard.validate` call rpc makes, valibot answers `"Expected string but received 12345"` for a failed `name: 12345`, where zod and arktype report the type only. Whether a message is safe to send depends on which library you picked — and depending on one also ties your error copy to that library's releases. A `path` is safe because the caller supplied the field; a `hint` is safe because you wrote it. So an author who writes `hints` gets them in production for free, and one who writes none still learns _which_ field to fix.
 
-`RPCError` is the typed error helper for *server-side* failures — in development its message (and `code`/`data`) reach the client for instant debugging; in production the response is always a generic `Internal Server Error`.
+`RPCError` is the typed error helper for _server-side_ failures — in development its message (and `code`/`data`) reach the client for instant debugging; in production the response is always a generic `Internal Server Error`.
 
 Create `src/api/index.ts`:
 
@@ -349,9 +356,10 @@ pnpm test:prod    # Runs all examples/<example> in PRODUCTION mode and reports t
 ```
 
 These tests check the following:
-* check if the server runs and doesn't crash
-* check if there is any issue generating the HTML
-* check if server functions work properly
+
+- check if the server runs and doesn't crash
+- check if there is any issue generating the HTML
+- check if server functions work properly
 
 ## Contributing
 
@@ -400,11 +408,11 @@ When a server function throws, the client receives a clean, generic error messag
 <details>
 <summary><b>Body size limits</b></summary>
 
-Since 0.4.0 rpc caps request bodies itself — **10 MiB by default**, raised or disabled with the `bodyLimit` middleware option. The cap is enforced *while the body streams*, not after buffering, which is the difference that matters: a `readBody`-then-check shape provides no memory-exhaustion protection at all. Past the cap the remainder is drained and discarded up to a ceiling, so the `413` is deliverable without becoming a slowloris.
+Since 0.4.0 rpc caps request bodies itself — **10 MiB by default**, raised or disabled with the `bodyLimit` middleware option. The cap is enforced _while the body streams_, not after buffering, which is the difference that matters: a `readBody`-then-check shape provides no memory-exhaustion protection at all. Past the cap the remainder is drained and discarded up to a ceiling, so the `413` is deliverable without becoming a slowloris.
 
 It is not redundant with your framework's parser, and the reason was measured rather than assumed: `express.json({ limit })` **declines** urlencoded and multipart, leaves them on the stream, and rpc read that stream uncapped — a 20 MB multipart POST used to return `200` with 20,971,594 bytes buffered.
 
-Two limits worth knowing. A body some *other* layer already buffered cannot be capped, because rpc never reads it — under `@hono/node-server`, and when a host middleware got there first. And Fastify is effectively exempt, because its content-type parser answers before any hook runs; set **Fastify's** `bodyLimit`, not this one. The per-adapter table, with measured behaviour, is in [Security — Body Size Limits](./wiki/security.md#body-size-limits).
+Two limits worth knowing. A body some _other_ layer already buffered cannot be capped, because rpc never reads it — under `@hono/node-server`, and when a host middleware got there first. And Fastify is effectively exempt, because its content-type parser answers before any hook runs; set **Fastify's** `bodyLimit`, not this one. The per-adapter table, with measured behaviour, is in [Security — Body Size Limits](./wiki/security.md#body-size-limits).
 </details>
 
 <details>
@@ -420,8 +428,8 @@ Request bodies are validated against the function's declared `contentType` befor
 </details>
 
 ---
-The full threat model, including edge cases and configuration options for tightening things further, is documented in [Security](./wiki/security.md).
 
+The full threat model, including edge cases and configuration options for tightening things further, is documented in [Security](./wiki/security.md).
 
 ## Known limitations
 
@@ -438,7 +446,7 @@ with the bad field marked.
 
 A function that sets **`fallback`** now answers a native submission with a
 Post/Redirect/Get `303` and the failure as a flash, so the page re-renders with
-the field marked. It runs *inside* the dispatch, so it is subject to the
+the field marked. It runs _inside_ the dispatch, so it is subject to the
 cross-origin check — unlike the app-layer middleware this replaces, which answered
 a form post from any origin and was a CSRF hole.
 
@@ -454,7 +462,6 @@ createServerFunction("contact", handler, {
 reaches browser history, the `Referer` of the next navigation, and every access
 log in between. See [Native Form Fallback](./wiki/nojs-fallback.md).
 
-
 ### `multipart/form-data` + `schema` needs a host parser, and the array-root rule
 
 Still true, for the same reason: a `schema` validates `args[0]`, and for multipart
@@ -467,14 +474,14 @@ Register a host multipart parser — `multer`, `@fastify/multipart`, `koa-body` 
 argument, so the schema applies normally.
 
 **Or just use `application/x-www-form-urlencoded`**, which rpc parses itself and
-which the demo now uses for *both* clients — the generated stub and a native
+which the demo now uses for _both_ clients — the generated stub and a native
 `<form>`. That makes it the worked example of why the fallback's discriminator
 cannot be the content type: with both clients on one encoding, `Accept` /
 `Sec-Fetch-*` are the only thing separating a navigation from an RPC call.
 
 Related: a **root array** is refused outright. `z.array(Item)` / `v.array(Item)`
 as the whole payload throws, because everything downstream — `fieldErrors`, the
-no-JS flash, a client resolver — needs *named* fields, and an array index cannot
+no-JS flash, a client resolver — needs _named_ fields, and an array index cannot
 label an input. Wrap it: `{ items: field.custom(z.array(Item)) }`. See
 [Server Functions — Input Validation](./wiki/server-functions.md#validated-functions-take-a-single-payload-argument).
 
@@ -492,15 +499,15 @@ Claims in this README that could be marketing, with what was actually measured.
 Every number below was reproduced against this codebase, not taken from a
 framework's own documentation.
 
-| claim | measured |
-| --- | --- |
-| Bodies are capped, on every adapter | `bodyLimit: 64` with a 4 KB body: h3 → `413`. Hono returned **`200` with the payload parsed** — `bodyLimit` was silently not applied to declared-JSON, because `c.req.json()` reads the stream itself and sits on no capped path. Fixed; JSON now takes the same capped read as h3. |
-| A 20 MB multipart POST is not silently buffered | Express with `express.json({ limit: "1mb" })` **declines** urlencoded and multipart, leaving them on the stream; rpc read that stream uncapped and answered `200` with **20,971,594** bytes buffered. Hence the 10 MiB default, enforced *while streaming*. |
-| Production bodies are safe to send | valibot returns `"Invalid type: Expected string but received 12345"` — it interpolates the value that failed. zod returns `"Invalid input: expected string, received number"`, type only. Whether a message is safe therefore depends on which library the author picked, so `message` is withheld structurally in production and `path` + `hint` are sent instead. |
-| The origin check is stricter than the alternatives | Counted from a request-shape table: **3 stricter, 2 more lenient** against TanStack Start, both leniencies deliberate and named. An earlier draft of the comparison claimed "4 stricter", which its own table did not support. See [Comparison](./wiki/comparison.md). |
-| Tests measure behaviour, not just lines | The Hono `bodyLimit` bug shipped at **100% line coverage** — the suite had no `bodyLimit` test at all. Coverage measured that a branch ran, not that it bounded anything. |
-| Async validators are not skipped | A runner that read `~standard.validate`'s result synchronously would see `issues === undefined` **on the Promise**, conclude the input was valid, and hand the handler a Promise. Effect's adapter is async, so this is load-bearing; the async shape is pinned in the test suite. |
-| A flash can survive a real proxy | The flash URL is **re-requested** by the browser, so it becomes a request line — nginx's default `large_client_header_buffers 4 8k` caps that at 8 KiB. Hence a 4 KiB bound, dropped rather than truncated past it. |
+| claim                                              | measured                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bodies are capped, on every adapter                | `bodyLimit: 64` with a 4 KB body: h3 → `413`. Hono returned **`200` with the payload parsed** — `bodyLimit` was silently not applied to declared-JSON, because `c.req.json()` reads the stream itself and sits on no capped path. Fixed; JSON now takes the same capped read as h3.                                                                                 |
+| A 20 MB multipart POST is not silently buffered    | Express with `express.json({ limit: "1mb" })` **declines** urlencoded and multipart, leaving them on the stream; rpc read that stream uncapped and answered `200` with **20,971,594** bytes buffered. Hence the 10 MiB default, enforced _while streaming_.                                                                                                         |
+| Production bodies are safe to send                 | valibot returns `"Invalid type: Expected string but received 12345"` — it interpolates the value that failed. zod returns `"Invalid input: expected string, received number"`, type only. Whether a message is safe therefore depends on which library the author picked, so `message` is withheld structurally in production and `path` + `hint` are sent instead. |
+| The origin check is stricter than the alternatives | Counted from a request-shape table: **3 stricter, 2 more lenient** against TanStack Start, both leniencies deliberate and named. An earlier draft of the comparison claimed "4 stricter", which its own table did not support. See [Comparison](./wiki/comparison.md).                                                                                              |
+| Tests measure behaviour, not just lines            | The Hono `bodyLimit` bug shipped at **100% line coverage** — the suite had no `bodyLimit` test at all. Coverage measured that a branch ran, not that it bounded anything.                                                                                                                                                                                           |
+| Async validators are not skipped                   | A runner that read `~standard.validate`'s result synchronously would see `issues === undefined` **on the Promise**, conclude the input was valid, and hand the handler a Promise. Effect's adapter is async, so this is load-bearing; the async shape is pinned in the test suite.                                                                                  |
+| A flash can survive a real proxy                   | The flash URL is **re-requested** by the browser, so it becomes a request line — nginx's default `large_client_header_buffers 4 8k` caps that at 8 KiB. Hence a 4 KiB bound, dropped rather than truncated past it.                                                                                                                                                 |
 
 Two claims we deliberately do **not** make. We do not say the origin check is
 "as secure as" anything: it is a `Host` comparison, so TLS termination needs no

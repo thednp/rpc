@@ -57,7 +57,7 @@ outcomes) or a function choosing per outcome
 
 **A `schema` is what makes this worthwhile.** Validation runs in the dispatch
 before the handler, so a rejected submission is flashed field-by-field. Without
-one, only what the handler *throws* is reflected.
+one, only what the handler _throws_ is reflected.
 
 ## Why the redirect is `303`, and where state goes
 
@@ -69,9 +69,11 @@ answer a `414`. Past the cap the flash is **dropped, not truncated**: the
 redirect still happens and the form re-renders empty.
 
 ```json
-{ "status": "error",
+{
+  "status": "error",
   "errors": { "email": ["expected a string"] },
-  "message": "input did not match the function's schema" }
+  "message": "input did not match the function's schema"
+}
 ```
 
 Read it with the client-safe codec — it works in the browser as well as in SSR:
@@ -179,8 +181,8 @@ with a CORS error). If the same function should PRG for navigations but return
 
 ## The origin check applies — and that is the point
 
-Because the fallback runs *inside* the dispatch, it is subject to the cross-origin
-check like any other request. An app-layer middleware mounted *before* the RPC
+Because the fallback runs _inside_ the dispatch, it is subject to the cross-origin
+check like any other request. An app-layer middleware mounted _before_ the RPC
 middleware is not, and is therefore a CSRF hole: it will answer a form post from
 any origin.
 

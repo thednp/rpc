@@ -10,7 +10,7 @@ Create `rpc.config.ts` in your project root for system-wide configuration:
 import { defineConfig } from "@thednp/rpc/config";
 
 export default defineConfig({
-  rpcPrefix: '__rpc',
+  rpcPrefix: "__rpc",
 });
 ```
 
@@ -19,25 +19,24 @@ export default defineConfig({
 Update your `vite.config.ts` in your project root and set additional development options:
 
 ```ts
-import { defineConfig } from 'vite';
-import rpc from '@thednp/rpc';
+import { defineConfig } from "vite";
+import rpc from "@thednp/rpc";
 
 export default defineConfig({
-  plugins: [rpc(/* development options */)]
+  plugins: [rpc(/* development options */)],
 });
-
 ```
 
 > **NOTE** these plugin options apply to **both** `vite dev` and `vite build` — `configResolved` merges them for either command, and the production scan (`buildStart`) and the client-module generation (`transform`) both read them. They override the values in `rpc.config.ts`.
 
 ### Options
 
-| Option       | Type     | Default     | Description                                                  |
-| --------------| ----------| -------------| --------------------------------------------------------------|
-| `rpcPrefix` | `string` | `'__rpc'`   | RPC endpoint prefix used in URL routing. Functions can override this per-call via `createServerFunction(..., { rpcPrefix })` — see [Multi-Prefix Support](./multi-prefix-guide.md) |
-| `serverFiles` | `'exact'` \| `'glob'` | `'exact'` | Server file matching mode: `'exact'` for the classic `server.ts\|js\|mjs\|mts` names, `'glob'` to recursively match `*.server.{ts,js,mjs,mts}` under the scan root |
-| `scanRoot` | `string` | `undefined` | Directory to scan for server files, relative to the project root. Defaults to `<root>/src/api`. Useful in monorepos where server files live in a shared package |
-| `silent` | `boolean` | `false` | Suppress the `NO_CONFIG_FOUND` warning when no config file is found. Useful for wrapper plugins that define server functions directly without a config file |
+| Option        | Type                  | Default     | Description                                                                                                                                                                        |
+| ------------- | --------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rpcPrefix`   | `string`              | `'__rpc'`   | RPC endpoint prefix used in URL routing. Functions can override this per-call via `createServerFunction(..., { rpcPrefix })` — see [Multi-Prefix Support](./multi-prefix-guide.md) |
+| `serverFiles` | `'exact'` \| `'glob'` | `'exact'`   | Server file matching mode: `'exact'` for the classic `server.ts\|js\|mjs\|mts` names, `'glob'` to recursively match `*.server.{ts,js,mjs,mts}` under the scan root                 |
+| `scanRoot`    | `string`              | `undefined` | Directory to scan for server files, relative to the project root. Defaults to `<root>/src/api`. Useful in monorepos where server files live in a shared package                    |
+| `silent`      | `boolean`             | `false`     | Suppress the `NO_CONFIG_FOUND` warning when no config file is found. Useful for wrapper plugins that define server functions directly without a config file                        |
 
 ## Config File Discovery
 
@@ -58,8 +57,6 @@ The first file found is used. If none is found, defaults are applied.
 
 The options `createRPCMiddleware` accepts are documented per-adapter in [Adapters — Options every adapter shares](./adapters.md#options-every-adapter-shares): `rpcPrefix`, `origin`, `allowHeaderless`, `bodyLimit`, `onDispatch`, and the lazy-scan pair. They are middleware options, not `rpc.config.ts` options — the config file chooses the prefix and the adapter, the middleware instance is configured where it is mounted.
 
-
-
 ### `defineConfig`
 
 Type-safe helper for creating the config object. Provides autocomplete and type checking for all options. Imported from **`@thednp/rpc/config`** — a Vite-free subpath so config files never drag the plugin (and Vite) into server-side bundles:
@@ -68,7 +65,7 @@ Type-safe helper for creating the config object. Provides autocomplete and type 
 import { defineConfig } from "@thednp/rpc/config";
 
 export default defineConfig({
-  rpcPrefix: '__rpc',
+  rpcPrefix: "__rpc",
 });
 ```
 
@@ -79,17 +76,17 @@ export default defineConfig({
 Programmatically load the RPC config, useful in custom server setups:
 
 ```ts
-import { loadRPCConfig } from '@thednp/rpc';
+import { loadRPCConfig } from "@thednp/rpc";
 
 const config = await loadRPCConfig();
-console.log(config.rpcPrefix);  // '__rpc'
+console.log(config.rpcPrefix); // '__rpc'
 ```
 
 Pass the loaded config straight to the middleware — that is the recommended bootstrap step for regular SSR servers (Express, Fastify, Hono, Koa, h3):
 
 ```ts
-import { loadRPCConfig } from '@thednp/rpc';
-import { createRPCMiddleware } from '@thednp/rpc/express';
+import { loadRPCConfig } from "@thednp/rpc";
+import { createRPCMiddleware } from "@thednp/rpc/express";
 
 const config = await loadRPCConfig();
 app.use(createRPCMiddleware({ rpcPrefix: config.rpcPrefix }));

@@ -48,6 +48,7 @@ export const login = createServerFunction("login", async (...) => {...}, { rpcPr
 ```
 
 Endpoints — the prefix **is** the first path segment, and nothing more is inserted:
+
 - `POST /v1:rpc/login`
 - `POST /v2:rpc/login`
 
@@ -117,7 +118,7 @@ app.use(createRPCMiddleware({ rpcPrefix: "v1:rpc" }));
 app.use(createRPCMiddleware({ rpcPrefix: "v2:rpc" }));
 ```
 
-> **If your server files use the `*.server.ts` layout, pass `serverFiles: "glob"` to *each* middleware.** The lazy production scan reads `serverFiles` and `scanRoot` from the *middleware's* options, not from `rpc.config.ts` — so a config file alone is not enough, and without it the scan matches nothing and every endpoint 404s. With the default `"exact"` layout (`server.ts` directly in the scan root) this does not apply.
+> **If your server files use the `*.server.ts` layout, pass `serverFiles: "glob"` to _each_ middleware.** The lazy production scan reads `serverFiles` and `scanRoot` from the _middleware's_ options, not from `rpc.config.ts` — so a config file alone is not enough, and without it the scan matches nothing and every endpoint 404s. With the default `"exact"` layout (`server.ts` directly in the scan root) this does not apply.
 >
 > ```typescript
 > app.use(createRPCMiddleware({ rpcPrefix: "v1:rpc", serverFiles: "glob" }));
@@ -125,7 +126,7 @@ app.use(createRPCMiddleware({ rpcPrefix: "v2:rpc" }));
 
 ### 3. Client Usage
 
-Only the **configured** prefix gets auto-generated stubs. The generated module is built from `getFunctionsForPrefix(config.rpcPrefix)` — a single prefix, decided by `rpc.config.ts` (or the `rpc()` options in `vite.config.ts`). Functions under any *other* prefix are not code-generated, and importing them from the generated module fails to resolve.
+Only the **configured** prefix gets auto-generated stubs. The generated module is built from `getFunctionsForPrefix(config.rpcPrefix)` — a single prefix, decided by `rpc.config.ts` (or the `rpc()` options in `vite.config.ts`). Functions under any _other_ prefix are not code-generated, and importing them from the generated module fails to resolve.
 
 So there are two cases:
 
@@ -160,13 +161,23 @@ const adminStats = getClientStub("admin:rpc", "stats", { method: "GET" });
 
 ```typescript
 // ✅ Clear intent
-{ rpcPrefix: "v1:rpc" }
-{ rpcPrefix: "admin:rpc" }
-{ rpcPrefix: "public:rpc" }
+{
+  rpcPrefix: "v1:rpc";
+}
+{
+  rpcPrefix: "admin:rpc";
+}
+{
+  rpcPrefix: "public:rpc";
+}
 
 // ❌ Avoid magic numbers
-{ rpcPrefix: "rpc-1" }
-{ rpcPrefix: "__rpc-2" }
+{
+  rpcPrefix: "rpc-1";
+}
+{
+  rpcPrefix: "__rpc-2";
+}
 ```
 
 ### Organize by Prefix
@@ -189,9 +200,7 @@ src/api/
 A nested `*.server.ts` layout is only picked up in **glob** mode. Pass `serverFiles: "glob"` to every middleware that should scan it — the lazy production scan reads that option from the middleware, not from `rpc.config.ts`:
 
 ```typescript
-app.use(
-  createRPCMiddleware({ rpcPrefix: "v1:rpc", serverFiles: "glob" }),
-);
+app.use(createRPCMiddleware({ rpcPrefix: "v1:rpc", serverFiles: "glob" }));
 ```
 
 ### Origin Validation per Instance
@@ -297,7 +306,7 @@ export const login = createServerFunction(
 
 `scanForServerFiles` memoizes per scan target — the resolved `(scanRoot, serverFiles, rpcPrefix)` triple — so a second RPC instance on a different prefix is scanned even if another scan already happened. (It used to be a single process-wide flag, so the first scan suppressed every later one and the second instance 404'd.) Each prefix still scans at most once, so this costs nothing at request time.
 
-**A function that declares no `rpcPrefix` of its own** is registered under whichever prefix the scan was configured with — so with two prefixes, pass the prefix on each function (the pattern above), or give the public instance the one in `rpc.config.ts`. A function that *does* declare its prefix is registered correctly by a single scan.
+**A function that declares no `rpcPrefix` of its own** is registered under whichever prefix the scan was configured with — so with two prefixes, pass the prefix on each function (the pattern above), or give the public instance the one in `rpc.config.ts`. A function that _does_ declare its prefix is registered correctly by a single scan.
 
 ## Security: Do Not Trust the Prefix
 

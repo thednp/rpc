@@ -1,5 +1,7 @@
+import { readFile, writeFile } from "node:fs/promises";
 import { defineConfig } from "vite-plus";
 import type { Rolldown, UserConfig } from "vite-plus/pack";
+import pkg from "./package.json" with { type: "JSON" };
 
 const stripCoverageComments: Rolldown.Plugin = {
   name: "strip-coverage-comments",
@@ -17,6 +19,19 @@ const stripCoverageComments: Rolldown.Plugin = {
     };
   },
 };
+
+// keep every private adapter submodule manifest on the core package version
+const adapterNames = ["express", "fastify", "h3", "hono", "koa"] as const;
+await Promise.all(
+  adapterNames.map(async (name) => {
+    const manifestPath = new URL(`src/${name}/package.json`, import.meta.url).pathname;
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as { version?: string };
+    if (manifest.version !== pkg.version) {
+      manifest.version = pkg.version;
+      await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    }
+  }),
+);
 
 // `vp pack` config (was tsdown.config.ts). `exports.packageJson` is
 // deliberately absent: the `exports` map in package.json is maintained by
@@ -59,7 +74,14 @@ export default defineConfig({
   fmt: {
     // Markdown is excluded, matching the old `deno fmt` scope
     // (src/tests/examples) — docs are hand-maintained, not formatter-owned.
-    ignorePatterns: ["dist/**", "coverage/**", "demo/**", "**/dist/**", "**/*.md"],
+    ignorePatterns: [
+      "dist/**",
+      "coverage/**",
+      "demo/**",
+      "experiments/**",
+      "**/dist/**",
+      "**/*.md",
+    ],
   },
   lint: {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
@@ -101,7 +123,7 @@ export default defineConfig({
       provider: "istanbul",
       reporter: ["html", "text", "lcov"],
       enabled: true,
-      include: ["src"],
+      include: ["src/**/*.ts"],
     },
   },
   pack: [

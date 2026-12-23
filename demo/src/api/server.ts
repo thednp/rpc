@@ -8,11 +8,7 @@ import pkg from "../../package.json" with { type: "json" };
 import rootPkg from "../../../package.json" with { type: "json" };
 import cfg from "../../rpc.config.ts";
 
-import {
-  buildIssueUrl,
-  ContactSchema,
-  type ContactOutput,
-} from "../lib/contact-form";
+import { buildIssueUrl, ContactSchema, type ContactOutput } from "../lib/contact-form";
 
 // Serverless requires explicit handling
 import { setGlobalPrefix } from "@thednp/rpc/server";
@@ -105,7 +101,10 @@ const fetchGitHubUserByEmail = async (
     const item = searchData.items?.[0];
     if (!item) return null;
 
-    const profileRes = await fetch(`https://api.github.com/users/${item.login}`, { headers, signal });
+    const profileRes = await fetch(`https://api.github.com/users/${item.login}`, {
+      headers,
+      signal,
+    });
     if (!profileRes.ok) return null;
     const profile = (await profileRes.json()) as { name?: string | null; bio?: string | null };
 
@@ -174,7 +173,9 @@ export const submitContact = createServerFunction(
     // paths so an author cannot turn it into an open redirect. This is also the
     // documented precedence — a handler redirect wins over the fallback. And the
     // redirect only happens for native navigations; `redirectTo` decides that.
-    redirectTo(buildIssueUrl({ ...payload, ghLogin: githubUser ? `@${githubUser.login}` : "" }) + "#contact");
+    redirectTo(
+      buildIssueUrl({ ...payload, ghLogin: githubUser ? `@${githubUser.login}` : "" }) + "#contact",
+    );
 
     return {
       status: "ok",

@@ -6,23 +6,23 @@
   "scripts": {
     "dev": "node server",
     "build": "npm run build:client && npm run build:server",
-    "build:client": "vite build --outDir dist/client",
-    "build:server": "vite build --ssr src/entry-server.ts --outDir dist/server",
+    "build:client": "vp build --outDir dist/client",
+    "build:server": "vp build --ssr src/entry-server.ts --outDir dist/server",
     "preview": "pnpm build && pnpm start",
     "start": "NODE_ENV=production node server"
   },
   "dependencies": {
-    "@fastify/compress": "^9.3.1",
+    "@fastify/compress": "^9.4.2",
     "@fastify/static": "^11.0.0",
-    "@thednp/rpc": "^0.4.2",
-    "fastify": "^5.12.8",
-    "vite": "^8.4.2"
+    "@thednp/rpc": "^0.4.3",
+    "fastify": "^5.12.10",
+    "vite": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "compression": "^1.8.2",
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "valibot": "^1.6.0"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.30.1"
 }

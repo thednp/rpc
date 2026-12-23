@@ -7,6 +7,7 @@ Production patterns for authentication, validation, body limits, rate limiting, 
 The best thing to do **first** is to understand `@thednp/rpc` is that it only handles **transport** and **serialization**.
 
 It does not provide:
+
 - Caching
 - Authentication
 - State management
@@ -19,18 +20,18 @@ above is still true of the four above; it is no longer true of:
 
 - **Input validation** — built in via [`schema`](#input-validation). Any [Standard
   Schema](https://standardschema.dev/) (zod, valibot, arktype, effect) or rpc's dependency-free builder,
-  enforced in the dispatch *before* the handler is entered, on **both** the HTTP
+  enforced in the dispatch _before_ the handler is entered, on **both** the HTTP
   path and a direct call. It is opt-in — a function without a `schema` is
   validated by nothing — but the machinery is rpc's, not yours. See
   [Server Functions — Input Validation](./server-functions.md#input-validation)
   for what it does and does not do, including why a root array is refused.
 - **Request limits** — built in via `bodyLimit`, a **10 MiB default** enforced
-  while the body is *streamed*, not after it is buffered. See
+  while the body is _streamed_, not after it is buffered. See
   [Body Limits](#body-limits) for the per-adapter table, including the two paths
   that cannot be capped because the body is already read.
 
 **Authentication is still yours**, deliberately: it belongs in middleware
-registered *before* `createRPCMiddleware()` — see [Authentication](#authentication).
+registered _before_ `createRPCMiddleware()` — see [Authentication](#authentication).
 **Caching is still yours** too, and the intended answer is TanStack Query rather
 than a hand-rolled cache — see [Client-Side Caching](#client-side-caching).
 
@@ -39,18 +40,18 @@ above is still true of the four that remain; it is no longer true of:
 
 - **Input validation** — built in via [`schema`](#input-validation). Any Standard
   Schema (zod, valibot, arktype, effect) or rpc's dependency-free builder, enforced
-  in the dispatch *before* the handler is entered, on **both** the HTTP path and a
+  in the dispatch _before_ the handler is entered, on **both** the HTTP path and a
   direct call. It is opt-in — a function without a `schema` is validated by nothing
   — but the machinery is rpc's, not yours. See [Server Functions — Input
   Validation](./server-functions.md#input-validation) for what it does and does not
   do, including why a root array is refused.
 - **Request limits** — built in via `bodyLimit`, a **10 MiB default** enforced
-  while the body is *streamed*, not after it is buffered. See [Body Limits](#body-limits)
+  while the body is _streamed_, not after it is buffered. See [Body Limits](#body-limits)
   for the per-adapter table, including the two paths that cannot be capped because
   the body is already read.
 
 **Authentication is still yours**, deliberately: it belongs in middleware registered
-*before* `createRPCMiddleware()` — see [Authentication](#authentication). **Caching is
+_before_ `createRPCMiddleware()` — see [Authentication](#authentication). **Caching is
 still yours** too, and the intended answer is TanStack Query rather than a hand-rolled
 cache — see [Client-Side Caching](#client-side-caching).
 
@@ -68,8 +69,8 @@ Always check `signal.aborted` or call `signal.throwIfAborted()` in long-running 
 
 Client-provided data is untrusted — always validate before use. There are three shapes, and picking the wrong one is a common mistake:
 
-- **Pass a `schema`** → validated by the middleware *before the handler is entered*; a bad input is a `422` and your code is never called with it. Accepts any [Standard Schema](https://standardschema.dev) (zod, valibot, arktype, effect) or rpc's dependency-free `schema()`. Production keeps each issue's `path` and any `hint` you wrote, and drops the validator library's `message` — see [What a rejection looks like](./server-functions.md#what-a-rejection-looks-like) for why. This is the default choice for JSON endpoints — [Server Functions — Input Validation](./server-functions.md#input-validation)
-- **Return `{ error: ... }`** → arrives as resolved `data` (no rejection), so the client can type-narrow on the outcome. Right for a result the client should *render* (a nojs `<form>` re-rendering field errors, a multi-step flow) rather than a client bug you want stopped at the boundary — [Validation as data](./server-functions.md#validation-as-data)
+- **Pass a `schema`** → validated by the middleware _before the handler is entered_; a bad input is a `422` and your code is never called with it. Accepts any [Standard Schema](https://standardschema.dev) (zod, valibot, arktype, effect) or rpc's dependency-free `schema()`. Production keeps each issue's `path` and any `hint` you wrote, and drops the validator library's `message` — see [What a rejection looks like](./server-functions.md#what-a-rejection-looks-like) for why. This is the default choice for JSON endpoints — [Server Functions — Input Validation](./server-functions.md#input-validation)
+- **Return `{ error: ... }`** → arrives as resolved `data` (no rejection), so the client can type-narrow on the outcome. Right for a result the client should _render_ (a nojs `<form>` re-rendering field errors, a multi-step flow) rather than a client bug you want stopped at the boundary — [Validation as data](./server-functions.md#validation-as-data)
 - **Throw `new RPCError(msg, code, data)`** → client's `data` promise rejects with the message. **Server-side failures only** — never for expected user-facing problems — [Server Functions — Typed Errors](./server-functions.md#typed-errors-rpcerror)
 
 Note that the first two are not interchangeable: `schema` gives you a `422` (transport error, promise rejects) and returning `{ error }` gives you a `200` (resolved value). Migrating one to the other changes the client's control flow, not just its body.
@@ -124,8 +125,8 @@ const config = await loadRPCConfig();
 
 // use a type to better describe your requests
 type UserRequest = Request & {
-  user: YourUserType
-}
+  user: YourUserType;
+};
 
 const rpcAuthz = createMiddleware({
   rpcPrefix: config.rpcPrefix,
@@ -153,8 +154,8 @@ const rpcAuthz = createMiddleware({
 Wire it between auth and the RPC handler:
 
 ```ts
-app.use(authMiddleware);      // sets req.user
-app.use(rpcAuthz);            // per-function guard
+app.use(authMiddleware); // sets req.user
+app.use(rpcAuthz); // per-function guard
 app.use(createRPCMiddleware());
 ```
 
@@ -200,16 +201,16 @@ const app = Fastify({ logger: false, bodyLimit: 1024 * 1024 }); // "1MB"
 ```ts
 // Hono
 import { Hono } from "hono";
-import { bodyLimit } from 'hono/body-limit';
+import { bodyLimit } from "hono/body-limit";
 
 const app = new Hono();
-app.use('*', bodyLimit({ maxSize: 1024 * 1024 })) // 1MB
+app.use("*", bodyLimit({ maxSize: 1024 * 1024 })); // 1MB
 ```
 
 ```ts
 // Koa
 import Koa from "koa";
-import { koaBody } from 'koa-body';
+import { koaBody } from "koa-body";
 
 const app = new Koa();
 app.use(koaBody({ jsonLimit: 1024 * 1024 })); // 1MB
@@ -232,10 +233,10 @@ app.use(createRPCMiddleware(options));
 
 `h3` exports `bodyLimit(limit)` as ready-made middleware — `app.use(bodyLimit(MAX_BODY_SIZE))` is equivalent and is what the example uses. It enforces the cap on two paths, and both now surface as **`413 Payload Too Large`**:
 
-| Request | When the limit trips | Response |
-| --- | --- | --- |
-| Sends an honest `Content-Length` over the cap | up front, before rpc runs | `413` |
-| Chunked / unknown length | mid-read, inside the RPC dispatch | `413` |
+| Request                                       | When the limit trips              | Response |
+| --------------------------------------------- | --------------------------------- | -------- |
+| Sends an honest `Content-Length` over the cap | up front, before rpc runs         | `413`    |
+| Chunked / unknown length                      | mid-read, inside the RPC dispatch | `413`    |
 
 That second path is why the try/catch below is only a belt-and-braces guard, and why the h3 adapter forwards h3's own `4xx` out of its dispatch `try` instead of flattening everything to a `500`. If you write your own wrapper, keep it — it is what covers the up-front case without depending on h3's own error type:
 
@@ -339,34 +340,37 @@ Throttle RPC endpoints like any other route — rate limiting is the host's resp
 
 ```ts
 // Express
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit } from "express-rate-limit";
 
-app.use('/__rpc', rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  limit: 60, // 60 requests per window
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-}));
+app.use(
+  "/__rpc",
+  rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    limit: 60, // 60 requests per window
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+  }),
+);
 app.use(createRPCMiddleware());
 ```
 
 ```ts
 // Fastify
-import rateLimit from '@fastify/rate-limit';
+import rateLimit from "@fastify/rate-limit";
 
-await app.register(rateLimit, { max: 60, timeWindow: '1 minute' });
+await app.register(rateLimit, { max: 60, timeWindow: "1 minute" });
 ```
 
 ```ts
 // Hono
-import { rateLimiter } from 'hono-rate-limiter';
+import { rateLimiter } from "hono-rate-limiter";
 
-app.use('/__rpc/*', rateLimiter({ windowMs: 60_000, limit: 60 }));
+app.use("/__rpc/*", rateLimiter({ windowMs: 60_000, limit: 60 }));
 ```
 
 ```ts
 // Koa
-import { rateLimit } from 'koa2-ratelimit';
+import { rateLimit } from "koa2-ratelimit";
 
 app.use(rateLimit.middleware({ interval: { min: 1 }, max: 60 }));
 ```
@@ -380,18 +384,17 @@ Cross-origin protection is **on by default**: with no `origin` option, the reque
 When your RPC endpoints are reachable from more than one public origin (e.g. a sibling subdomain, or an app plus an admin panel), pass an **allowlist array** to `createRPCMiddleware()`:
 
 ```ts
-app.use(createRPCMiddleware({
-  origin: [
-    'https://app.example.com',
-    'https://admin.example.com',
-  ],
-}));
+app.use(
+  createRPCMiddleware({
+    origin: ["https://app.example.com", "https://admin.example.com"],
+  }),
+);
 ```
 
 A single string still works and is equivalent to a one-element array:
 
 ```ts
-app.use(createRPCMiddleware({ origin: 'https://app.example.com' }));
+app.use(createRPCMiddleware({ origin: "https://app.example.com" }));
 ```
 
 The list **extends** the default rather than replacing it, so your own origin keeps working alongside
@@ -417,9 +420,9 @@ Only needed if you want `Sec-Fetch-Site` enforcement **without** setting an `ori
 ```ts
 // Express
 app.use((req, res, next) => {
-  const site = req.headers['sec-fetch-site'];
-  if (site && site !== 'same-origin' && site !== 'none') {
-    res.status(403).json({ error: 'Forbidden' });
+  const site = req.headers["sec-fetch-site"];
+  if (site && site !== "same-origin" && site !== "none") {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
   next();
@@ -427,7 +430,7 @@ app.use((req, res, next) => {
 app.use(createRPCMiddleware());
 ```
 
-Note that strict checks rejecting requests *without* these headers (TanStack Start style) will break curl and native clients — only enforce when the header is present, or provide an opt-out.
+Note that strict checks rejecting requests _without_ these headers (TanStack Start style) will break curl and native clients — only enforce when the header is present, or provide an opt-out.
 
 ## SSR vs SPA
 
@@ -439,8 +442,8 @@ Only files matching `server.ts`, `server.js`, `server.mjs`, `server.mts` in `src
 
 ```ts
 // ✅ Good — individual exports
-export const sayHi = createServerFunction('say-hi', fn);
-export const add = createServerFunction('add-numbers', fn);
+export const sayHi = createServerFunction("say-hi", fn);
+export const add = createServerFunction("add-numbers", fn);
 
 // ❌ Avoid — default export or bundled objects
 export default { sayHi, add };

@@ -10,7 +10,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import mainPkg from "../package.json" with { type: "json" };
+// import mainPkg from "../package.json" with { type: "json" };
 
 const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
 const EXAMPLES_DIR = path.join(ROOT, "examples");

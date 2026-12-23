@@ -6,7 +6,7 @@ Server functions run exclusively on the server. They have access to server-only 
 
 The `@thednp/rpc` Vite plugin transforms imports of server functions into client-side stubs that call the real implementation over HTTP. This isomorphic bridge means you write your functions once and call them from either server-rendered pages or client-side code — the RPC middleware handles routing on the server while the generated client modules handle serialization, transport, and cancellation.
 
-**The duality, explicitly:** `src/api/server.ts` is *one module with two resolutions*.
+**The duality, explicitly:** `src/api/server.ts` is _one module with two resolutions_.
 
 1. **At type-check time** — TypeScript (your editor, `tsc`) always resolves `./api` to the real typed server module, so client code gets full inference of arguments and return types.
 2. **On the server (SSR)** — Node imports the real module and calls the actual handlers.
@@ -25,20 +25,27 @@ The core API for defining server-side functions.
 ### Signature
 
 ```ts
-function createServerFunction<TInput extends FormData | JsonValue, TResult extends JsonValue | void>(
+function createServerFunction<
+  TInput extends FormData | JsonValue,
+  TResult extends JsonValue | void,
+>(
   name: string,
   handler: ServerFunctionInit<TInput, TResult>,
   options?: {
-    contentType?: 'application/json' | 'text/plain' | 'application/x-www-form-urlencoded' | 'multipart/form-data',
-    credentials?: "same-origin" | "include" | "omit",
-    method?: "GET" | "POST",
-    rpcPrefix?: string,
-      fallback?: string | FormFallbackOptions,
-  }
+    contentType?:
+      | "application/json"
+      | "text/plain"
+      | "application/x-www-form-urlencoded"
+      | "multipart/form-data";
+    credentials?: "same-origin" | "include" | "omit";
+    method?: "GET" | "POST";
+    rpcPrefix?: string;
+    fallback?: string | FormFallbackOptions;
+  },
 ): ClientFunction<TInput, TResult> | NoArgClientFunction<TResult>;
 ```
 
-`ClientFunction` is what you get back — the `{ data, cancel }` handle described above. It is a different type from `ServerFunctionInit`, which is the *handler* signature. `TInput` defaults to `JsonValue` and the handler is `ServerFunctionInit<TInput, TResult>` (an `AbortSignal` followed by your single input). A handler taking no input keeps a zero-parameter stub, so getters stay callable as `fn()`.
+`ClientFunction` is what you get back — the `{ data, cancel }` handle described above. It is a different type from `ServerFunctionInit`, which is the _handler_ signature. `TInput` defaults to `JsonValue` and the handler is `ServerFunctionInit<TInput, TResult>` (an `AbortSignal` followed by your single input). A handler taking no input keeps a zero-parameter stub, so getters stay callable as `fn()`.
 
 > **Note:** `TResult` is constrained to `JsonValue | void` **at the factory and on `ServerFunctionInit`** — the entry points that actually serialize — so a handler returning `void` (fire-and-forget) or any JSON value type-checks, and one returning a class instance does not. The client-facing aliases (`ClientFunction`, `NoArgClientFunction`, `ServerFunction`) leave `TResult` open, so a wrapper library can name a non-JSON type in its own signatures without double-casts; the serialization requirement is enforced where the value enters the wire, not on every reference.
 
@@ -47,13 +54,13 @@ function createServerFunction<TInput extends FormData | JsonValue, TResult exten
 - **`name`** (`string`) — The registered name used in RPC routing.
 - **`handler`** (`(signal: AbortSignal, input: JsonValue) => Promise<T>`) — The actual implementation. The first argument is always an `AbortSignal`; the second is the call's single input. The return value must be JSON-serializable — or `void` for fire-and-forget work, in which case `data` resolves without a usable value. A handler taking no input keeps a zero-parameter stub.
 - **`options`** — Optional credentials, serialization strategy, HTTP method, and RPC prefix
-  * `contentType?: 'application/json' | 'text/plain' | 'application/x-www-form-urlencoded' | 'multipart/form-data'` - Defaults to `'application/json'`.
-  * `credentials?: "include" | "same-origin" | "omit"` - Defaults to `'same-origin'`.
-  * `fallback?: string | { to: string | (outcome) => string; replay?: string[] }` —
+  - `contentType?: 'application/json' | 'text/plain' | 'application/x-www-form-urlencoded' | 'multipart/form-data'` - Defaults to `'application/json'`.
+  - `credentials?: "include" | "same-origin" | "omit"` - Defaults to `'same-origin'`.
+  - `fallback?: string | { to: string | (outcome) => string; replay?: string[] }` —
     enables the no-JS `<form>` flow for this function. Absent by default.
     See [No-JS Form Fallback](#no-js-form-fallback-fallback).
-  * `method?: "GET" | "POST"` - Defaults to `'POST'`.
-  * `rpcPrefix?: string` - Registers the function under a custom prefix so multiple RPC instances can coexist (versioned/namespaced APIs) — the same name may be reused under different prefixes. Omitted, it resolves to the **global prefix** (whatever `setGlobalPrefix` / `loadRPCConfig` published) and only then to `'__rpc'`, so the effective default follows your config rather than being hard-coded. Every adapter resolves its dispatch prefix the same way, so a registered function is always reachable. See [Multi-Prefix Support](./multi-prefix-guide.md) and [Configuration](./configuration.md#loadrpcconfig).
+  - `method?: "GET" | "POST"` - Defaults to `'POST'`.
+  - `rpcPrefix?: string` - Registers the function under a custom prefix so multiple RPC instances can coexist (versioned/namespaced APIs) — the same name may be reused under different prefixes. Omitted, it resolves to the **global prefix** (whatever `setGlobalPrefix` / `loadRPCConfig` published) and only then to `'__rpc'`, so the effective default follows your config rather than being hard-coded. Every adapter resolves its dispatch prefix the same way, so a registered function is always reachable. See [Multi-Prefix Support](./multi-prefix-guide.md) and [Configuration](./configuration.md#loadrpcconfig).
 
 ### Content Types
 
@@ -85,24 +92,24 @@ import { innerModule } from "@thednp/rpc/helpers";
 // contentType: "application/json" (default) — the input travels wrapped in a JSON array body
 export const updateUser = (input) => {
   const body = JSON.stringify([input]);
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = { "Content-Type": "application/json" };
   const prefix = "__rpc";
   const name = "update-user";
   const credentials = "same-origin";
   const method = "POST";
   return innerModule(body, headers, credentials, prefix, name, method);
-}
+};
 
 // contentType: "text/plain" — the raw input travels as text
 export const sayHi = (input) => {
   const body = input;
-  const headers = { 'Content-Type': 'text/plain' };
+  const headers = { "Content-Type": "text/plain" };
   const prefix = "__rpc";
   const name = "say-hi";
   const credentials = "same-origin";
   const method = "POST";
   return innerModule(body, headers, credentials, prefix, name, method);
-}
+};
 
 // contentType: "multipart/form-data" — your FormData passes through untouched
 export const upload = (input) => {
@@ -113,18 +120,18 @@ export const upload = (input) => {
   const credentials = "same-origin";
   const method = "POST";
   return innerModule(body, headers, credentials, prefix, name, method);
-}
+};
 
 // contentType: "application/x-www-form-urlencoded" — a plain object becomes form params
 export const submitForm = (input) => {
   const body = new URLSearchParams(input).toString();
-  const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+  const headers = { "Content-Type": "application/x-www-form-urlencoded" };
   const prefix = "__rpc";
   const name = "submit-form";
   const credentials = "same-origin";
   const method = "POST";
   return innerModule(body, headers, credentials, prefix, name, method);
-}
+};
 
 // method: "GET" — the input travels wrapped in the ?args= query parameter, no body at all
 export const publicData = (input) => {
@@ -135,7 +142,7 @@ export const publicData = (input) => {
   const credentials = "same-origin";
   const method = "GET";
   return innerModule(body, headers, credentials, prefix, name, method);
-}
+};
 ```
 
 The server's body parsing is driven by the request's `Content-Type` header, so the stub only sends it when a body actually needs parsing:
@@ -152,11 +159,11 @@ By default every server function is invoked via `POST`. Functions that are safe 
 
 ```ts
 export const publicData = createServerFunction(
-  'public-data',
+  "public-data",
   async (signal, topic: string) => {
     return await fetchPublicData(topic);
   },
-  { method: 'GET' },
+  { method: "GET" },
 );
 ```
 
@@ -181,7 +188,7 @@ The first argument to every server function is an `AbortSignal`. This allows the
 
 ```ts
 export const longTask = createServerFunction(
-  'long-task',
+  "long-task",
   async (signal: AbortSignal, id: string) => {
     signal.throwIfAborted(); // throws if client cancelled
     // ... do work ...
@@ -218,24 +225,20 @@ const AddSchema = z.object({
   b: z.union([z.string(), z.number()]),
 });
 
-export const add = createServerFunction(
-  "add",
-  async (signal, { a, b }) => Number(a) + Number(b),
-  {
-    schema: AddSchema,
-    // A form sends strings; say so once, instead of at every call site.
-    hint: "a and b are numbers; the form sends strings",
-  },
-);
+export const add = createServerFunction("add", async (signal, { a, b }) => Number(a) + Number(b), {
+  schema: AddSchema,
+  // A form sends strings; say so once, instead of at every call site.
+  hint: "a and b are numbers; the form sends strings",
+});
 ```
 
 The same option, three syntaxes:
 
-| validator | declaration | note |
-| --- | --- | --- |
-| **zod** | `z.object({ a: z.number() })` | builder chain |
+| validator   | declaration                   | note                                             |
+| ----------- | ----------------------------- | ------------------------------------------------ |
+| **zod**     | `z.object({ a: z.number() })` | builder chain                                    |
 | **valibot** | `v.object({ a: v.number() })` | value-first, composes with `v.pipe` for coercion |
-| **arktype** | `type({ a: "number" })` | type-first |
+| **arktype** | `type({ a: "number" })`       | type-first                                       |
 
 ### How rpc runs it
 
@@ -243,7 +246,7 @@ The same option, three syntaxes:
 re-interpret your library's rules: it reads `schema["~standard"]` and calls that
 library's own `validate`. So everything your validator can express is enforced —
 coercion, refinements, `.transform()`, brand checks, custom issues, and
-asynchronous rules — because it is the *same function* that runs.
+asynchronous rules — because it is the _same function_ that runs.
 
 The whole interface rpc depends on is this:
 
@@ -264,7 +267,7 @@ silently does the wrong thing:
   interface rpc does not understand is precisely what would make "any Standard
   Schema validator" false, so it refuses rather than guesses.
 - **The result is awaited.** The spec permits a Promise, and a runner that read it
-  synchronously would see `issues === undefined` *on the Promise object*,
+  synchronously would see `issues === undefined` _on the Promise object_,
   conclude the input was valid, and hand your handler the Promise — skipping
   validation entirely, with no error. Effect's adapter is async, so this is
   load-bearing rather than theoretical.
@@ -314,23 +317,23 @@ The status is **`422`** in both environments. The body differs:
 }
 ```
 
-**Why `422` and not `400`.** `400` means the request could not be understood — a body that does not parse, a `?args=` that is not an array. A validation failure is not that: the body parsed fine and the *fields* are wrong. Before 0.4.0 both were `400`, so a client could not tell a broken request from a rejected one without reading prose. `422 Unprocessable Content` is the widely-understood code for exactly this, and it makes the status a usable discriminator: branch on `res.status` and you do not have to parse anything. Elysia answers `422` for the same reason.
+**Why `422` and not `400`.** `400` means the request could not be understood — a body that does not parse, a `?args=` that is not an array. A validation failure is not that: the body parsed fine and the _fields_ are wrong. Before 0.4.0 both were `400`, so a client could not tell a broken request from a rejected one without reading prose. `422 Unprocessable Content` is the widely-understood code for exactly this, and it makes the status a usable discriminator: branch on `res.status` and you do not have to parse anything. Elysia answers `422` for the same reason.
 
-**What production keeps, and what it drops.** The split is drawn on *authorship*, not on the environment alone. Production keeps every string that rpc or you wrote — the reason phrase, the `code`, each issue's `path`, each `hint` — and drops the one string the validator library wrote, `message`.
+**What production keeps, and what it drops.** The split is drawn on _authorship_, not on the environment alone. Production keeps every string that rpc or you wrote — the reason phrase, the `code`, each issue's `path`, each `hint` — and drops the one string the validator library wrote, `message`.
 
 - `path` is safe because it names a field the caller itself supplied, and can already see in the form it loaded or the client bundle.
 - `hint` is safe because you wrote it in `ServerFunctionOptions`, so disclosing it was a deliberate act.
 - `message` is neither, and it is **not safe to send** — because some libraries interpolate the value that failed into it. Measured through `~standard.validate`, the same path rpc uses, with `name: 12345`:
 
-  | library | default message | echoes the value? |
-  | --- | --- | --- |
-  | valibot | `Invalid type: Expected string but received 12345` | **yes** |
-  | zod | `Invalid input: expected string, received number` | no |
-  | arktype | `name must be a string (was a number)` | no |
+  | library | default message                                    | echoes the value? |
+  | ------- | -------------------------------------------------- | ----------------- |
+  | valibot | `Invalid type: Expected string but received 12345` | **yes**           |
+  | zod     | `Invalid input: expected string, received number`  | no                |
+  | arktype | `name must be a string (was a number)`             | no                |
 
   Whether a message is safe depends on which library you picked, which cannot be reasoned about portably — so it is withheld structurally rather than by a rule each author has to remember. Depending on a vendor message also couples your error text to that library's release cycle, which is a second reason not to.
 
-So an author who writes `hints` gets them in production automatically, and an author who writes none still gets *which field* failed. Neither needs to configure anything.
+So an author who writes `hints` gets them in production automatically, and an author who writes none still gets _which field_ failed. Neither needs to configure anything.
 
 > **Never encode an existence check in a schema.** `~standard.validate` may be async, so a refinement that hits your database can put "already registered" into an issue — and a `path` and a `hint` are both sent in production. Do existence checks in the handler and throw one neutral `RPCError`. For a login, answer identically for "no such account" and "wrong password"; `NotFoundError` and `ForbiddenError` are the wrong pair there, and a status-code difference enumerates accounts on its own.
 
@@ -372,11 +375,9 @@ const UserSchema = schema({
   tags: array(field.string()),
 });
 
-export const update = createServerFunction(
-  "update",
-  async (signal, user) => user.email,
-  { schema: UserSchema },
-);
+export const update = createServerFunction("update", async (signal, user) => user.email, {
+  schema: UserSchema,
+});
 ```
 
 Primitives: `field.string`, `field.number` (rejects `NaN`/`Infinity`), `field.boolean`, plus `optional`, `nullable`, `array`, `record`, and `field.custom(inner)` to wrap any Standard Schema as a leaf.
@@ -385,18 +386,19 @@ The builder checks **types and structure, not ranges**. `field.string()` accepts
 
 ### The inference boundary (`schema.from`)
 
-`schema.from(vendorSchema)` returns the **same object**, typed as the plain spec interface. It validates nothing and converts nothing — every decision about what counts as valid still belongs to the library. What it changes is *where TypeScript does the work*.
+`schema.from(vendorSchema)` returns the **same object**, typed as the plain spec interface. It validates nothing and converts nothing — every decision about what counts as valid still belongs to the library. What it changes is _where TypeScript does the work_.
 
 ```ts
-import { createServerFunction, schema } from '@thednp/rpc/server';
-import { type } from 'arktype';
+import { createServerFunction, schema } from "@thednp/rpc/server";
+import { type } from "arktype";
 
 const s = schema.from(
-  type('string <= 64').narrow((v, ctx) =>
-    v.trim().length >= 1 ? true : ctx.mustBe('a non-empty user id')),
+  type("string <= 64").narrow((v, ctx) =>
+    v.trim().length >= 1 ? true : ctx.mustBe("a non-empty user id"),
+  ),
 );
 
-export const getUser = createServerFunction('get-user', async (signal, id) => id, {
+export const getUser = createServerFunction("get-user", async (signal, id) => id, {
   schema: s,
 });
 ```
@@ -406,16 +408,16 @@ Without the wrapper that call fails with `TS2589: Type instantiation is excessiv
 Three things worth knowing:
 
 - **It is transparent, deliberately.** It does not check whether the object conforms, so a non-conforming validator still fails loudly at the first call with a clear message — the wrapper cannot launder a schema it knows nothing about.
-- **It is a boundary, not a guarantee.** A genuinely pathological type could exhaust the budget *at the wrapper*. For that case annotate explicitly instead: `const s: StandardSchemaV1<string, string> = type(...)`, which is equally type-only and pins the types.
+- **It is a boundary, not a guarantee.** A genuinely pathological type could exhaust the budget _at the wrapper_. For that case annotate explicitly instead: `const s: StandardSchemaV1<string, string> = type(...)`, which is equally type-only and pins the types.
 - **It is not needed for rpc's own builder**, whose types are already small. Reach for it when a vendor type is heavy — measured: arktype's `.narrow()` and its function pipes, zod and valibot not.
 
 ### Limits worth knowing
 
-| | |
-| --- | --- |
-| **An array payload is refused, by name.** | `schema` describes one argument as *named fields*, and everything downstream — `fieldErrors`, the no-JS flash, a client resolver — keys off those names. A root array could only report positional issues (`items[0].sku`), which cannot label an input, so `z.array()` / `v.array()` as a whole payload throws. Wrap it: `{ items: field.custom(z.array(Item)) }`. |
-| **The schema describes the whole input.** | The schema validates the call's single input, after the `AbortSignal`. There is no second argument for it to miss: a handler declaring more than `(signal, input)` is a type error, so the old "validated args[0], unchecked rest" failure mode cannot be written. |
-| **Interfaces are not JSON values.** | `JsonValue` is structural and index-signature based, and an `interface` does not get an implicit index signature — so `interface User { id: string }` fails `TInput extends JsonValue` / `TResult extends JsonValue`. A `type User = { id: string }` alias, an inline object literal, or an array passes. If your payload type is an `interface`, either convert it to a `type` alias or annotate the handler parameter locally; the wire format is unchanged either way. |
+|                                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **An array payload is refused, by name.** | `schema` describes one argument as _named fields_, and everything downstream — `fieldErrors`, the no-JS flash, a client resolver — keys off those names. A root array could only report positional issues (`items[0].sku`), which cannot label an input, so `z.array()` / `v.array()` as a whole payload throws. Wrap it: `{ items: field.custom(z.array(Item)) }`.                                                                                                       |
+| **The schema describes the whole input.** | The schema validates the call's single input, after the `AbortSignal`. There is no second argument for it to miss: a handler declaring more than `(signal, input)` is a type error, so the old "validated args[0], unchecked rest" failure mode cannot be written.                                                                                                                                                                                                        |
+| **Interfaces are not JSON values.**       | `JsonValue` is structural and index-signature based, and an `interface` does not get an implicit index signature — so `interface User { id: string }` fails `TInput extends JsonValue` / `TResult extends JsonValue`. A `type User = { id: string }` alias, an inline object literal, or an array passes. If your payload type is an `interface`, either convert it to a `type` alias or annotate the handler parameter locally; the wire format is unchanged either way. |
 
 ### Validated functions take a single payload argument
 
@@ -425,9 +427,13 @@ function's signature, because it decides the shape of every validated function.
 
 ```ts
 // ✅ the validated shape: one object, named fields, errors that map to inputs
-createServerFunction("login", async (signal, input: { user: string; pass: string }) => {
-  // input.user / input.pass are validated and, for a coercing schema, transformed
-}, { schema: schema({ user: field.string(), pass: field.string() }) });
+createServerFunction(
+  "login",
+  async (signal, input: { user: string; pass: string }) => {
+    // input.user / input.pass are validated and, for a coercing schema, transformed
+  },
+  { schema: schema({ user: field.string(), pass: field.string() }) },
+);
 
 // ❌ positional: not a shape functions come in anymore
 createServerFunction("add", async (signal, a: number, b: number) => a + b);
@@ -449,15 +455,17 @@ supported. Send one object — `fn({ a: 1, b: 2 })` — and describe any nested
 array with `field.custom(z.array(...))`.
 ```
 
-The rule is about the **root**. An array-valued *field* is the supported way to
-express a field array; an array as the *entire* payload is not.
+The rule is about the **root**. An array-valued _field_ is the supported way to
+express a field array; an array as the _entire_ payload is not.
 
 ### `z.array()` / `v.array()` are unsupported as a root schema
 
 ```ts
-schema: z.array(Item)     // ❌ refused — array payload
-schema: v.array(Item)     // ❌ refused — same
-schema: { items: field.custom(z.array(Item)) }   // ✅ wrap it in an object
+schema: z.array(Item); // ❌ refused — array payload
+schema: v.array(Item); // ❌ refused — same
+schema: {
+  items: field.custom(z.array(Item));
+} // ✅ wrap it in an object
 ```
 
 **The limitation, stated plainly.** `schema` validates one argument and describes
@@ -487,10 +495,10 @@ Two further reasons it is refused rather than tolerated:
   argument or a mistaken attempt at positional validation. Send one
   object: `add({ a, b })`.
 
-**The trap worth naming.** A tuple schema *looks* like it should work and does not:
+**The trap worth naming.** A tuple schema _looks_ like it should work and does not:
 
 ```ts
-schema: z.tuple([z.number(), z.number()])   // against add([1, 2])
+schema: z.tuple([z.number(), z.number()]); // against add([1, 2])
 ```
 
 The schema is handed the single input `[1, 2]` — an array — and `runValidation`
@@ -499,14 +507,13 @@ produce positional issues. If you want a list, describe it as a field:
 `add({ items: [1, 2] })` with `schema({ items: field.custom(z.array(...)) })`,
 which validates correctly.
 
-**Why one payload is the right default anyway.** A form *is* one object, so
+**Why one payload is the right default anyway.** A form _is_ one object, so
 validation errors map to named inputs rather than positions — which is what
 `fieldErrors`, the no-JS fallback's flash, and a client-side resolver all need. A
 position in an array is not something you can label.
 
-
 | **Unknown keys: rpc rejects, the libraries ignore.** | Measured on the same input, `schema({ a })` **rejected** `{ a: 1, b: "x" }`, while zod, valibot and arktype all passed it (zod strips, the others ignore). The builder is deliberately the strict one; strictness is not configurable. |
-| **A no-JS `<form>` submission renders the `422`, not JSON.** | A native form gets a `303` with the failure flashed, *provided* the function sets `fallback` and the failure is client-facing. Without `fallback` the browser shows the `422` body raw, so a form that must work without JavaScript needs either `fallback` or validation returned as data. See [Native Form Fallback](./nojs-fallback.md). |
+| **A no-JS `<form>` submission renders the `422`, not JSON.** | A native form gets a `303` with the failure flashed, _provided_ the function sets `fallback` and the failure is client-facing. Without `fallback` the browser shows the `422` body raw, so a form that must work without JavaScript needs either `fallback` or validation returned as data. See [Native Form Fallback](./nojs-fallback.md). |
 | **Heavy vendor types can exhaust TS 5.x.** | `createServerFunction` infers the handler's input by structurally matching the schema's type. arktype's `.narrow()` and its morph pipes produce a graph older TypeScript cannot walk within its instantiation budget, failing with `TS2589` on a call that passes on newer TS. Reach for [`schema.from`](#the-inference-boundary-schemafrom) — type-only, and it changes nothing at runtime. |
 | **A schema failure and a malformed body used to be both `400`.** | **Fixed in 0.4.0** — a schema failure is `422`, a malformed body is `400`, so the status alone separates them. |
 
@@ -515,7 +522,7 @@ position in an array is not something you can label.
 The `schema` option is the right default, but it is not the only way to validate — and for some endpoints it is the wrong one. Returning the outcome as data is a `200`, so it travels as a normal result the client can render:
 
 ```ts
-import * as v from 'valibot';
+import * as v from "valibot";
 
 const SignupSchema = v.object({ email: v.pipe(v.string(), v.email()) });
 
@@ -541,7 +548,7 @@ Choose it when the outcome is a normal result the client should render (a nojs f
 The two are not interchangeable, and the difference is the **status code**, not the body: `schema` gives a `422` and the client's `data` promise rejects, while returning `{ error }` gives a `200` and resolves. Migrating one to the other changes the client's control flow.
 
 ::: warning Prefer `schema` unless you have a reason
-Validation-as-data is the *pre-0.4.0* pattern and most endpoints should move to `schema`: it stops bad input at the boundary instead of inside your handler, it applies the schema's transforms, and it produces per-field paths a client can render with one helper. Reach for validation-as-data when the outcome is genuinely a result. With a per-function `fallback`, a `schema` rejection can also re-render HTML: the native `<form>` gets a `303` redirect carrying structured field errors, and a bare `422` JSON body is only what a caller without `fallback` sees.
+Validation-as-data is the _pre-0.4.0_ pattern and most endpoints should move to `schema`: it stops bad input at the boundary instead of inside your handler, it applies the schema's transforms, and it produces per-field paths a client can render with one helper. Reach for validation-as-data when the outcome is genuinely a result. With a per-function `fallback`, a `schema` rejection can also re-render HTML: the native `<form>` gets a `303` redirect carrying structured field errors, and a bare `422` JSON body is only what a caller without `fallback` sees.
 :::
 
 ## Typed Errors (`RPCError`)
@@ -549,15 +556,15 @@ Validation-as-data is the *pre-0.4.0* pattern and most endpoints should move to 
 For **server-side failures** — not validation, but unexpected errors, failed upstream calls, missing resources — throw `RPCError` instead of returning `{ error }`:
 
 ```ts
-import { createServerFunction, RPCError } from '@thednp/rpc/server';
+import { createServerFunction, RPCError } from "@thednp/rpc/server";
 
-export const getProfile = createServerFunction('get-profile', async (signal, userId) => {
+export const getProfile = createServerFunction("get-profile", async (signal, userId) => {
   const user = await db.users.find(userId);
   if (!user) {
-    throw new RPCError('User not found', 'USER_NOT_FOUND');
+    throw new RPCError("User not found", "USER_NOT_FOUND");
   }
   if (!user.isAdmin) {
-    throw new RPCError('Insufficient permissions', 'FORBIDDEN', { required: 'admin' });
+    throw new RPCError("Insufficient permissions", "FORBIDDEN", { required: "admin" });
   }
   return user;
 });
@@ -571,10 +578,10 @@ A **message** says what went wrong. A **hint** says what to do about it — and 
 
 ```ts
 throw new RPCError(
-  'User not found',
-  'USER_NOT_FOUND',
+  "User not found",
+  "USER_NOT_FOUND",
   { userId },
-  'ids look like u-42; the demo table is seeded with three of them',
+  "ids look like u-42; the demo table is seeded with three of them",
 );
 ```
 
@@ -590,27 +597,27 @@ import {
   createServerFunction,
   ForbiddenError,
   NotFoundError,
-} from '@thednp/rpc/server';
+} from "@thednp/rpc/server";
 
-export const rename = createServerFunction('rename', async (signal, next) => {
+export const rename = createServerFunction("rename", async (signal, next) => {
   if (await taken(next)) {
-    throw new ConflictError('Name already taken', 'pick another, or append -2');
+    throw new ConflictError("Name already taken", "pick another, or append -2");
   }
   if (!allowed(next)) {
-    throw new ForbiddenError('Not your tenant', 'pass a token for the right tenant');
+    throw new ForbiddenError("Not your tenant", "pass a token for the right tenant");
   }
   if (!(await exists(next))) {
-    throw new NotFoundError('No such user', 'ids look like u-42');
+    throw new NotFoundError("No such user", "ids look like u-42");
   }
   return rename_(next);
 });
 ```
 
-| class | status | code |
-| --- | --- | --- |
-| `NotFoundError(message, hint, data?)` | `404` | `NOT_FOUND` |
-| `ForbiddenError(message, hint, data?)` | `403` | `FORBIDDEN` |
-| `ConflictError(message, hint, data?)` | `409` | `CONFLICT` |
+| class                                  | status | code        |
+| -------------------------------------- | ------ | ----------- |
+| `NotFoundError(message, hint, data?)`  | `404`  | `NOT_FOUND` |
+| `ForbiddenError(message, hint, data?)` | `403`  | `FORBIDDEN` |
+| `ConflictError(message, hint, data?)`  | `409`  | `CONFLICT`  |
 
 Each carries a `status`, so an adapter answers that status instead of a `500` — a thrown `NotFoundError` is a `404` with `{ error: "Not Found" }` in production, and with the message, `code`, `data` and `hint` in development. That is a real improvement over a bare `RPCError`, which is always a `500`: a missing resource is not a server fault. The reason phrase comes from the status, never from the author's message.
 
@@ -621,10 +628,10 @@ What happens when an `RPCError` (or any error) is thrown:
 
 When to use which:
 
-| Situation | Use | Client sees |
-| --------- | --- | ----------- |
-| Expected user-facing problem (validation, business rule) | `return { error: ... }` | Resolved `data` with `error` key — no rejection |
-| Server-side failure (not found, auth, upstream error) | `throw new RPCError(...)` | Rejected `data` promise with the error message |
+| Situation                                                | Use                       | Client sees                                     |
+| -------------------------------------------------------- | ------------------------- | ----------------------------------------------- |
+| Expected user-facing problem (validation, business rule) | `return { error: ... }`   | Resolved `data` with `error` key — no rejection |
+| Server-side failure (not found, auth, upstream error)    | `throw new RPCError(...)` | Rejected `data` promise with the error message  |
 
 See [Client Usage](./client-usage.md#error-handling) and [Security](./security.md) for the full picture.
 
@@ -642,7 +649,7 @@ import { createServerFunction, redirect } from "@thednp/rpc/server";
 
 export const submit = createServerFunction("submit", async (signal, form) => {
   await save(form);
-  redirect("/thanks");           // → POST /__rpc/submit answers 303 Location: /thanks
+  redirect("/thanks"); // → POST /__rpc/submit answers 303 Location: /thanks
 });
 ```
 
@@ -651,23 +658,23 @@ It throws if called outside a request, so it only works during dispatch.
 **Holding a response object — the per-adapter `redirect(res, location, status?)`.** Use this from raw middleware, or when you already have the framework's response in hand. Each takes that framework's native object as the first argument:
 
 ```ts
-import { redirect } from '@thednp/rpc/express';      // Express Response or raw ServerResponse
-import { redirect } from '@thednp/rpc/fastify';      // FastifyReply
-import { redirect } from '@thednp/rpc/koa';          // Koa Context
-import { redirect } from '@thednp/rpc/hono';         // Hono Context
-import { redirect } from '@thednp/rpc/h3';           // (location, status) — no response arg
+import { redirect } from "@thednp/rpc/express"; // Express Response or raw ServerResponse
+import { redirect } from "@thednp/rpc/fastify"; // FastifyReply
+import { redirect } from "@thednp/rpc/koa"; // Koa Context
+import { redirect } from "@thednp/rpc/hono"; // Hono Context
+import { redirect } from "@thednp/rpc/h3"; // (location, status) — no response arg
 ```
 
 The Express variant prefers a native `.redirect()` when the response has one and otherwise writes `Location` + status directly, so it also works on Connect-style and serverless responses that lack the method. Note **h3 is the exception among the adapters** — its `redirect` also takes no response argument, since `event.res` is reachable from the context.
 
-All variants default to **`303 See Other`** — the semantically correct code for "the POST succeeded, now GET this page". Fastify's native API takes the URL first (`reply.redirect(url, status)`), Koa requires setting `ctx.status` *after* `ctx.redirect()` (Koa ignores a status set before it, see [koajs/koa#857](https://github.com/koajs/koa/issues/857)), and Hono's must be **returned** from the handler (`return redirect(c, url)`).
+All variants default to **`303 See Other`** — the semantically correct code for "the POST succeeded, now GET this page". Fastify's native API takes the URL first (`reply.redirect(url, status)`), Koa requires setting `ctx.status` _after_ `ctx.redirect()` (Koa ignores a status set before it, see [koajs/koa#857](https://github.com/koajs/koa/issues/857)), and Hono's must be **returned** from the handler (`return redirect(c, url)`).
 
-### A redirect applies to *every* caller, not just form navigations
+### A redirect applies to _every_ caller, not just form navigations
 
 `redirect()` is unconditional: the adapter answers `303` to whichever client made the request, including the generated stub's `fetch`. That is what you want for a plain no-JS `<form>` (PRG as designed), but a JS caller behaves differently — its `fetch` **follows** the `303`:
 
-- **Same-origin target** — the caller receives the *target's* response (usually HTML) instead of your function's `{ data }`, which is never what the caller that awaited `data` expected.
-- **Off-origin target** — the browser follows to a third-party host that sends no `Access-Control-Allow-Origin` for you, and the caller fails with a CORS error in the console. The redirect was issued correctly; the failure is on the *second*, cross-origin request.
+- **Same-origin target** — the caller receives the _target's_ response (usually HTML) instead of your function's `{ data }`, which is never what the caller that awaited `data` expected.
+- **Off-origin target** — the browser follows to a third-party host that sends no `Access-Control-Allow-Origin` for you, and the caller fails with a CORS error in the console. The redirect was issued correctly; the failure is on the _second_, cross-origin request.
 
 If a function should PRG for native navigations but still answer `{ data }` to `fetch`, gate the redirect with `isNativeFormNavigation` — the same discriminator the [no-JS fallback](./nojs-fallback.md) uses internally, fed from the normalized request metadata:
 
@@ -739,32 +746,32 @@ interface RequestEvent {
 
 Each adapter populates `request`, `response`, and `nativeEvent` with its own types:
 
-| Adapter | `request` | `response` | `nativeEvent` |
-|---------|-----------|------------|---------------|
-| Express | `Request` | `Response` | `{ req, res }` |
-| Fastify | `FastifyRequest` | `FastifyReply` | `request` |
-| Hono | `HonoRequest` | `Context` | `c` (the Hono `Context`) |
-| Koa | `KoaRequest` | `Context` | `ctx` |
-| h3 | `H3Event` | `H3Event` (via `event.res`) | `event` |
+| Adapter | `request`        | `response`                  | `nativeEvent`            |
+| ------- | ---------------- | --------------------------- | ------------------------ |
+| Express | `Request`        | `Response`                  | `{ req, res }`           |
+| Fastify | `FastifyRequest` | `FastifyReply`              | `request`                |
+| Hono    | `HonoRequest`    | `Context`                   | `c` (the Hono `Context`) |
+| Koa     | `KoaRequest`     | `Context`                   | `ctx`                    |
+| h3      | `H3Event`        | `H3Event` (via `event.res`) | `event`                  |
 
 ### Using the Context in Your Server Functions
 
 ```ts
-import { createServerFunction, getRequestContext } from '@thednp/rpc/server';
+import { createServerFunction, getRequestContext } from "@thednp/rpc/server";
 
-export const getProfile = createServerFunction('get-profile', async (signal, userId) => {
+export const getProfile = createServerFunction("get-profile", async (signal, userId) => {
   // Access framework-native objects anywhere in the async call stack
   const { request, response, nativeEvent, locals } = getRequestContext();
 
   // Example: read a cookie from the Hono context (type via nativeEvent)
-  const honoCtx = nativeEvent as import('hono').Context;
-  const cookie = honoCtx.req.header('cookie');
+  const honoCtx = nativeEvent as import("hono").Context;
+  const cookie = honoCtx.req.header("cookie");
 
   // Example: share data across nested calls via `locals`
   locals.requestId = crypto.randomUUID();
 
   const user = await db.users.find(userId);
-  if (!user) throw new RPCError('Not found', 'NOT_FOUND');
+  if (!user) throw new RPCError("Not found", "NOT_FOUND");
   return user;
 });
 ```
@@ -775,7 +782,7 @@ The real power is sharing data through nested service layers without threading c
 
 ```ts
 // services/user.ts
-import { getRequestContext } from '@thednp/rpc/server';
+import { getRequestContext } from "@thednp/rpc/server";
 
 export async function fetchUserWithPosts(userId: string) {
   const { locals } = getRequestContext();
@@ -786,7 +793,7 @@ export async function fetchUserWithPosts(userId: string) {
   if (locals.userCache.has(userId)) return locals.userCache.get(userId);
 
   const user = await db.users.find(userId);
-  if (!user) throw new RPCError('User not found', 'NOT_FOUND');
+  if (!user) throw new RPCError("User not found", "NOT_FOUND");
 
   // Nested call also has access to the same `locals`
   const posts = await fetchUserPosts(user.id);
@@ -798,7 +805,7 @@ export async function fetchUserWithPosts(userId: string) {
 async function fetchUserPosts(userId: string) {
   const { locals } = getRequestContext(); // same context, same `locals`
   // logger can read locals.requestId without it being passed down
-  logger.info('Fetching posts', { requestId: locals.requestId });
+  logger.info("Fetching posts", { requestId: locals.requestId });
   return db.posts.findByUser(userId);
 }
 ```

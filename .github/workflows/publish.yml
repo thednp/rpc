@@ -29,11 +29,14 @@ jobs:
           cache: true
           run-install: '{"args":["--frozen-lockfile"]}'
 
-      - name: Build and test
-        run: vp pack && vp test
+      - name: Build
+        run: vp pack
 
       - name: Check
         run: vp check
+
+      - name: Test
+        run: vp test
 
       # - name: Release
       #   run: node scripts/release.js

@@ -18,8 +18,7 @@ import {
 document.documentElement.removeAttribute("nojs");
 
 const $ = <T extends HTMLElement>(selector: string): T =>
-  document.getElementById(selector) as T ||
-  document.querySelector<T>(selector) as T;
+  (document.getElementById(selector) as T) || (document.querySelector<T>(selector) as T);
 
 setupReveal();
 setupTheme($("theme-toggle"));

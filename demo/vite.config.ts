@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { default as rpc } from "@thednp/rpc";
 import { parseFormState } from "./src/lib/contact-form.ts";
 
-const RPC_PREFIX = "@demo"
+const RPC_PREFIX = "@demo";
 
 /** Markers kept in the built index.html so preview can re-render on demand. */
 const APP_CONTENT_START = "<!-- app-content -->";
@@ -79,7 +79,7 @@ function prerender(): Plugin {
       },
     },
   };
-};
+}
 
 export default defineConfig(async (config) => {
   const proxyPort = 3000;

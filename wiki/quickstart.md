@@ -82,7 +82,7 @@ export const add = createServerFunction(
     signal.throwIfAborted();
     return a + b;
   },
-  { schema: AddSchema, hint: 'a and b are numbers; the form sends strings' },
+  { schema: AddSchema, hint: "a and b are numbers; the form sends strings" },
 );
 
 export const getServerTime = createServerFunction(
@@ -217,6 +217,7 @@ preview: {
 ```
 
 In **production**, remember the prefix proxy must point at a real server that registers `createRPCMiddleware()` — the SPA example's `server.ts` is that server.
+
 > **Next:** [Getting Started](./getting-started.md) — the minimal manual setup explained step by step.
 
 ---

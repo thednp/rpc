@@ -6,19 +6,19 @@
   "scripts": {
     "dev": "node --experimental-strip-types server.ts",
     "build": "pnpm build:client && pnpm build:server",
-    "build:client": "vite build --outDir dist/client --mode=production",
-    "build:server": "vite build --ssr src/entry-server.ts --outDir dist/server --mode=production",
+    "build:client": "vp build --outDir dist/client --mode=production",
+    "build:server": "vp build --ssr src/entry-server.ts --outDir dist/server --mode=production",
     "preview": "pnpm build && pnpm start",
     "start": "NODE_ENV=production node --experimental-strip-types server.ts"
   },
   "dependencies": {
-    "@thednp/rpc": "^0.4.2",
-    "vite": "^8.4.2"
+    "@thednp/rpc": "^0.4.3",
+    "vite": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "~7.0.2",
+    "@types/node": "^26.6.12",
+    "typescript": "~7.1.2",
     "valibot": "^1.6.0"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.30.1"
 }

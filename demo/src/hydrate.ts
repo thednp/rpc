@@ -53,7 +53,7 @@ export const setupTheme = (toggle: HTMLInputElement) => {
     localStorage.setItem(THEME_KEY, theme);
     themeColorMeta?.setAttribute("content", theme === "rpc-dark" ? "#2d2934" : "#faf9fc");
   };
-  
+
   const stored = localStorage.getItem(THEME_KEY);
   apply(stored === "rpc" || stored === "rpc-dark" ? stored : "rpc-dark");
 
@@ -194,12 +194,12 @@ export const setupContact = (form: HTMLFormElement) => {
           githubBox.classList.add("hidden");
         }
 
-          // An explicit loop rather than `Object.fromEntries(entries().map(…))`:
-          // that chain widens the tuple to `unknown[]` and loses the record type.
-          const fields: Record<string, string> = {};
-          for (const [key, value] of raw.entries()) {
-            fields[key] = String(value);
-          }
+        // An explicit loop rather than `Object.fromEntries(entries().map(…))`:
+        // that chain widens the tuple to `unknown[]` and loses the record type.
+        const fields: Record<string, string> = {};
+        for (const [key, value] of raw.entries()) {
+          fields[key] = String(value);
+        }
         const issueUrl = buildIssueUrl(fields, ghLogin);
 
         successText.textContent = `Message received — ticket ${res.ticket}. We'll get back to you at ${new Date(
@@ -221,7 +221,8 @@ export const setupContact = (form: HTMLFormElement) => {
       // before the handler ran. The generated client rejects, so recover the
       // failed field names and mark them exactly as the no-JS path does.
       if (
-        error instanceof RPCResponseError && error.status === 422 &&
+        error instanceof RPCResponseError &&
+        error.status === 422 &&
         markInvalidFields(Object.keys(fieldErrors(error)))
       ) {
         return;

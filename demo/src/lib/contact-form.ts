@@ -27,21 +27,9 @@ export const ContactSchema = v.object({
     v.minLength(2, "Please tell us your name."),
     v.maxLength(60, "Keep it under 60 characters."),
   ),
-  email: v.pipe(
-    v.string(),
-    v.trim(),
-    v.email("That email doesn't look right."),
-  ),
-  topic: v.pipe(
-    v.optional(v.string(), ""),
-    v.trim(),
-    v.minLength(1, "Pick a topic."),
-  ),
-  title: v.pipe(
-    v.string(),
-    v.trim(),
-    v.minLength(1, "Please add a title."),
-  ),
+  email: v.pipe(v.string(), v.trim(), v.email("That email doesn't look right.")),
+  topic: v.pipe(v.optional(v.string(), ""), v.trim(), v.minLength(1, "Pick a topic.")),
+  title: v.pipe(v.string(), v.trim(), v.minLength(1, "Please add a title.")),
   message: v.pipe(
     v.string(),
     v.trim(),
@@ -69,9 +57,7 @@ export type ContactValidation =
  * Mirrors the shape produced by `v.flatten` so direct uses and rendered
  * recovery state share the same field-level error object.
  */
-export const validateContactForm = (
-  fields: Record<string, string>,
-): ContactValidation => {
+export const validateContactForm = (fields: Record<string, string>): ContactValidation => {
   const result = v.safeParse(ContactSchema, fields);
   if (result.issues) {
     return { ok: false, errors: v.flatten(result.issues).nested ?? {} };
@@ -83,10 +69,7 @@ export const validateContactForm = (
  * Builds the GitHub "new issue/discussion" URL from submitted fields.
  * `ghLogin` (e.g. "@login") is injected when a matching GitHub user is found.
  */
-export const buildIssueUrl = (
-  fields: Record<string, string>,
-  ghLogin = "",
-): string => {
+export const buildIssueUrl = (fields: Record<string, string>, ghLogin = ""): string => {
   const topic = fields.topic ?? "";
   const issueTitle = fields.title ?? "";
   const message = fields.message ?? "";
@@ -150,13 +133,10 @@ export const parseFormState = (query: string): FormState => {
     }
   }
   const errors = flash?.errors
-    ? Object.keys(flash.errors).filter((field) =>
-      CONTACT_FIELDS.includes(field as never)
-    )
+    ? Object.keys(flash.errors).filter((field) => CONTACT_FIELDS.includes(field as never))
     : [];
   return { values, errors };
 };
-
 
 /** Escapes a string for safe injection into SSR HTML. */
 export const escapeHtml = (value: string): string =>

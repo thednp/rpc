@@ -26,7 +26,8 @@
  *   6. Print results table; exit 1 if any test failed
  *
  * Environment:
- *   Requires pnpm, fuser, and a running Linux environment.
+ *   Requires pnpm and a running Linux environment (port cleanup reads
+ *   /proc — no fuser/lsof/ss dependency).
  *   Port 5173 must be free before starting.
  */
 
@@ -39,7 +40,6 @@ const ROOT_PORT = 5173;
 const ORIGIN = `http://localhost:${ROOT_PORT}`;
 const RPC_MAX_TIMEOUT = 10000; // 20000
 const RPC_TIMEOUT = 2000;
-const RPC_KILL_TIMEOUT = 1000; // 5000
 const WARMUP_DELAY = 500;
 
 const RPC_DEP_NAME = "@thednp/rpc";
@@ -146,22 +146,94 @@ async function run(cmd, args, options = {}, timeoutMs = 120_000) {
   });
 }
 
-async function killPort(port) {
-  try {
-    await run("fuser", ["-k", `${port}/tcp`], {}, RPC_KILL_TIMEOUT);
-  } catch {
-    // nothing listening or fuser not available — continue
-  }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  try {
-    await run("pkill", ["-f", "node server"], {}, RPC_KILL_TIMEOUT);
-  } catch {
-    // no node processes
+function signalAll(pids, signal) {
+  for (const pid of pids) {
+    try {
+      process.kill(pid, signal);
+    } catch {
+      // already dead
+    }
   }
-  // No broad `pkill -f vite` here: under Vite+ the node binary itself lives
-  // under a `vite-plus` path, so that pattern kills this harness. The
-  // port-based `fuser` above is the precise cleanup; `assertPortFree`
-  // below catches anything it missed, loudly.
+}
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * PIDs listening on `port`, via /proc/net/tcp{,6} inode → /proc/<pid>/fd
+ * socket links. No external tools (fuser/ss/lsof may not exist).
+ */
+async function pidsListeningOn(port) {
+  const hexPort = port.toString(16).toUpperCase().padStart(4, "0");
+  const inodes = new Set();
+  for (const file of ["/proc/net/tcp", "/proc/net/tcp6"]) {
+    let lines;
+    try {
+      lines = (await fs.readFile(file, "utf-8")).split("\n");
+    } catch {
+      continue;
+    }
+    for (const line of lines.slice(1)) {
+      const cols = line.trim().split(/\s+/);
+      // cols: sl local rem st tx_queue:rx_queue tr:tm->when retrnsmt uid timeout inode
+      const local = cols[1] ?? "";
+      if (cols[3] === "0A" && local.endsWith(`:${hexPort}`)) inodes.add(cols[9]);
+    }
+  }
+  if (inodes.size === 0) return [];
+
+  const pids = new Set();
+  for (const entry of await fs.readdir("/proc")) {
+    if (!/^\d+$/.test(entry)) continue;
+    const fdDir = `/proc/${entry}/fd`;
+    let fds;
+    try {
+      fds = await fs.readdir(fdDir);
+    } catch {
+      continue;
+    }
+    for (const fd of fds) {
+      try {
+        const link = await fs.readlink(`${fdDir}/${fd}`);
+        const match = /^socket:\[(\d+)\]$/.exec(link);
+        if (match && inodes.has(match[1])) pids.add(Number(entry));
+      } catch {
+        // fd closed mid-scan
+      }
+    }
+  }
+  return [...pids];
+}
+
+/**
+ * Kill whatever listens on `port`: SIGTERM first, then SIGKILL until the
+ * port is actually free. A plain group kill is not enough — `pnpm run`
+ * wrappers (and the vite-plus `vp` shim under them) spawn the real server
+ * into a different process group, so the server gets orphaned and keeps
+ * serving (the "fails after first run" bug: the next run's assertPortFree
+ * trips over the previous run's survivor).
+ */
+async function killPort(port) {
+  let pids = await pidsListeningOn(port);
+  if (pids.length === 0) return;
+  signalAll(pids, "SIGTERM");
+
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    await sleep(250);
+    pids = await pidsListeningOn(port);
+    if (pids.length === 0) return;
+    signalAll(pids, "SIGKILL");
+  }
+  // assertPortFree (per example) reports loudly if still occupied.
 }
 
 // A stale server on the port (the fuser/pkill cleanup above missed it, or
@@ -353,14 +425,53 @@ async function rootSetup() {
   }
 }
 
-function killProcessTree(proc) {
-  if (proc.pid) {
+/**
+ * All descendant PIDs of `rootPid` (via /proc ppid links). Needed because
+ * `pnpm run` spawns the real server under a different process group, so
+ * killing the wrapper's group alone leaves the server orphaned.
+ */
+async function descendantsOf(rootPid) {
+  const ppidOf = new Map();
+  for (const entry of await fs.readdir("/proc")) {
+    if (!/^\d+$/.test(entry)) continue;
     try {
-      process.kill(-proc.pid, "SIGTERM");
+      const stat = await fs.readFile(`/proc/${entry}/stat`, "utf-8");
+      // comm is parenthesized and may contain spaces/parens: ppid follows the last ')'
+      const rest = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      ppidOf.set(Number(entry), Number(rest[1]));
     } catch {
-      // already dead
+      // process exited mid-scan
     }
   }
+  const descendants = [];
+  let frontier = [rootPid];
+  while (frontier.length > 0) {
+    const next = [];
+    for (const [pid, ppid] of ppidOf) {
+      if (frontier.includes(ppid)) {
+        descendants.push(pid);
+        next.push(pid);
+      }
+    }
+    frontier = next;
+  }
+  return descendants;
+}
+
+async function killProcessTree(proc) {
+  if (!proc?.pid) return;
+  try {
+    process.kill(-proc.pid, "SIGTERM");
+  } catch {
+    // group already gone
+  }
+  const descendants = await descendantsOf(proc.pid);
+  signalAll(descendants, "SIGTERM");
+  await sleep(500);
+  signalAll(
+    descendants.filter((pid) => isAlive(pid)),
+    "SIGKILL",
+  );
 }
 
 // process args
@@ -414,13 +525,14 @@ await killPort(ROOT_PORT);
       const exampleDir = path.join(cwd, "examples", example);
       const prefix = PREFIX_MAP[example];
       const start = Date.now();
+      let testProc;
 
       try {
         await killPort(ROOT_PORT);
         await assertPortFree(ROOT_PORT);
 
         console.log(`[${example}] Starting ${mode} server...`);
-        const testProc = spawn("pnpm", ["run", mode], {
+        testProc = spawn("pnpm", ["run", mode], {
           cwd: exampleDir,
           stdio: "pipe",
           detached: true,
@@ -449,13 +561,14 @@ await killPort(ROOT_PORT);
         console.log(`[${example}] Verifying HTML output ...`);
         await verifyHTML(example);
 
-        killProcessTree(testProc);
-        await exited.catch(() => {});
+        await killProcessTree(testProc);
+        await Promise.race([exited.catch(() => {}), sleep(3000)]);
 
         const duration = `${Date.now() - start}ms`;
         console.log(`[${example}] Passed (${duration})`);
         results.push({ example, status: "pass", duration, error: "" });
       } catch (err) {
+        if (testProc) await killProcessTree(testProc);
         const duration = `${Date.now() - start}ms`;
         console.error(`[${example}] Failed (${duration}): ${err.message}`);
         results.push({

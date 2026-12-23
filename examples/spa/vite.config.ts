@@ -17,7 +17,10 @@ export default defineConfig(async (config) => {
       proxy: {
         [`/${rpcConfig.rpcPrefix}`]: {
           target: `http://localhost:${proxyPort}`,
-          changeOrigin: true,
+          // Keep the original Host (localhost:5173): the RPC origin check
+          // defaults to "self" and compares Origin against Host — rewriting
+          // Host to the backend port (:3000) made every preview call 403.
+          changeOrigin: false,
           secure: false,
         },
       },

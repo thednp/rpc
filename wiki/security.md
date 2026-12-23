@@ -18,17 +18,17 @@ is a check most deployments never have, which means the protection the README ad
 So the order is deliberate: **the boundary checks that keep the transport honest are always on, and now so
 are the ones that keep a caller honest.**
 
-| | 0.3.x | 0.4.0 |
-| --- | --- | --- |
-| Prefix boundary, method, content-type | always on | always on |
-| Cross-origin / CSRF | opt-in | **on by default**, `origin: "self"` |
-| Body size cap | host framework's job | **10 MiB, on by default**, enforced while streaming |
-| Input validation before the handler | opt-in | opt-in — but it is a `422`, and the details are worth sending (see [Input Validation](#input-validation)) |
+|                                       | 0.3.x                | 0.4.0                                                                                                     |
+| ------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------- |
+| Prefix boundary, method, content-type | always on            | always on                                                                                                 |
+| Cross-origin / CSRF                   | opt-in               | **on by default**, `origin: "self"`                                                                       |
+| Body size cap                         | host framework's job | **10 MiB, on by default**, enforced while streaming                                                       |
+| Input validation before the handler   | opt-in               | opt-in — but it is a `422`, and the details are worth sending (see [Input Validation](#input-validation)) |
 
-The origin default deserves a note, because "allowlist" usually means *enumerate every origin you accept*
+The origin default deserves a note, because "allowlist" usually means _enumerate every origin you accept_
 — which is work, and work that is skipped, and skipping it silently locks the operator out of their own
 site. rpc's default is the inverse: **your own domain always works, and you extend it.** `origin` exists
-only to *add* origins you also serve — a marketing site, an admin subdomain — and a list widens `"self"`
+only to _add_ origins you also serve — a marketing site, an admin subdomain — and a list widens `"self"`
 rather than replacing it. That is why the list case is safe to write down at all.
 
 The cost is real and 0.4.0 does not pretend otherwise: a `curl`, a native client, or a no-JS `<form>`
@@ -59,17 +59,17 @@ Using `startsWith` would incorrectly match paths like `/__rpc-evil/foo`, which c
 
 Every adapter normalizes the request URL before any prefix matching, so a query string can never be injected into the function-name lookup. The call site differs per adapter, so it is worth being precise about which is which:
 
-| Adapter | Source | How it is normalized |
-| --- | --- | --- |
-| Fastify, Koa, Hono | `req.url` / `ctx.url` / `c.req.path` | `safeURL()` directly |
-| Express | `req.url` | `safeURL()` via `getRequestDetails(req)` (`src/express/helpers.ts`) |
-| h3 | `event.url.pathname` | Already parsed by h3 before the middleware runs — `safeURL()` is not called, and does not need to be |
+| Adapter            | Source                               | How it is normalized                                                                                 |
+| ------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Fastify, Koa, Hono | `req.url` / `ctx.url` / `c.req.path` | `safeURL()` directly                                                                                 |
+| Express            | `req.url`                            | `safeURL()` via `getRequestDetails(req)` (`src/express/helpers.ts`)                                  |
+| h3                 | `event.url.pathname`                 | Already parsed by h3 before the middleware runs — `safeURL()` is not called, and does not need to be |
 
 ```ts
 const { pathname, search, searchParams } = safeURL(rawUrl);
 ```
 
-Where `safeURL` is used, it never throws. Malformed request-targets (`/\`, `//`, `/\/`) make the WHATWG URL parser raise `TypeError: Invalid URL`, and the adapters parse the URL *before* their dispatch `try` block — so an unguarded throw became an unhandled rejection that crashes raw `node:http` hosts (and Express 4) on a single unauthenticated request. On failure `safeURL` falls back to the base root, so the pathname never matches the prefix and the request is treated as non-RPC and falls through to `next()` / 404. h3 is unaffected by that class of crash because it parses the request target itself, upstream of this middleware.
+Where `safeURL` is used, it never throws. Malformed request-targets (`/\`, `//`, `/\/`) make the WHATWG URL parser raise `TypeError: Invalid URL`, and the adapters parse the URL _before_ their dispatch `try` block — so an unguarded throw became an unhandled rejection that crashes raw `node:http` hosts (and Express 4) on a single unauthenticated request. On failure `safeURL` falls back to the base root, so the pathname never matches the prefix and the request is treated as non-RPC and falls through to `next()` / 404. h3 is unaffected by that class of crash because it parses the request target itself, upstream of this middleware.
 
 This applies to Express, Fastify, Koa, Hono, h3, and `getRequestMeta` in the request context.
 
@@ -103,10 +103,10 @@ Native HTTP clients (Deno, Bun, curl-equivalents) that do not use the generated 
 ```ts
 import { unwrapEnvelope } from "@thednp/rpc/helpers";
 
-const res = await fetch("/__rpc/get-user", { method: "POST", /* ... */ });
+const res = await fetch("/__rpc/get-user", { method: "POST" /* ... */ });
 const body = await res.json();
-if (!res.ok) throw new Error(body.error);   // transport-level failure
-const user = unwrapEnvelope<User>(body);   // 200 → { data: <result> }
+if (!res.ok) throw new Error(body.error); // transport-level failure
+const user = unwrapEnvelope<User>(body); // 200 → { data: <result> }
 ```
 
 - A **top-level** `error` key (which the server emits only for `400`/`404`/`405`/`415`/`422`/`500`) **throws**.
@@ -153,19 +153,21 @@ The comparison normalizes the header (lowercased, parameters stripped) before ma
 > See the [0.4.0 migration](#040-migration) section at the end of this page.
 
 `createRPCMiddleware()` enforces cross-origin protection by default. The `origin`
-option is only needed to admit origins *other* than the server's own host.
+option is only needed to admit origins _other_ than the server's own host.
 
 ```ts
 // the default — the server's own host *and port*
 app.use(createRPCMiddleware());
 
 // admit one other origin; your own host keeps working
-app.use(createRPCMiddleware({ origin: 'https://app.example.com' }));
+app.use(createRPCMiddleware({ origin: "https://app.example.com" }));
 
 // admit several; the list widens "self", it never replaces it
-app.use(createRPCMiddleware({
-  origin: ['https://app.example.com', 'https://admin.example.com'],
-}));
+app.use(
+  createRPCMiddleware({
+    origin: ["https://app.example.com", "https://admin.example.com"],
+  }),
+);
 ```
 
 The rule, shared by all five adapters via the `isOriginRequestAllowed` helper
@@ -192,22 +194,22 @@ app.use(createRPCMiddleware({ allowHeaderless: true }));
 Full matrix (`Host: app.example.com`, allowlist =
 `["https://app.example.com", "https://admin.example.com"]`):
 
-| `origin` option | `Origin` | `Sec-Fetch-Site` | Result |
-|---|---|---|---|
-| unset (default) | `https://app.example.com` | anything | passes |
-| unset (default) | `http://app.example.com` | anything | passes (scheme is not compared) |
-| unset (default) | `https://app.example.com.evil.com` | anything | **403** |
-| unset (default) | `null` | anything | **403** |
-| unset (default) | absent | `same-origin` | passes |
-| unset (default) | absent | `cross-site` | **403** |
-| unset (default) | absent | absent | **403** |
-| set (list) | in list | anything | passes |
-| set (list) | not in list, not self | anything | **403** |
-| set (list) | self host | anything | passes (list widens, never replaces) |
-| any | absent | `none` | passes |
-| any | absent | `same-site` / `cross-site` | **403** |
-| any | absent | unrecognised | **403** |
-| any | absent | absent | **403** unless `allowHeaderless` |
+| `origin` option | `Origin`                           | `Sec-Fetch-Site`           | Result                               |
+| --------------- | ---------------------------------- | -------------------------- | ------------------------------------ |
+| unset (default) | `https://app.example.com`          | anything                   | passes                               |
+| unset (default) | `http://app.example.com`           | anything                   | passes (scheme is not compared)      |
+| unset (default) | `https://app.example.com.evil.com` | anything                   | **403**                              |
+| unset (default) | `null`                             | anything                   | **403**                              |
+| unset (default) | absent                             | `same-origin`              | passes                               |
+| unset (default) | absent                             | `cross-site`               | **403**                              |
+| unset (default) | absent                             | absent                     | **403**                              |
+| set (list)      | in list                            | anything                   | passes                               |
+| set (list)      | not in list, not self              | anything                   | **403**                              |
+| set (list)      | self host                          | anything                   | passes (list widens, never replaces) |
+| any             | absent                             | `none`                     | passes                               |
+| any             | absent                             | `same-site` / `cross-site` | **403**                              |
+| any             | absent                             | unrecognised               | **403**                              |
+| any             | absent                             | absent                     | **403** unless `allowHeaderless`     |
 
 Three properties worth relying on:
 
@@ -218,37 +220,37 @@ Three properties worth relying on:
   once the precise signal has been stripped away, at which point there is nothing
   left to trust and it fails closed.
 - **The scheme is not compared, but the port is.** A browser behind a load balancer
-    sends `Origin: https://app.example.com` while the server sees `http://`, and the
-    scheme is deliberately not part of the comparison — so TLS termination needs no
-    action. The **port** is compared, with *default* ports normalised, so
-    `https://app.example.com:443` matches `Host: app.example.com`.
+  sends `Origin: https://app.example.com` while the server sees `http://`, and the
+  scheme is deliberately not part of the comparison — so TLS termination needs no
+  action. The **port** is compared, with _default_ ports normalised, so
+  `https://app.example.com:443` matches `Host: app.example.com`.
 
-    That asymmetry is worth stating rather than glossing. Same-host/different-port is
-    a different origin and is rejected; same-host/different-**scheme** is also a
-    different origin and is **accepted**. HSTS closes most of the downgrade case in
-    practice, since an HSTS host upgrades `http` before the request is made — but
-    this check does not close it, and closing it would mean trusting
-    `X-Forwarded-Proto`, a client-influenceable header unless the proxy strips it.
-    That is precisely the trade the next bullet refuses.
+  That asymmetry is worth stating rather than glossing. Same-host/different-port is
+  a different origin and is rejected; same-host/different-**scheme** is also a
+  different origin and is **accepted**. HSTS closes most of the downgrade case in
+  practice, since an HSTS host upgrades `http` before the request is made — but
+  this check does not close it, and closing it would mean trusting
+  `X-Forwarded-Proto`, a client-influenceable header unless the proxy strips it.
+  That is precisely the trade the next bullet refuses.
 
 - **`Host` has to be the host the client asked for.** Because `"self"` compares the
-    origin's port against `Host`'s, a proxy that rewrites `Host` to an internal
-    name turns every check into a `403` — and native form submissions fail with
-    `{"error":"Forbidden"}` and no other clue. This is not hypothetical:
-    `changeOrigin` defaults to `true` in `http-proxy-middleware`, and Vite's
-    `preview.proxy` needs `changeOrigin: false` for exactly this reason. Prefer
-    preserving `Host`. Where the ingress cannot, name the public origins with
-    `origin`: that is the supported shape for a rewritten `Host`, and it records
-    what you trust rather than switching the check off.
+  origin's port against `Host`'s, a proxy that rewrites `Host` to an internal
+  name turns every check into a `403` — and native form submissions fail with
+  `{"error":"Forbidden"}` and no other clue. This is not hypothetical:
+  `changeOrigin` defaults to `true` in `http-proxy-middleware`, and Vite's
+  `preview.proxy` needs `changeOrigin: false` for exactly this reason. Prefer
+  preserving `Host`. Where the ingress cannot, name the public origins with
+  `origin`: that is the supported shape for a rewritten `Host`, and it records
+  what you trust rather than switching the check off.
 
-    Measured while building the built-in no-JS fallback, which is what surfaced it:
-    with `changeOrigin: true` and a browser `Origin` of `http://localhost:5173`
-    against a rewritten `Host` of `localhost:3000`, every submission was a `403`.
-    Same request with `Host` preserved: `303`.
+  Measured while building the built-in no-JS fallback, which is what surfaced it:
+  with `changeOrigin: true` and a browser `Origin` of `http://localhost:5173`
+  against a rewritten `Host` of `localhost:3000`, every submission was a `403`.
+  Same request with `Host` preserved: `303`.
 
 - **No forwarded header is ever trusted.** `X-Forwarded-Host` and friends are
   never consulted, and there is no `trustProxy` option — a header the client may
-  influence must not decide "which host am I?". If an ingress *rewrites* `Host` to
+  influence must not decide "which host am I?". If an ingress _rewrites_ `Host` to
   a different name than the browser used, that is a `403` until you name the
   public origin explicitly with `origin`. This is the escape hatch, and it is a
   statement of what you trust rather than a switch someone can flip.
@@ -262,7 +264,7 @@ this library is held to, and the cost of the secure default is one `403` for a
 
 An empty or whitespace-only header value counts as **absent**, not as an unrecognised signal — no browser emits an empty `Sec-Fetch-Site`.
 
-This closes the "sibling subdomain" CSRF gap that `SameSite=Lax` cookies alone cannot cover. See [Best Practices — Origin / CSRF Protection](./best-practices.md#origin--csrf-protection) for the full guide and alternatives, and [Comparison](./comparison.md) for how this check stacks up against Next.js Server Actions, TanStack Start, and tRPC — including where it is the *weakest* of the four.
+This closes the "sibling subdomain" CSRF gap that `SameSite=Lax` cookies alone cannot cover. See [Best Practices — Origin / CSRF Protection](./best-practices.md#origin--csrf-protection) for the full guide and alternatives, and [Comparison](./comparison.md) for how this check stacks up against Next.js Server Actions, TanStack Start, and tRPC — including where it is the _weakest_ of the four.
 
 ### Residual Gaps
 
@@ -300,8 +302,8 @@ Authentication is handled by middleware registered **before** `createRPCMiddlewa
 
 ```ts
 // Express example
-app.use(authMiddleware);             // auth first
-app.use(createRPCMiddleware());      // RPC second
+app.use(authMiddleware); // auth first
+app.use(createRPCMiddleware()); // RPC second
 ```
 
 **Do not add auth hooks inside the plugin.** Use your framework's standard middleware pattern. Check [Best Practices Guide](./best-practices.md) for more detailed examples.
@@ -342,13 +344,13 @@ no body parser at all unless you add one.
 framework parses the body first, your framework's limit is the operative one and
 `bodyLimit` is not consulted. All rows below were measured against real servers.
 
-| Adapter | Path rpc reads | Enforcement | Verified |
-| --- | --- | --- | --- |
-| **Express** | no upstream body parser | **real cap** — bytes measured as the stream is consumed | 12 MB → `413`; 2 MB → `200`; `bodyLimit: 0` → `200` |
-| **Koa** | no `koa-bodyparser` | **real cap** | 12 MB → `413`; 2 MB → `200` |
-| **Fastify** | *almost never* | Fastify's own `bodyLimit` | 12 MB JSON with Fastify `bodyLimit: 1mb` → `413` from **Fastify** (`FST_ERR_CTP_BODY_TOO_LARGE`), before rpc runs |
-| **h3** | always (Web `Request`) | **real cap** — the `ReadableStream` is measured | 12 MB → `413`; 12 MB chunked with no `Content-Length` → `413` |
-| **Hono** | always, except when a host has already read the body | **real cap** for every content type | 4 KB with `bodyLimit: 64` → `413` (declared-JSON *and* text); chunked with no `Content-Length` → `413`; under the cap → `200` |
+| Adapter     | Path rpc reads                                       | Enforcement                                             | Verified                                                                                                                      |
+| ----------- | ---------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Express** | no upstream body parser                              | **real cap** — bytes measured as the stream is consumed | 12 MB → `413`; 2 MB → `200`; `bodyLimit: 0` → `200`                                                                           |
+| **Koa**     | no `koa-bodyparser`                                  | **real cap**                                            | 12 MB → `413`; 2 MB → `200`                                                                                                   |
+| **Fastify** | _almost never_                                       | Fastify's own `bodyLimit`                               | 12 MB JSON with Fastify `bodyLimit: 1mb` → `413` from **Fastify** (`FST_ERR_CTP_BODY_TOO_LARGE`), before rpc runs             |
+| **h3**      | always (Web `Request`)                               | **real cap** — the `ReadableStream` is measured         | 12 MB → `413`; 12 MB chunked with no `Content-Length` → `413`                                                                 |
+| **Hono**    | always, except when a host has already read the body | **real cap** for every content type                     | 4 KB with `bodyLimit: 64` → `413` (declared-JSON _and_ text); chunked with no `Content-Length` → `413`; under the cap → `200` |
 
 **Fastify is the exception worth understanding.** It always runs a content-type
 parser before any hook, so rpc's streaming path is effectively unreachable for a
@@ -368,7 +370,7 @@ it never reads:
   calling `c.req.json()` before the RPC middleware. rpc reads the cache rather
   than re-reading a spent stream.
 
-One subtlety in that cache: Hono keys entries by *body form*, and
+One subtlety in that cache: Hono keys entries by _body form_, and
 `c.req.json()` stores the **raw text** under `text` and parses it itself
 afterwards — so the cache can hand rpc either a parsed value or raw bytes
 depending on who wrote it. rpc dispatches on the form, parsing raw text against
@@ -416,9 +418,9 @@ on those runtimes too.
 ### Configuring
 
 ```ts
-app.use(createRPCMiddleware());                          // 10 MiB (default)
-app.use(createRPCMiddleware({ bodyLimit: 50 * 1024 * 1024 }));  // larger uploads
-app.use(createRPCMiddleware({ bodyLimit: 0 }));          // no cap; host's limits only
+app.use(createRPCMiddleware()); // 10 MiB (default)
+app.use(createRPCMiddleware({ bodyLimit: 50 * 1024 * 1024 })); // larger uploads
+app.use(createRPCMiddleware({ bodyLimit: 0 })); // no cap; host's limits only
 ```
 
 The cap is enforced **while streaming, never after buffering**: chunks are

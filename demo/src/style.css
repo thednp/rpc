@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 @plugin "daisyui" {
-  themes: "rpc", "rpc-dark" --default;
+  themes:
+    "rpc",
+    "rpc-dark" --default;
   logs: false;
 }
 
@@ -108,17 +110,17 @@ html {
 }
 
 .text-orange {
-  color: var(--color-orange)
+  color: var(--color-orange);
 }
 
 .text-orange-content {
-  color: var(--color-orange-content)
+  color: var(--color-orange-content);
 }
 
 body {
   font-family:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, "Noto Sans", sans-serif;
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
 }
 
 ::selection {

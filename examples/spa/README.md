@@ -4,12 +4,12 @@ Single-Page Application using Vite dev server with `@thednp/rpc` for automatic R
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start Vite dev server |
-| `pnpm build` | Type-check and build for production |
-| `pnpm preview` | Build and preview production build |
-| `pnpm start` | Preview production build |
+| Command        | Description                         |
+| -------------- | ----------------------------------- |
+| `pnpm dev`     | Start Vite dev server               |
+| `pnpm build`   | Type-check and build for production |
+| `pnpm preview` | Build and preview production build  |
+| `pnpm start`   | Preview production build            |
 
 ## Dependencies
 

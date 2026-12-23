@@ -12,19 +12,19 @@ Every adapter re-exports its framework's types so a **wrapper library** can anno
 
 The contract is uniform across all five:
 
-| Adapter  | App         | Request         | Response          | `next`         | Middleware       | Options / Hooks                  |
-| -------- | ----------- | --------------- | ----------------- | -------------- | ---------------- | -------------------------------- |
-| express  | `ExpressApp` | `ExpressRequest` | `ExpressResponse` | `ExpressNext`  | `ExpressMiddlewareFn` | `ExpressMiddlewareOptions` / `ExpressMiddlewareHooks` |
-| fastify  | `FastifyApp` | `FastifyRequest` | `FastifyReply`    | `FastifyNext`  | `FastifyMiddlewareFn` | `FastifyMiddlewareOptions` / `FastifyMiddlewareHooks` |
-| hono     | `HonoApp`    | `HonoRequest`    | `HonoResponse`    | `HonoNext`     | `HonoMiddlewareFn`    | `HonoMiddlewareOptions` / `HonoMiddlewareHooks` |
-| koa      | `KoaApp`     | `KoaRequest`     | `KoaResponse`     | `KoaNext`      | `KoaMiddlewareFn`     | `KoaMiddlewareOptions` / `KoaMiddlewareHooks` |
-| h3       | `H3App`      | `H3Request`      | `H3Response`      | `H3Next`       | `H3MiddlewareFn`      | `H3MiddlewareOptions` / `H3MiddlewareHooks` |
+| Adapter | App          | Request          | Response          | `next`        | Middleware            | Options / Hooks                                       |
+| ------- | ------------ | ---------------- | ----------------- | ------------- | --------------------- | ----------------------------------------------------- |
+| express | `ExpressApp` | `ExpressRequest` | `ExpressResponse` | `ExpressNext` | `ExpressMiddlewareFn` | `ExpressMiddlewareOptions` / `ExpressMiddlewareHooks` |
+| fastify | `FastifyApp` | `FastifyRequest` | `FastifyReply`    | `FastifyNext` | `FastifyMiddlewareFn` | `FastifyMiddlewareOptions` / `FastifyMiddlewareHooks` |
+| hono    | `HonoApp`    | `HonoRequest`    | `HonoResponse`    | `HonoNext`    | `HonoMiddlewareFn`    | `HonoMiddlewareOptions` / `HonoMiddlewareHooks`       |
+| koa     | `KoaApp`     | `KoaRequest`     | `KoaResponse`     | `KoaNext`     | `KoaMiddlewareFn`     | `KoaMiddlewareOptions` / `KoaMiddlewareHooks`         |
+| h3      | `H3App`      | `H3Request`      | `H3Response`      | `H3Next`      | `H3MiddlewareFn`      | `H3MiddlewareOptions` / `H3MiddlewareHooks`           |
 
 `RequestDetails` and `ResponseDetails` — the normalized request/response shapes the adapters use internally — are exported from **every** adapter, so one helper can be written across all five frameworks.
 
 Earlier names still resolve and are not deprecated: `Express`, `Fastify`, `Hono`, `Koa`, `H3Event`, `HonoContext`, `HonoMiddlewareHandler`, `KoaContext`, `H3Middleware`. `H3App` predates the convention and is the canonical name for h3; `Express`/`Fastify`/`Hono`/`Koa` are the original names, kept alongside the newer `<Fw>App` aliases.
 
-> Frameworks do not line up one-to-one, so a few entries are aliases of the same underlying type: h3's request *is* its event (`H3Request` = `H3Event`), Koa's request is reached through its context (`KoaRequest` = `KoaContext`), and `FastifyResponse` is an alias of `FastifyReply`.
+> Frameworks do not line up one-to-one, so a few entries are aliases of the same underlying type: h3's request _is_ its event (`H3Request` = `H3Event`), Koa's request is reached through its context (`KoaRequest` = `KoaContext`), and `FastifyResponse` is an alias of `FastifyReply`.
 
 `tests/adapter-exports.test.ts` guards this contract by asserting the required names are present in each adapter's emitted declaration — type-only exports are erased from the `.mjs`, so a runtime check cannot see them.
 
@@ -32,15 +32,15 @@ Earlier names still resolve and are not deprecated: `Express`, `Fastify`, `Hono`
 
 `createRPCMiddleware` takes the same options whichever adapter it is mounted on, so anything below applies to all five:
 
-| option | default | |
-| --- | --- | --- |
-| `rpcPrefix` | `"__rpc"` | the URL prefix this instance dispatches under; see [Multi-Prefix](./multi-prefix-guide.md) |
-| `origin` | `"self"` | cross-origin policy, **on by default**; see [Security](./security.md#origin-validation) |
-| `allowHeaderless` | `false` | permit requests carrying neither `Origin` nor `Sec-Fetch-Site` (curl, native clients) |
-| `bodyLimit` | `10485760` (10 MiB) | cap on the bodies rpc reads itself; `0` disables. See [Body Size Limits](#body-size-limits) |
-| `onDispatch` | — | called once per dispatch with a redacted `DispatchContext`; see [Observing Dispatches](./middleware.md#observing-dispatches-ondispatch) |
-| `serverFiles` / `scanRoot` | `"exact"` / `<root>/src/api` | lazy production scan, used only on the first request |
-| `method` / `contentType` | `"POST"` / `"application/json"` | per-function, not per-middleware — see [Server Functions](./server-functions.md) |
+| option                     | default                         |                                                                                                                                         |
+| -------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `rpcPrefix`                | `"__rpc"`                       | the URL prefix this instance dispatches under; see [Multi-Prefix](./multi-prefix-guide.md)                                              |
+| `origin`                   | `"self"`                        | cross-origin policy, **on by default**; see [Security](./security.md#origin-validation)                                                 |
+| `allowHeaderless`          | `false`                         | permit requests carrying neither `Origin` nor `Sec-Fetch-Site` (curl, native clients)                                                   |
+| `bodyLimit`                | `10485760` (10 MiB)             | cap on the bodies rpc reads itself; `0` disables. See [Body Size Limits](#body-size-limits)                                             |
+| `onDispatch`               | —                               | called once per dispatch with a redacted `DispatchContext`; see [Observing Dispatches](./middleware.md#observing-dispatches-ondispatch) |
+| `serverFiles` / `scanRoot` | `"exact"` / `<root>/src/api`    | lazy production scan, used only on the first request                                                                                    |
+| `method` / `contentType`   | `"POST"` / `"application/json"` | per-function, not per-middleware — see [Server Functions](./server-functions.md)                                                        |
 
 `onDispatch` and `bodyLimit` are the two that changed most in 0.4.0. The first is new; the second replaced a path that had no cap at all.
 
@@ -58,7 +58,7 @@ clue. This is easy to trip over because rewriting `Host` is the common default:
 - Vite `preview.proxy` — needs **`changeOrigin: false`** for this reason
 - nginx — `proxy_set_header Host $proxy_host;` rewrites it; use `$host`
 
-The `Host` the client asked for is also the host the check *should* be judging,
+The `Host` the client asked for is also the host the check _should_ be judging,
 so preserving it is the correct configuration rather than a workaround.
 
 **Or name the public origins.** Where the ingress cannot preserve `Host`:
@@ -67,14 +67,14 @@ so preserving it is the correct configuration rather than a workaround.
 createRPCMiddleware({ origin: ["https://app.example.com", "https://admin.example.com"] });
 ```
 
-An array *widens* `"self"` rather than replacing it, so naming an extra origin
+An array _widens_ `"self"` rather than replacing it, so naming an extra origin
 can never lock you out of your own site. This is the supported shape for a
 rewritten `Host`, and it records what you trust rather than switching the check
 off with `allowHeaderless: true`.
 
 **TLS termination needs nothing.** The scheme is not part of the comparison, so
 a browser sending `https://app.example.com` to a server that sees `http://` is
-still self. Only *default* ports are normalised, so `https://app.example.com:443`
+still self. Only _default_ ports are normalised, so `https://app.example.com:443`
 matches `Host: app.example.com` but `:8443` does not.
 
 See [Security — Origin Validation](./security.md).
@@ -84,7 +84,7 @@ See [Security — Origin Validation](./security.md).
 All adapters share the same two-function API:
 
 ```ts
-import { attachRPC, attachVite } from '@thednp/rpc/<adapter>';
+import { attachRPC, attachVite } from "@thednp/rpc/<adapter>";
 
 // Production: mount RPC middleware
 await attachRPC(app);
@@ -108,19 +108,19 @@ pnpm add @thednp/rpc express
 
 ```ts
 // server.ts
-import express from 'express';
-import { attachRPC, attachVite } from '@thednp/rpc/express';
-import { createServer } from 'vite';
+import express from "express";
+import { attachRPC, attachVite } from "@thednp/rpc/express";
+import { createServer } from "vite";
 
 const app = express();
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV !== "production";
 
 if (isDev) {
   const vite = await createServer({ server: { middlewareMode: true } });
   attachVite(app, vite);
 } else {
   await attachRPC(app);
-  app.use(express.static('dist'));
+  app.use(express.static("dist"));
 }
 
 app.listen(3000);
@@ -155,20 +155,20 @@ pnpm add @thednp/rpc fastify
 
 ```ts
 // server.ts
-import Fastify from 'fastify';
-import fastifyStatic from '@fastify/static';
-import { attachRPC, attachVite } from '@thednp/rpc/fastify';
-import { createServer } from 'vite';
+import Fastify from "fastify";
+import fastifyStatic from "@fastify/static";
+import { attachRPC, attachVite } from "@thednp/rpc/fastify";
+import { createServer } from "vite";
 
 const fastify = Fastify({ logger: true });
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV !== "production";
 
 if (isDev) {
   const vite = await createServer({ server: { middlewareMode: true } });
   attachVite(fastify, vite);
 } else {
   await attachRPC(fastify);
-  fastify.register(fastifyStatic, { root: 'dist' });
+  fastify.register(fastifyStatic, { root: "dist" });
 }
 
 fastify.listen({ port: 3000 });
@@ -187,11 +187,11 @@ const app = Fastify({ logger: false, bodyLimit: 1024 * 1024 }); // 1 MB
 For custom Vite setups, `viteMiddleware(vite)` returns an `onRequest` hook handler that streams Vite's middleware stack using `reply.hijack()`:
 
 ```ts
-import { createServer } from 'vite';
-import { viteMiddleware } from '@thednp/rpc/fastify';
+import { createServer } from "vite";
+import { viteMiddleware } from "@thednp/rpc/fastify";
 
 const vite = await createServer({ server: { middlewareMode: true } });
-fastify.addHook('onRequest', viteMiddleware(vite));
+fastify.addHook("onRequest", viteMiddleware(vite));
 ```
 
 This is the same pattern as h3 and Hono's `viteMiddleware` — all three adapters export a standalone middleware factory for custom setups. Express does not need it — mount `vite.middlewares` directly as Connect/Express middleware.
@@ -217,20 +217,20 @@ pnpm add @thednp/rpc hono
 
 ```ts
 // server.ts
-import { Hono } from 'hono';
-import { serveStatic } from '@hono/node-server/serve-static';
-import { attachRPC, attachVite } from '@thednp/rpc/hono';
-import { createServer } from 'vite';
+import { Hono } from "hono";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { attachRPC, attachVite } from "@thednp/rpc/hono";
+import { createServer } from "vite";
 
 const app = new Hono();
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV !== "production";
 
 if (isDev) {
   const vite = await createServer({ server: { middlewareMode: true } });
   attachVite(app, vite);
 } else {
   await attachRPC(app);
-  app.use('*', serveStatic({ root: './dist' }));
+  app.use("*", serveStatic({ root: "./dist" }));
 }
 
 export default app;
@@ -241,9 +241,9 @@ export default app;
 Add the built-in `bodyLimit` middleware from `hono/body-limit` (see [examples/hono/server.js](../examples/hono/server.js)):
 
 ```ts
-import { bodyLimit } from 'hono/body-limit';
+import { bodyLimit } from "hono/body-limit";
 
-app.use('*', bodyLimit({ maxSize: 1024 * 1024 })); // 1 MB
+app.use("*", bodyLimit({ maxSize: 1024 * 1024 })); // 1 MB
 ```
 
 rpc's own `bodyLimit` covers declared-JSON on Hono as well as every other
@@ -282,14 +282,14 @@ Body parser must be registered before the RPC middleware:
 
 ```ts
 // server.ts
-import Koa from 'koa';
-import { koaBody } from 'koa-body';
-import serve from 'koa-static';
-import { attachRPC, attachVite } from '@thednp/rpc/koa';
-import { createServer } from 'vite';
+import Koa from "koa";
+import { koaBody } from "koa-body";
+import serve from "koa-static";
+import { attachRPC, attachVite } from "@thednp/rpc/koa";
+import { createServer } from "vite";
 
 const app = new Koa();
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV !== "production";
 
 // Body parser must come before RPC middleware
 app.use(koaBody({ jsonLimit: 1024 * 1024 })); // 1 MB
@@ -299,7 +299,7 @@ if (isDev) {
   attachVite(app, vite);
 } else {
   await attachRPC(app);
-  app.use(serve('dist'));
+  app.use(serve("dist"));
 }
 
 app.listen(3000);
@@ -336,14 +336,14 @@ pnpm add @thednp/rpc h3
 
 ```ts
 // server.ts
-import { H3 } from 'h3';
-import { serveStatic, toNodeListener } from 'h3/node';
-import { attachRPC, attachVite } from '@thednp/rpc/h3';
-import { createServer } from 'node:http';
-import { createServer as createViteServer } from 'vite';
+import { H3 } from "h3";
+import { serveStatic, toNodeListener } from "h3/node";
+import { attachRPC, attachVite } from "@thednp/rpc/h3";
+import { createServer } from "node:http";
+import { createServer as createViteServer } from "vite";
 
 const app = new H3();
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV !== "production";
 
 if (isDev) {
   const vite = await createViteServer({ server: { middlewareMode: true } });
@@ -353,7 +353,7 @@ if (isDev) {
 
   // Static assets served via h3 serveStatic
   app.use(async (event) => {
-    return serveStatic(event, { /* ... */ });
+    return serveStatic(event, {/* ... */});
   });
 }
 
@@ -363,7 +363,7 @@ createServer(toNodeListener(app)).listen(3000);
 
 ### Body Size Limits
 
-Cap request bodies with h3's native `bodyLimit(limit)`, which swaps `event.req` for a bounded stream so the cap is enforced *while* the body streams rather than after buffering it. Both enforcement paths answer `413 Payload Too Large` — the up-front `Content-Length` check, and the mid-read check for chunked bodies, which the adapter surfaces out of its dispatch `try` rather than reporting as a `500`. See [Best Practices — Body Limits](./best-practices.md#body-limits) for the pattern and the extracted `middleware/bodyLimit.js` in the [h3 example](../examples/h3/middleware/bodyLimit.js).
+Cap request bodies with h3's native `bodyLimit(limit)`, which swaps `event.req` for a bounded stream so the cap is enforced _while_ the body streams rather than after buffering it. Both enforcement paths answer `413 Payload Too Large` — the up-front `Content-Length` check, and the mid-read check for chunked bodies, which the adapter surfaces out of its dispatch `try` rather than reporting as a `500`. See [Best Practices — Body Limits](./best-practices.md#body-limits) for the pattern and the extracted `middleware/bodyLimit.js` in the [h3 example](../examples/h3/middleware/bodyLimit.js).
 
 ### Static Assets
 
@@ -394,12 +394,9 @@ import { createServerFunction, setGlobalPrefix } from "@thednp/rpc/server";
 import cfg from "../rpc.config.ts";
 setGlobalPrefix(cfg.rpcPrefix);
 
-export const sayHi = createServerFunction(
-  "say-hi",
-  async (signal, prop) => {
-    // do your thing
-  }
-);
+export const sayHi = createServerFunction("say-hi", async (signal, prop) => {
+  // do your thing
+});
 ```
 
 The function handler then imports the server module and mounts middleware with the same config:

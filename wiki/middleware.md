@@ -6,13 +6,13 @@ Write **one** middleware function that works on every adapter (Express, Fastify,
 
 There are two places you can put logic, and they serve different purposes:
 
-| | Framework middleware (before `createRPCMiddleware()`) | Universal middleware (inside a server function) |
-|---|---|---|
-| **Where it runs** | In the framework's own middleware chain, before the RPC endpoint | Inside the request context, at the top of your server function |
-| **What it can do** | Read/modify the native request, short-circuit the whole route | Read the normalized request, short-circuit the RPC response |
-| **Who it talks to** | Native framework APIs (`res.locals`, `ctx.state`, `c.set`, ...) | `getRequestContext()`, `getRequestMeta()`, `sendResponse()` |
-| **Write once for all adapters?** | No — each framework has its own API | **Yes** — the context API is identical everywhere |
-| **Best for** | Auth, sessions, body parsing, CSRF — the heavy official middleware | Cross-cutting RPC rules: per-function rate limiting, audit logging, feature flags |
+|                                  | Framework middleware (before `createRPCMiddleware()`)              | Universal middleware (inside a server function)                                   |
+| -------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| **Where it runs**                | In the framework's own middleware chain, before the RPC endpoint   | Inside the request context, at the top of your server function                    |
+| **What it can do**               | Read/modify the native request, short-circuit the whole route      | Read the normalized request, short-circuit the RPC response                       |
+| **Who it talks to**              | Native framework APIs (`res.locals`, `ctx.state`, `c.set`, ...)    | `getRequestContext()`, `getRequestMeta()`, `sendResponse()`                       |
+| **Write once for all adapters?** | No — each framework has its own API                                | **Yes** — the context API is identical everywhere                                 |
+| **Best for**                     | Auth, sessions, body parsing, CSRF — the heavy official middleware | Cross-cutting RPC rules: per-function rate limiting, audit logging, feature flags |
 
 **Recommended approach:** use your framework's **official** middleware for the heavy lifting (it's battle-tested and framework-idiomatic), then **wrap it** with a small universal adapter so your server functions can read the result from `locals` and short-circuit cleanly. `@thednp/rpc` gives you the structure (`locals`, `send`, `functionName`, `getRequestMeta`) and the docs to do this in ~10 lines per middleware.
 
@@ -22,13 +22,13 @@ There are two places you can put logic, and they serve different purposes:
 
 Every adapter maps your framework's per-request storage onto `event.locals`, so data written by official framework middleware is automatically visible inside server functions:
 
-| Adapter | `locals` source | Framework middleware writes to | Example |
-|---|---|---|---|
-| Express | `res.locals` | `res.locals.*` | `express-session` → `res.locals.user` |
-| Koa | `ctx.state` | `ctx.state.*` | `koa-session` → `ctx.state.user` |
-| h3 | `event.context` | `event.context.*` | `defineEventHandler` + `event.context.user` |
-| Fastify | `{}` (see below) | `request.*` (via `decorateRequest`) | `@fastify/auth` → `request.user` |
-| Hono | `{}` (see below) | `c.set(...)` / `c.get(...)` | Hono `c.set("user", ...)` |
+| Adapter | `locals` source  | Framework middleware writes to      | Example                                     |
+| ------- | ---------------- | ----------------------------------- | ------------------------------------------- |
+| Express | `res.locals`     | `res.locals.*`                      | `express-session` → `res.locals.user`       |
+| Koa     | `ctx.state`      | `ctx.state.*`                       | `koa-session` → `ctx.state.user`            |
+| h3      | `event.context`  | `event.context.*`                   | `defineEventHandler` + `event.context.user` |
+| Fastify | `{}` (see below) | `request.*` (via `decorateRequest`) | `@fastify/auth` → `request.user`            |
+| Hono    | `{}` (see below) | `c.set(...)` / `c.get(...)`         | Hono `c.set("user", ...)`                   |
 
 > **Fastify & Hono**: these frameworks don't expose a framework-level "locals" object that `@thednp/rpc` can bridge directly, so `event.locals` starts empty for them. You have two options. Either read the values your middleware wrote through the native objects — Fastify `event.request.user` (see [types](./adapters.md#fastify)), Hono `(event.nativeEvent as import('hono').Context).get('user')` — or, better, skip the framework entirely and populate `event.locals` yourself from a [handler wrapper](#the-framework-agnostic-alternative-handler-wrappers), which behaves identically on all five adapters.
 
@@ -47,7 +47,7 @@ import {
   getRequestContext,
   getRequestMeta,
   sendResponse,
-} from '@thednp/rpc/server';
+} from "@thednp/rpc/server";
 
 // A single rate-limit middleware — identical on all 5 adapters
 export const rateLimit = (opts: { max: number; windowMs: number }) => {
@@ -60,7 +60,7 @@ export const rateLimit = (opts: { max: number; windowMs: number }) => {
     // `locals` is `Record<string, unknown>`, so narrow it to your own shape
     // before reaching in — reading `.user?.id` on it does not typecheck.
     const user = event.locals.user as { id?: string } | undefined;
-    const key = user?.id ?? ip ?? 'anonymous';
+    const key = user?.id ?? ip ?? "anonymous";
 
     const now = Date.now();
     const bucket = buckets.get(key);
@@ -72,16 +72,20 @@ export const rateLimit = (opts: { max: number; windowMs: number }) => {
     if (bucket.count > opts.max) {
       const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
       // Real status code + header, on every adapter
-      sendResponse(429, { error: 'Rate limit exceeded' }, {
-        'retry-after': String(retryAfter),
-      });
+      sendResponse(
+        429,
+        { error: "Rate limit exceeded" },
+        {
+          "retry-after": String(retryAfter),
+        },
+      );
     }
   };
 };
 
 const limit = rateLimit({ max: 60, windowMs: 60_000 });
 
-export const getProfile = createServerFunction('get-profile', async (signal, userId) => {
+export const getProfile = createServerFunction("get-profile", async (signal, userId) => {
   limit(); // runs inside the request context
   // ... fetch the profile
 });
@@ -91,13 +95,13 @@ export const getProfile = createServerFunction('get-profile', async (signal, use
 
 The middleware returns the response **directly** with the given status, body, and headers — no `{ data }` wrapper, no 200. This works on every adapter:
 
-| Adapter | `sendResponse(429, { error: '...' }, { 'retry-after': '30' })` becomes |
-|---|---|
-| Express | `res.status(429).header('retry-after','30').send('{"error":"..."}')` |
-| Fastify | `reply.header('retry-after','30').status(429).send({ error: '...' })` |
-| Koa | `ctx.set('retry-after','30'); ctx.status = 429; ctx.body = { error: '...' }` |
-| Hono | `return c.body(JSON.stringify({ error: '...' }), 429, { 'content-type':'application/json', 'retry-after':'30' })` |
-| h3 | `event.res.status = 429; event.res.headers.set('retry-after','30'); return { error: '...' }` |
+| Adapter | `sendResponse(429, { error: '...' }, { 'retry-after': '30' })` becomes                                            |
+| ------- | ----------------------------------------------------------------------------------------------------------------- |
+| Express | `res.status(429).header('retry-after','30').send('{"error":"..."}')`                                              |
+| Fastify | `reply.header('retry-after','30').status(429).send({ error: '...' })`                                             |
+| Koa     | `ctx.set('retry-after','30'); ctx.status = 429; ctx.body = { error: '...' }`                                      |
+| Hono    | `return c.body(JSON.stringify({ error: '...' }), 429, { 'content-type':'application/json', 'retry-after':'30' })` |
+| h3      | `event.res.status = 429; event.res.headers.set('retry-after','30'); return { error: '...' }`                      |
 
 After a `sendResponse`, the adapter skips its normal `{ data }` JSON send (same mechanism as `redirect`). Call it at most once per request.
 
@@ -114,14 +118,14 @@ A normalized, adapter-agnostic view of the request — feature-detects the reque
 ```ts
 const meta = getRequestMeta(getRequestContext());
 
-meta.method;           // "POST" (upper-cased)
-meta.pathname;         // "/__rpc/get-profile"
-meta.search;           // "?x=1" or ""
-meta.searchParams;     // URLSearchParams
-meta.headers;          // { host: '...', authorization: '...', ... } (lower-cased)
-meta.host;             // "localhost:5173"
-meta.ip;               // client IP when the framework exposes it
-meta.protocol;         // "http" | "https"
+meta.method; // "POST" (upper-cased)
+meta.pathname; // "/__rpc/get-profile"
+meta.search; // "?x=1" or ""
+meta.searchParams; // URLSearchParams
+meta.headers; // { host: '...', authorization: '...', ... } (lower-cased)
+meta.host; // "localhost:5173"
+meta.ip; // client IP when the framework exposes it
+meta.protocol; // "http" | "https"
 ```
 
 ### `event.functionName`
@@ -163,10 +167,10 @@ getRequestContext().header("Set-Cookie", [
 ### Express — session → `locals`
 
 ```ts
-import session from 'express-session';
-import { createRPCMiddleware } from '@thednp/rpc/express';
+import session from "express-session";
+import { createRPCMiddleware } from "@thednp/rpc/express";
 
-app.use(session({ secret: '...' }));
+app.use(session({ secret: "..." }));
 // express-session writes req.session; copy it to res.locals so server
 // functions can read it from event.locals without touching req
 app.use((req, res, next) => {
@@ -179,13 +183,13 @@ app.use(createRPCMiddleware());
 ```ts
 // server function — reads what the middleware populated
 const { locals } = getRequestContext();
-if (!locals.user) sendResponse(401, { error: 'Unauthorized' });
+if (!locals.user) sendResponse(401, { error: "Unauthorized" });
 ```
 
 ### Koa — `ctx.state`
 
 ```ts
-import { createRPCMiddleware } from '@thednp/rpc/koa';
+import { createRPCMiddleware } from "@thednp/rpc/koa";
 
 app.use(async (ctx, next) => {
   ctx.state.user = ctx.session?.user; // koa-session
@@ -197,8 +201,8 @@ app.use(createRPCMiddleware());
 ### h3 — `event.context`
 
 ```ts
-import { createRPCMiddleware } from '@thednp/rpc/h3';
-import { defineEventHandler } from 'h3';
+import { createRPCMiddleware } from "@thednp/rpc/h3";
+import { defineEventHandler } from "h3";
 
 app.use((event, next) => {
   event.context.user = event.context.session?.user;
@@ -210,14 +214,14 @@ app.use(createRPCMiddleware());
 ### Fastify — `decorateRequest` (no `locals` bridge)
 
 ```ts
-import { createRPCMiddleware } from '@thednp/rpc/fastify';
+import { createRPCMiddleware } from "@thednp/rpc/fastify";
 
-app.decorateRequest('user', null);
-app.addHook('preHandler', (request, _reply, done) => {
+app.decorateRequest("user", null);
+app.addHook("preHandler", (request, _reply, done) => {
   request.user = request.session?.user; // @fastify/session
   done();
 });
-app.addHook('preHandler', createRPCMiddleware() as never);
+app.addHook("preHandler", createRPCMiddleware() as never);
 ```
 
 ```ts
@@ -229,25 +233,28 @@ const user = (event.request as { user?: unknown }).user;
 ### Hono — `c.set` / `c.get` (no `locals` bridge)
 
 ```ts
-import { createMiddleware } from 'hono/factory';
-import { createRPCMiddleware } from '@thednp/rpc/hono';
+import { createMiddleware } from "hono/factory";
+import { createRPCMiddleware } from "@thednp/rpc/hono";
 
-app.use('*', createMiddleware(async (c, next) => {
-  c.set('user', c.req.header('x-user'));
-  await next();
-}));
-app.use('*', createRPCMiddleware() as never);
+app.use(
+  "*",
+  createMiddleware(async (c, next) => {
+    c.set("user", c.req.header("x-user"));
+    await next();
+  }),
+);
+app.use("*", createRPCMiddleware() as never);
 ```
 
 ```ts
 // server function — read via the native Hono Context
 const { nativeEvent } = getRequestContext();
-const user = (nativeEvent as import('hono').Context).get('user');
+const user = (nativeEvent as import("hono").Context).get("user");
 ```
 
 ### The Framework-Agnostic Alternative: Handler Wrappers
 
-The per-adapter recipes above each read from *somewhere different*, which means
+The per-adapter recipes above each read from _somewhere different_, which means
 five code paths to maintain and no coverage on Fastify/Hono. There is a better
 default, and it comes from the part of the contract that actually matters:
 
@@ -256,7 +263,7 @@ default, and it comes from the part of the contract that actually matters:
 
 That holds identically on **all five adapters** — including Fastify, which has no
 per-request store at all. Bridging to `res.locals` / `ctx.state` / `event.context`
-is a convenience that makes *pre-dispatch framework middleware* visible for free
+is a convenience that makes _pre-dispatch framework middleware_ visible for free
 on three adapters. It is a bonus, not the mechanism.
 
 So: run a small wrapper around your handlers that resolves the per-request data
@@ -265,30 +272,28 @@ it does not care whether the framework has a storage primitive.
 
 ```ts
 // session.ts — works unchanged on Express, Fastify, Hono, Koa and h3
-import { getRequestContext, getRequestMeta } from '@thednp/rpc/server';
+import { getRequestContext, getRequestMeta } from "@thednp/rpc/server";
 // Types come from the main entry — `@thednp/rpc/server` re-exports the
 // runtime surface, not `types.d.ts`, so `ServerFunctionInit` is not there.
-import type { ServerFunctionInit } from '@thednp/rpc';
+import type { ServerFunctionInit } from "@thednp/rpc";
 
-type Session = { id: string; role: 'admin' | 'user' } | null;
+type Session = { id: string; role: "admin" | "user" } | null;
 
 /** Attach a session to `event.locals` before the handler runs. */
 export const withSession =
-  <TInput, TResult>(
-    handler: (signal: AbortSignal, input: TInput) => Promise<TResult>,
-  ) =>
+  <TInput, TResult>(handler: (signal: AbortSignal, input: TInput) => Promise<TResult>) =>
   async (signal: AbortSignal, input: TInput): Promise<TResult> => {
     const event = getRequestContext();
     // `locals` is always present (every adapter sets it, and it is non-optional
-  // on RequestEvent), so there is nothing to guard here.
-  event.locals.session = session;
+    // on RequestEvent), so there is nothing to guard here.
+    event.locals.session = session;
 
     if (!event.locals.session) {
       // `getRequestMeta` normalises headers across all five adapters, including
       // Hono, whose native `Headers` live on `req.raw.headers`.
       const raw = getRequestMeta(event).headers.cookie;
-      const cookie = Array.isArray(raw) ? raw.join('; ') : (raw ?? '');
-      const token = readCookie(cookie, 'sid');
+      const cookie = Array.isArray(raw) ? raw.join("; ") : (raw ?? "");
+      const token = readCookie(cookie, "sid");
       event.locals.session = token ? await verifySession(token) : null;
     }
     return handler(signal, input);
@@ -298,11 +303,11 @@ export const withSession =
 ```ts
 // server.ts — no framework import anywhere
 export const getProfile = createServerFunction(
-  'get-profile',
+  "get-profile",
   withSession(async (_signal, id: string) => {
     const { locals } = getRequestContext();
     const session = locals.session as Session;
-    if (!session) throw new RPCError('Unauthorized', 'UNAUTHORIZED');
+    if (!session) throw new RPCError("Unauthorized", "UNAUTHORIZED");
     return loadProfile(id, session);
   }),
 );
@@ -322,8 +327,8 @@ every adapter, when you are on Fastify or Hono, or when the value is derived
 rather than stored (a decoded JWT, a permissions lookup) and never existed as
 framework state to begin with.
 
-**The tradeoff to know about:** a wrapper runs *inside* the dispatch, so it
-executes per function call. Anything that must happen *before* routing —
+**The tradeoff to know about:** a wrapper runs _inside_ the dispatch, so it
+executes per function call. Anything that must happen _before_ routing —
 body parsing, CORS, rate limiting, request logging — still belongs in real
 framework middleware registered ahead of `createRPCMiddleware()`. Use both: the
 framework owns the request pipeline, the wrapper owns per-function data.
@@ -333,9 +338,11 @@ framework owns the request pipeline, the wrapper owns per-function data.
 Since universal middleware is just a function that reads the context, composing several is plain function composition:
 
 ```ts
-export const compose = (...middlewares: (() => void)[]) => () => {
-  for (const mw of middlewares) mw();
-};
+export const compose =
+  (...middlewares: (() => void)[]) =>
+  () => {
+    for (const mw of middlewares) mw();
+  };
 ```
 
 Chain order matters: run **auth** before **rate limiting** so the rate limiter can key on `locals.user?.id` instead of falling back to IP.
@@ -345,33 +352,35 @@ Chain order matters: run **auth** before **rate limiting** so the rate limiter c
 `onDispatch` is a middleware option, and it is the other half of the request context: universal middleware sees a function **from the inside**, and `onDispatch` sees every dispatch **from the outside** — after the response is settled, whatever the outcome.
 
 ```ts
-import { createRPCMiddleware } from '@thednp/rpc/express';
+import { createRPCMiddleware } from "@thednp/rpc/express";
 
 const seen: DispatchContext[] = [];
 
-app.use(createRPCMiddleware({
-  onDispatch: (ctx) => {
-    seen.push(ctx);
-    if (ctx.outcome === 'server-error') report(ctx);
-  },
-}));
+app.use(
+  createRPCMiddleware({
+    onDispatch: (ctx) => {
+      seen.push(ctx);
+      if (ctx.outcome === "server-error") report(ctx);
+    },
+  }),
+);
 ```
 
 **The library retains nothing.** There is no buffer, no ring and no TTL — what you pass it to is the storage. That is deliberate: a library-owned buffer means rpc holding request data in memory for every consumer, whether or not they asked for it. A host with a logging pipeline needs nothing from us, and a host that does not want request data in memory does not get it.
 
 Each record answers the questions you actually have when something fails:
 
-| field | |
-| --- | --- |
-| `id` | correlation id, **also on the failure body** so a caller can quote it |
-| `prefix` / `functionName` / `registeredNames` | which function was dispatched, and its siblings — this is what turns "Function not found" into "did you mean" |
-| `originTier` | which tier of the cross-origin rule decided the request: `origin`, `sec-fetch-site`, `headerless`, or `blocked` |
-| `method` / `declaredMethod` | the request method against the function's declared one |
-| `declaredContentType` / `actualContentType` / `contentTypeMatched` | a `415` explained |
-| `argShape` | the **shape** of the arguments, never their values |
-| `status` / `outcome` | `200`/`ok`, `4xx`/`client-error`, `5xx`/`server-error` |
-| `error` | name, `code`, whether it was an `RPCError`, and the stack in development |
-| `durationMs` | how long it took |
+| field                                                              |                                                                                                                 |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `id`                                                               | correlation id, **also on the failure body** so a caller can quote it                                           |
+| `prefix` / `functionName` / `registeredNames`                      | which function was dispatched, and its siblings — this is what turns "Function not found" into "did you mean"   |
+| `originTier`                                                       | which tier of the cross-origin rule decided the request: `origin`, `sec-fetch-site`, `headerless`, or `blocked` |
+| `method` / `declaredMethod`                                        | the request method against the function's declared one                                                          |
+| `declaredContentType` / `actualContentType` / `contentTypeMatched` | a `415` explained                                                                                               |
+| `argShape`                                                         | the **shape** of the arguments, never their values                                                              |
+| `status` / `outcome`                                               | `200`/`ok`, `4xx`/`client-error`, `5xx`/`server-error`                                                          |
+| `error`                                                            | name, `code`, whether it was an `RPCError`, and the stack in development                                        |
+| `durationMs`                                                       | how long it took                                                                                                |
 
 ### Args are described, not captured
 
@@ -382,24 +391,26 @@ Each record answers the questions you actually have when something fails:
 - **The correlation id appears on failure bodies only, and only when a hook is registered.** With nobody collecting, a new field in every production error body would be a change to the wire contract for no benefit — so with no hook the error body is byte-for-byte what it was.
 - **A hook that throws is ignored.** A logging facility that takes down the request it is describing is strictly worse than one that loses a record.
 
-A bounded in-memory store, if you want one, is a few lines on top — and it is *yours*, so the bound and the redaction policy are decisions you can see:
+A bounded in-memory store, if you want one, is a few lines on top — and it is _yours_, so the bound and the redaction policy are decisions you can see:
 
 ```ts
 // A Map preserves insertion order, so the first key is always the oldest and
 // eviction is one delete.
 const records = new Map<string, DispatchContext>();
 
-app.use(createRPCMiddleware({
-  onDispatch: (ctx) => {
-    records.delete(ctx.id);
-    records.set(ctx.id, ctx);
-    while (records.size > 200) {
-      const oldest = records.keys().next();
-      if (oldest.done) break;
-      records.delete(oldest.value);
-    }
-  },
-}));
+app.use(
+  createRPCMiddleware({
+    onDispatch: (ctx) => {
+      records.delete(ctx.id);
+      records.set(ctx.id, ctx);
+      while (records.size > 200) {
+        const oldest = records.keys().next();
+        if (oldest.done) break;
+        records.delete(oldest.value);
+      }
+    },
+  }),
+);
 ```
 
 There is deliberately **no** such helper in the library. An earlier draft shipped one — a ring with a TTL — and it was cut, because a library-owned buffer is precisely the risk the hook exists to avoid. See [Security](./security.md) for why request data is worth being careful with.

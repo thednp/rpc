@@ -73,11 +73,10 @@ export default defineConfig({
 
 Currently `@thednp/rpc` supports `'express'`, `'fastify'`, `'hono'`, `'koa'`, and `'h3'`. See [Adapters](./adapters.md) for the setup of each, and [Configuration](./configuration.md) for all available options.
 
-
 ### 2. Add the plugin to `vite.config.ts`
 
 ```ts
-import rpc from '@thednp/rpc';
+import rpc from "@thednp/rpc";
 
 export default {
   plugins: [rpc()],
@@ -86,26 +85,22 @@ export default {
 
 Plugin options here apply to **both** dev and build — `configResolved` merges them for either command, and `buildStart` and `transform` read them during `vite build`. They take precedence over `rpc.config.ts`; see [Configuration](./configuration.md).
 
-
 ### 3. Create a server function in `src/api/server.ts`
 
 ```ts
-import { createServerFunction } from '@thednp/rpc/server';
+import { createServerFunction } from "@thednp/rpc/server";
 
-export const sayHi = createServerFunction(
-  'say-hi',
-  async (signal: AbortSignal, name: string) => {
-    signal.throwIfAborted();
-    await new Promise((res) => setTimeout(res, 1500));
-    return `Hello ${name}!`;
-  },
-);
+export const sayHi = createServerFunction("say-hi", async (signal: AbortSignal, name: string) => {
+  signal.throwIfAborted();
+  await new Promise((res) => setTimeout(res, 1500));
+  return `Hello ${name}!`;
+});
 ```
 
 Expose it in `src/api/index.ts`
 
 ```ts
-export * from "./server"
+export * from "./server";
 ```
 
 Check the [server functions guide](./server-functions.md) for details.
@@ -113,9 +108,9 @@ Check the [server functions guide](./server-functions.md) for details.
 ### 4. Use it in your code
 
 ```ts
-import { sayHi } from './api';
+import { sayHi } from "./api";
 
-const { data, cancel } = sayHi('World');
+const { data, cancel } = sayHi("World");
 const result = await data; // "Hello World!"
 // cancel('user cancelled'); cancel anytimes
 ```
@@ -147,9 +142,9 @@ Import directly from `./api` in your client code. No server entry is needed.
 Use the adapter for your framework to mount the RPC middleware on the front of your server, and attach Vite's dev middleware in development:
 
 ```ts
-import { attachRPC, attachVite } from '@thednp/rpc/express';
+import { attachRPC, attachVite } from "@thednp/rpc/express";
 attachVite(app, vite); // development — Vite serves the app and the RPC routes
-await attachRPC(app);  // production — mounts createRPCMiddleware() with the rpc.config.ts options
+await attachRPC(app); // production — mounts createRPCMiddleware() with the rpc.config.ts options
 ```
 
 `attachRPC`/`attachVite` exist on every adapter — swap the import for your framework. See [Adapters](./adapters.md) for the full server setup of each framework (Express, Fastify, Hono, Koa).

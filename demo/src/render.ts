@@ -1,16 +1,10 @@
-import {
-  CONTACT_ERROR_MESSAGES,
-  escapeHtml,
-  type FormState,
-} from "./lib/contact-form.ts";
+import { CONTACT_ERROR_MESSAGES, escapeHtml, type FormState } from "./lib/contact-form.ts";
 
 const contactValue = (state: FormState | undefined, field: string) =>
   state?.values[field as never] ? escapeHtml(state.values[field as never]) : "";
 
 const contactError = (state: FormState | undefined, field: string) =>
-  state?.errors.includes(field as never)
-    ? CONTACT_ERROR_MESSAGES[field]
-    : "";
+  state?.errors.includes(field as never) ? CONTACT_ERROR_MESSAGES[field] : "";
 
 /* ---------- inline SVG icons (Lucide style, MIT) ---------- */
 
@@ -61,40 +55,37 @@ const features = [
   {
     icon: iconCheck,
     title: "Validation at the boundary",
-      text:
-        "Bring your own validator — any Standard Schema: valibot, zod, arktype, effect — and enforce it server-side for every function that sets a schema. A rejected input is a <code class=\"font-mono code-hl-inline\" translate=\"no\">422</code> naming the fields, in production too.",
+    text: 'Bring your own validator — any Standard Schema: valibot, zod, arktype, effect — and enforce it server-side for every function that sets a schema. A rejected input is a <code class="font-mono code-hl-inline" translate="no">422</code> naming the fields, in production too.',
   },
   {
     icon: iconCache,
     title: "Cache-friendly",
-    text: "The <code class=\"font-mono code-hl-inline\" translate=\"no\">{ data, cancel }</code> shape plugs straight into TanStack Query. Caching stays your tool's job, not the framework's.",
+    text: 'The <code class="font-mono code-hl-inline" translate="no">{ data, cancel }</code> shape plugs straight into TanStack Query. Caching stays your tool\'s job, not the framework\'s.',
   },
   {
     icon: iconLayers,
     title: "Request context",
-    text: "<code class=\"font-mono code-hl-inline\" translate=\"no\">getRequestContext()</code> gives any function or middleware typed access to the current request, without threading req/res through your call stack.",
+    text: '<code class="font-mono code-hl-inline" translate="no">getRequestContext()</code> gives any function or middleware typed access to the current request, without threading req/res through your call stack.',
   },
   {
     icon: iconForm,
     title: "No-JS form fallback",
-    text: "Native <code class=\"font-mono code-hl-inline\" translate=\"no\">&lt;form&gt;</code> posts are detected and handled server-side with PRG redirects — progressive enhancement works even with JavaScript disabled.",
+    text: 'Native <code class="font-mono code-hl-inline" translate="no">&lt;form&gt;</code> posts are detected and handled server-side with PRG redirects — progressive enhancement works even with JavaScript disabled.',
   },
   {
     icon: iconShield,
     title: "Enforced at the boundary",
-    text: "HTTP method and <code class=\"font-mono code-hl-inline\" translate=\"no\">Content-Type</code> are checked before dispatch, with anchored prefix matching. Wrong method, wrong media type, or prefix tricks get a clean 405, 415, or 404.",
-    },
-    {
-      icon: iconShield,
-      title: "Cross-origin on by default",
-      text:
-        "An untrusted <code class=\"font-mono code-hl-inline\" translate=\"no\">Origin</code> is refused even when <code class=\"font-mono code-hl-inline\" translate=\"no\">Sec-Fetch-Site</code> claims otherwise, and a request carrying no browser provenance is refused unless you opt in. Your own origin needs no configuration at all.",
-    },
-    {
-      icon: iconShield,
-      title: "Bodies capped while streaming",
-      text:
-        "A 10 MiB default limit, counted as the bytes arrive rather than after buffering, so an oversized upload is a clean 413 instead of a slow exhaustion. Raise it, or set <code class=\"font-mono code-hl-inline\" translate=\"no\">0</code> to rely on your own proxy.",
+    text: 'HTTP method and <code class="font-mono code-hl-inline" translate="no">Content-Type</code> are checked before dispatch, with anchored prefix matching. Wrong method, wrong media type, or prefix tricks get a clean 405, 415, or 404.',
+  },
+  {
+    icon: iconShield,
+    title: "Cross-origin on by default",
+    text: 'An untrusted <code class="font-mono code-hl-inline" translate="no">Origin</code> is refused even when <code class="font-mono code-hl-inline" translate="no">Sec-Fetch-Site</code> claims otherwise, and a request carrying no browser provenance is refused unless you opt in. Your own origin needs no configuration at all.',
+  },
+  {
+    icon: iconShield,
+    title: "Bodies capped while streaming",
+    text: 'A 10 MiB default limit, counted as the bytes arrive rather than after buffering, so an oversized upload is a clean 413 instead of a slow exhaustion. Raise it, or set <code class="font-mono code-hl-inline" translate="no">0</code> to rely on your own proxy.',
   },
   {
     icon: iconCode,
@@ -104,12 +95,12 @@ const features = [
   {
     icon: iconSparkle,
     title: "Multi-prefix",
-    text: "Register the same name under <code class=\"font-mono code-hl-inline\" translate=\"no\">public:rpc</code> and <code class=\"font-mono code-hl-inline\" translate=\"no\">admin:rpc</code> with <code class=\"font-mono code-hl-inline\" translate=\"no\">{ rpcPrefix }</code> — versioned or namespaced APIs coexist without collisions, dispatched to prefix-scoped maps.",
+    text: 'Register the same name under <code class="font-mono code-hl-inline" translate="no">public:rpc</code> and <code class="font-mono code-hl-inline" translate="no">admin:rpc</code> with <code class="font-mono code-hl-inline" translate="no">{ rpcPrefix }</code> — versioned or namespaced APIs coexist without collisions, dispatched to prefix-scoped maps.',
   },
   {
     icon: iconBolt,
     title: "Isolated APIs",
-    text: "The Vite plugin emits virtual modules per prefix — no files on disk. A <code class=\"font-mono code-hl-inline\" translate=\"no\">public:rpc</code> bundle never contains <code class=\"font-mono code-hl-inline\" translate=\"no\">admin:rpc</code> stubs. Prefix is routing, not a secret — guard privileged prefixes with real auth.",
+    text: 'The Vite plugin emits virtual modules per prefix — no files on disk. A <code class="font-mono code-hl-inline" translate="no">public:rpc</code> bundle never contains <code class="font-mono code-hl-inline" translate="no">admin:rpc</code> stubs. Prefix is routing, not a secret — guard privileged prefixes with real auth.',
   },
 ];
 
@@ -128,9 +119,8 @@ const featuresMarkup = features
 
 /* ---------- page markup ---------- */
 
-
-
-export const renderPage = (state?: FormState): string => `
+export const renderPage = (state?: FormState): string =>
+  `
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 btn btn-primary btn-sm">Skip to main content</a>
 <header class="sticky top-0 z-40 bg-base-100/85 backdrop-blur-md border-b border-base-300/60">
   <div class="navbar max-w-full lg:max-w-6xl mx-auto px-4 sm:px-8">

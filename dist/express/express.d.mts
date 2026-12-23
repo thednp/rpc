@@ -5,8 +5,6 @@ import { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "node:http"
 import { Express, Express as Express$1, Express as ExpressApp, NextFunction, NextFunction as ExpressNext, Request, Request as ExpressRequest, Response as ExpressResponse, Response as Response$1 } from "express";
 import "hono";
 import "@hono/node-server";
-import "hono/utils/http-status";
-import "hono/factory";
 import "fastify";
 import "fastify-plugin";
 import "koa";

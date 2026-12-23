@@ -22,8 +22,7 @@ const app = (req: any, res: any, next: any) => {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname.startsWith(marker)) {
     const search = url.search || "";
-    req.url =
-      `/${cfg.rpcPrefix}/` + url.pathname.slice(marker.length) + search;
+    req.url = `/${cfg.rpcPrefix}/` + url.pathname.slice(marker.length) + search;
   }
   // serverless-http sets req.body to the raw event body string, which
   // readBody would mistake for a pre-parsed body — force the stream path.

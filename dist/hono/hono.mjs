@@ -1,4 +1,3 @@
-import { createMiddleware as createMiddleware$1 } from "hono/factory";
 import { clientErrorStatus, describeOriginRequest, escapeRegExp, formatError, hasContentTypeMismatch, isClientHttpError as isClientHttpError$1, provideRequestContext, resolveRPCPrefix, runValidation, safeURL, scanForServerFiles } from "@thednp/rpc/server";
 import { Buffer } from "node:buffer";
 // src/constants.ts
@@ -347,6 +346,10 @@ const tagResponseId = async (result, id) => {
 * `createMiddleware` has already rejected by the time it is reached.
 */
 const responseStatus = (result) => result instanceof Response ? result.status : 200;
+// node_modules/.pnpm/hono@5.0.4/node_modules/hono/dist/helper/handler/define-middleware.js
+const defineMiddleware = (middleware) => middleware;
+// node_modules/.pnpm/hono@5.0.4/node_modules/hono/dist/helper/factory/index.js
+const createMiddleware$1 = defineMiddleware;
 // src/functionsMap.ts
 /**
 * Global symbol under which the shared `serverFunctionsByPrefix` map is stored

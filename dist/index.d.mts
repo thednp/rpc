@@ -5,8 +5,6 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import { NextFunction, Request, Response as Response$1 } from "express";
 import { MiddlewareHandler } from "hono";
 import "@hono/node-server";
-import "hono/utils/http-status";
-import "hono/factory";
 import { FastifyReply, FastifyRequest, HookHandlerDoneFunction } from "fastify";
 import "fastify-plugin";
 import { Context, Next } from "koa";

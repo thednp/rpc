@@ -1,11 +1,8 @@
 node_modules
-coverage
+src/**/node_modules
+.nyc_output
 experiments
-experiments_
-TEMP
-examples/**/pnpm-lock.yaml
-examples/**/package-lock.json
-examples/**/node_modules
-.env
-demo/dist
+TMP
+coverage
 .vitest/
+test/__screenshots__

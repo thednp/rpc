@@ -41,7 +41,7 @@ type level rather than silently at runtime. Three edits, all mechanical:
    input needs an explicit type argument (`getClientStub<FormData>(...)`),
    since `FormData` is not JSON.
 
-What did *not* change: the wire bodies (`[input]`, `?args=[input]`), `args[0]`
+What did _not_ change: the wire bodies (`[input]`, `?args=[input]`), `args[0]`
 validation, the `{ data, cancel }` shape, status codes, the fallback, and
 `getClientStub`'s runtime behaviour. A stale old client sending `["a", "b"]`
 gets its first element as the input — no crash, but the second element is
@@ -104,11 +104,11 @@ app.use(createRPCMiddleware({ origin: "https://app.example.com" }));
 
 The rule is three tiers, first signal wins:
 
-| the request carries | what happens |
-| --- | --- |
-| `Origin` | the policy decides |
+| the request carries               | what happens                       |
+| --------------------------------- | ---------------------------------- |
+| `Origin`                          | the policy decides                 |
 | no `Origin`, but `Sec-Fetch-Site` | only `same-origin` and `none` pass |
-| neither | **`403`** |
+| neither                           | **`403`**                          |
 
 If you have non-browser clients, opt out of that last tier explicitly:
 
@@ -136,7 +136,7 @@ An array `origin` **widens** `"self"` rather than replacing it, so your own
 domain can never be locked out by a typo in the allowlist:
 
 ```ts
-origin: ["https://admin.example.com"] // "self" is still allowed
+origin: ["https://admin.example.com"]; // "self" is still allowed
 ```
 
 Full rules: [Security — Origin Validation](./security.md#origin-validation).
@@ -186,22 +186,18 @@ import { createServerFunction } from "@thednp/rpc/server";
 import * as v from "valibot";
 
 const AddSchema = v.object({
-  a: v.pipe(
-    v.union([v.string(), v.number()]),
-    v.transform(Number),
-    v.number()
-  ),
-  b: v.pipe(
-    v.union([v.string(), v.number()]),
-    v.transform(Number),
-    v.number()
-  ),
+  a: v.pipe(v.union([v.string(), v.number()]), v.transform(Number), v.number()),
+  b: v.pipe(v.union([v.string(), v.number()]), v.transform(Number), v.number()),
 });
 
-export const add = createServerFunction("add", async (signal, { a, b }) => {
-  signal.throwIfAborted();
-  return a + b;
-}, { schema: AddSchema, hint: "a and b are numbers" });
+export const add = createServerFunction(
+  "add",
+  async (signal, { a, b }) => {
+    signal.throwIfAborted();
+    return a + b;
+  },
+  { schema: AddSchema, hint: "a and b are numbers" },
+);
 ```
 
 Three things worth knowing before you adopt it:
@@ -250,12 +246,14 @@ the same way: [Client Usage — Field Errors](./client-usage.md).
 ### 6. Optional: observe dispatches
 
 ```ts
-app.use(createRPCMiddleware({
-  onDispatch: (ctx) => {
-    // ctx.originTier, ctx.functionName, ctx.argShape, ctx.status, ctx.durationMs
-    logger.info(ctx);
-  },
-}));
+app.use(
+  createRPCMiddleware({
+    onDispatch: (ctx) => {
+      // ctx.originTier, ctx.functionName, ctx.argShape, ctx.status, ctx.durationMs
+      logger.info(ctx);
+    },
+  }),
+);
 ```
 
 The library retains nothing — no buffer, no ring, no TTL — so where this goes is
@@ -270,7 +268,7 @@ successful responses. See
 Not a breaking change — but if you wrote your own fallback, **delete it.**
 
 Most projects that supported no-JS forms ended up with an app-layer middleware
-mounted *before* the RPC middleware, which is the arrangement that **bypasses the
+mounted _before_ the RPC middleware, which is the arrangement that **bypasses the
 cross-origin check** you just turned on in step 1. That middleware answers a form
 post from any origin, so it reintroduces the exact CSRF hole rpc now closes. The
 built-in runs inside the dispatch, so it is checked like everything else.
@@ -349,7 +347,7 @@ Be clear-eyed about this; the honest summary is in
   lets headerless clients through silently.
 - **A rewritten `Host` is a `403` until you name the public origin.** No
   `trustProxy` switch, on purpose.
-- **No batching.** If you are moving *to* reduce round-trips, this is the wrong
+- **No batching.** If you are moving _to_ reduce round-trips, this is the wrong
   direction. tRPC and TanStack Start both batch.
 - **No built-in caching.** Deliberately — server-side caching is
   `@tanstack/react-query`'s job, and pretending otherwise is how a cache becomes
@@ -383,14 +381,14 @@ one app per adapter.
 
 ## Troubleshooting
 
-| symptom | cause | fix |
-| --- | --- | --- |
-| `403` from `curl` or a server-to-server call | no `Origin`, no `Sec-Fetch-Site` | `allowHeaderless: true` on that instance |
-| `403` in the browser, same origin | an ingress rewrote `Host` | name the public origin in `origin` |
-| `403` from a sandboxed iframe | `Origin: null` | intentional; can't be allowlisted to a real host |
-| `413 Payload Too Large` | over `bodyLimit` | raise it, or `0` to rely on the host |
-| `400 Bad Request` | a genuinely malformed request — a body that does not parse, or a `?args=` that is not an array | was also a validation failure in 0.3.x; a validation failure is `422` now |
-| `422 Unprocessable Content` | a `schema` rejected the input | new in 0.4.0; a client branching on `400` needs updating |
-| `404` on a function that exists | wrong prefix, or a second RPC instance | see [Multi-Prefix](./multi-prefix-guide.md) |
-| `TS2589` on TypeScript 5.x | heavy vendor schema type | `schema.from(...)` |
-| a function's argument is not what the schema produced | you call it outside a dispatch | validation now runs on direct calls too — check the schema |
+| symptom                                               | cause                                                                                          | fix                                                                       |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `403` from `curl` or a server-to-server call          | no `Origin`, no `Sec-Fetch-Site`                                                               | `allowHeaderless: true` on that instance                                  |
+| `403` in the browser, same origin                     | an ingress rewrote `Host`                                                                      | name the public origin in `origin`                                        |
+| `403` from a sandboxed iframe                         | `Origin: null`                                                                                 | intentional; can't be allowlisted to a real host                          |
+| `413 Payload Too Large`                               | over `bodyLimit`                                                                               | raise it, or `0` to rely on the host                                      |
+| `400 Bad Request`                                     | a genuinely malformed request — a body that does not parse, or a `?args=` that is not an array | was also a validation failure in 0.3.x; a validation failure is `422` now |
+| `422 Unprocessable Content`                           | a `schema` rejected the input                                                                  | new in 0.4.0; a client branching on `400` needs updating                  |
+| `404` on a function that exists                       | wrong prefix, or a second RPC instance                                                         | see [Multi-Prefix](./multi-prefix-guide.md)                               |
+| `TS2589` on TypeScript 5.x                            | heavy vendor schema type                                                                       | `schema.from(...)`                                                        |
+| a function's argument is not what the schema produced | you call it outside a dispatch                                                                 | validation now runs on direct calls too — check the schema                |

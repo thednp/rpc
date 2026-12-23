@@ -1,6 +1,4 @@
 {
-  "markdown.extension.completion.enabled": false,
-  "markdown.extension.tableFormatter.enabled": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "[javascript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
