@@ -19,6 +19,11 @@ npm install @thednp/rpc
 bun add @thednp/rpc
 ```
 
+Using an SSR adapter? Install its framework alongside — e.g.
+`pnpm add @thednp/rpc express`. Since 0.5.0 `@thednp/rpc` carries no framework
+dependencies; the plugin-only (SPA) setup needs nothing beyond Vite itself,
+which is a peer dependency. See [Adapters](./adapters.md).
+
 ## Required Project Structure
 
 ```

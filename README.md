@@ -218,6 +218,8 @@ npm i @thednp/rpc
 deno add npm:@thednp/rpc
 ```
 
+Mounting an SSR adapter? Add its framework too (`pnpm add @thednp/rpc express`) — since 0.5.0 `@thednp/rpc` has no framework dependencies. The plugin-only setup needs nothing beyond Vite (a peer dependency).
+
 ### 2. Configuration
 
 Create `rpc.config.ts` at your project root:

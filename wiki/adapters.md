@@ -1,6 +1,6 @@
 # Adapters
 
-`@thednp/rpc` provides adapters for ExpressJS, Fastify, Hono, Koa, and h3. Each adapter exports `attachRPC` for production and `attachVite` for development. Every adapter also exports `redirect` (typed for its native response object) for Post/Redirect/Get flows — see [Redirects](./server-functions.md#redirects-redirect). To write middleware that runs unchanged on every adapter, see [Middleware](./middleware.md).
+`@thednp/rpc` provides adapters for ExpressJS, Fastify, Hono, Koa, and h3. Each adapter needs its framework installed alongside `@thednp/rpc` (e.g. `pnpm add @thednp/rpc express`) — since 0.5.0 the main package carries no framework dependencies. Each adapter exports `attachRPC` for production and `attachVite` for development. Every adapter also exports `redirect` (typed for its native response object) for Post/Redirect/Get flows — see [Redirects](./server-functions.md#redirects-redirect). To write middleware that runs unchanged on every adapter, see [Middleware](./middleware.md).
 
 All adapters dispatch requests against the **prefix-scoped** function map: `createRPCMiddleware({ rpcPrefix })` looks up functions registered under that prefix only (`getFunctionsForPrefix(rpcPrefix)`). This powers [Multi-Prefix Support](./multi-prefix-guide.md) — register separate middleware instances with different prefixes to route versioned/namespaced APIs.
 

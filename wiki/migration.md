@@ -1,7 +1,9 @@
-# Migrating to `@thednp/rpc` 0.4.x
+# Migrating to `@thednp/rpc` 0.5.x
 
-Three guides, depending on where you are:
+Four guides, depending on where you are:
 
+- **[From 0.4.x to 0.5.0](#from-04x-to-050)** — frameworks are no longer
+  dependencies of `@thednp/rpc`; install yours directly.
 - **[From 0.4.2](#from-042)** — 0.4.3 is a tooling/dependency release with no
   API changes, but JSR publishing ended and the hono/h3 adapter dependencies
   moved a major. Read it if you install from JSR or pin framework versions.
@@ -13,6 +15,34 @@ Three guides, depending on where you are:
 
 The full change list is in [`CHANGELOG.md`](../CHANGELOG.md). This page is the
 part you need in order to not be surprised.
+
+---
+
+## From 0.4.x to 0.5.0
+
+0.5.0 changes no API, wire format, or default. One packaging change can still
+surface on a fresh install:
+
+**`Cannot find module 'fastify'` (or `'h3'`, `'fastify-plugin'`) after
+upgrading.** The frameworks are no longer dependencies of `@thednp/rpc`
+itself — each adapter carries its own in a private manifest, and installing
+`@thednp/rpc` pulls in none of them. If your app imports the framework itself
+(it does — that is the app the adapter mounts on), nothing changes: you
+already have it. The failure only bites setups that leaned on rpc's transitive
+copy, so install the framework directly:
+
+```bash
+pnpm add fastify   # or express / h3 / hono / koa — whichever adapter you mount
+```
+
+and drop any lockfile pin that expected rpc to provide it. Two details worth
+knowing: the fastify and h3 adapter bundles import their framework at runtime,
+so those two fail loudly at startup without it; the express, hono and koa
+adapters never imported theirs (duck-typed over the host's request/response),
+so they keep running — but every adapter's types resolve from the framework
+package, so install it for typechecking too. The adapters themselves are
+unchanged and still ship as subpaths of the main package
+(`@thednp/rpc/express`, `@thednp/rpc/fastify`, …).
 
 ---
 
