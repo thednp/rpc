@@ -34,9 +34,6 @@ catalog:
   vite-plus: 1.11.1
   "@vitest/coverage-istanbul": 5.1.2
   "@vitest/ui": 5.1.2
-overrides:
-  vite@*: "catalog:"
-  vitest@*: "catalog:"
 
 # No workspace-wide `vite`/`vitest` overrides: examples resolve upstream
 # Vite (and its `vite` binary, which `@voidzero-dev/vite-plus-core` does not
